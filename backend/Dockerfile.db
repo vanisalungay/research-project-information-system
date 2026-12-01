@@ -1,0 +1,16 @@
+# PostgreSQL image with the RPIS schema applied on first boot.
+#
+# /docker-entrypoint-initdb.d runs only when the data directory is empty, so
+# these files run exactly once per fresh volume. Files run in name order:
+# the 00- prefix puts the base schema before the additive migrations.
+#
+# The database must be created with a name ending in _dev or _test, because
+# schema.sql refuses to run anywhere else. Create it as rpis_dev and set
+# RPIS_DB_EXPECTED=rpis_dev on the API service.
+#
+# Build from the backend/ directory:
+#   docker build -f Dockerfile.db -t rpis-db:1 .
+FROM postgres:17
+
+COPY schema.sql /docker-entrypoint-initdb.d/00-schema.sql
+COPY migration-*.sql /docker-entrypoint-initdb.d/

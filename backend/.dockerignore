@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!Dockerfile.db
+!target/backend-0.0.1-SNAPSHOT.jar
+!schema.sql
+!migration-*.sql
