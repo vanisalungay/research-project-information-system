@@ -69,8 +69,8 @@ test('the endorsement request table pages its rows with the shared pager', () =>
   assert.match(source, /v-for="request in pagedRequests"/, 'the table must render only a page')
   assert.match(
     source,
-    /requests\.value\.slice\(start, start \+ pageSize\.value\)/,
-    'the visible rows must be a slice of the result set',
+    /filteredRequests\.value\.slice\(start, start \+ pageSize\.value\)/,
+    'the visible rows must be a slice of the filtered result set',
   )
   assert.match(source, /<PaginationBar/, 'the shared pager must be rendered')
   assert.match(source, /:page-size="pageSize"/, 'the pager must show the selected size')
@@ -81,6 +81,63 @@ test('the endorsement request table pages its rows with the shared pager', () =>
     source,
     /async function load\(\)[\s\S]*?page\.value = 1/,
     'loading a new result set must reset the page',
+  )
+})
+
+test('the search filters the whole result set before it is paged', () => {
+  // The endpoint returns every request in the Dean's scope, so searching the already-paged
+  // slice would miss matches on later pages. The search must run on `requests` first and
+  // only the matches are sliced for the table and counted by the pager.
+  const source = read('../views/Dean/DeanEndorsementRequests.vue')
+
+  assert.match(
+    source,
+    /const filteredRequests = computed\(\(\) =>\s*filterEndorsementRequests\(requests\.value, searchQuery\.value\)/,
+    'the search must filter the complete result set',
+  )
+  assert.match(
+    source,
+    /v-model="searchQuery"/,
+    'the toolbar must bind the search box',
+  )
+  assert.match(
+    source,
+    /:total="filteredRequests\.length"/,
+    'the pager must count the matching requests, not the whole list',
+  )
+  assert.match(
+    source,
+    /filteredRequests\.length === 0/,
+    'an unmatched query must show its own empty state',
+  )
+  assert.match(
+    source,
+    /watch\(searchQuery[^)]*\)[\s\S]*?page\.value = 1/,
+    'a changed query must return to the first page of the new matches',
+  )
+})
+
+test("the Dean request list offers the way back to the Dean dashboard", () => {
+  // The list is reachable from the dashboard, from the sidebar and from a notification, so
+  // the control names the dashboard route explicitly instead of relying on browser history.
+  const source = read('../views/Dean/DeanEndorsementRequests.vue')
+
+  assert.match(source, /import BackButton from '@\/components\/BackButton\.vue'/, 'the shared Back control must be used')
+  assert.match(
+    source,
+    /<BackButton label="Back to Dashboard" to="\/dean-dashboard" \/>/,
+    'the button must return to the Dean dashboard route',
+  )
+  // The control belongs at the top left of the content area: it comes before the page
+  // heading and the header stacks it left-aligned, never right-aligned.
+  assert.ok(
+    source.indexOf('<BackButton') < source.indexOf('<h2>'),
+    'the Back control must sit above the page heading',
+  )
+  assert.match(
+    source,
+    /\.dean-page-header\s*\{[^}]*flex-direction:\s*column;[^}]*align-items:\s*flex-start;/,
+    'the header must place the Back control on the left',
   )
 })
 

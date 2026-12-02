@@ -203,12 +203,18 @@ const allNavItems = [
     section: 'main',
   },
 
-  // Dean / Department Chair: one centralized item. The Dean dashboard (the shared /home
-  // item above, which renders the Dean dashboard for this role) now holds the summary,
-  // the endorsement requests of their own college and the notifications as sections, so
-  // the separate Endorsement Requests and Notifications sidebar links were removed for
-  // this role only. Both pages and their routes still exist and are linked from the
-  // dashboard. There is deliberately no Endorsement Letter Settings entry either.
+  // Dean / Department Chair: the shared /home item above renders the Dean dashboard,
+  // which still holds the summary and the endorsement requests of their own college as
+  // sections, so there is no separate Endorsement Requests sidebar link for this role.
+  // Notifications has its own item below (the same shared page every other role uses).
+  // There is deliberately no Endorsement Letter Settings entry either.
+  {
+    iconKey: 'notification',
+    text: 'Notifications',
+    path: '/notifications',
+    roles: [UserRole.DEAN],
+    section: 'main',
+  },
 
   // PROPONENT
   {
@@ -360,10 +366,11 @@ const isSelected = (path) => route.path === path || route.path.startsWith(`${pat
  * The unread count badge. Every role keeps it on the Notifications link and it comes from
  * the shared notification store, so it matches the header bell and the notifications page.
  *
- * The Dean has no separate Notifications item any more: the Dean dashboard is the one page
- * that holds the endorsement requests of the Dean's own college and the Dean's
- * notifications, so its Dashboard item carries the badge instead - the number of items
- * waiting there. Nothing is hardcoded and nothing is shown when the count is zero.
+ * The Dean also has the Dashboard item, which is the page that holds the endorsement
+ * requests of the Dean's own college alongside a notification preview, so its Dashboard
+ * item carries the waiting-items count: the pending requests plus the Dean's unread
+ * notifications (the endorsement notification of a pending request is not counted twice).
+ * Nothing is hardcoded and nothing is shown when the count is zero.
  */
 const isNotificationsItem = (item) => item.text === 'Notifications'
 

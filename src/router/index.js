@@ -65,6 +65,7 @@ import OvcafFinancialValidation from '../views/Ovcaf/OvcafFinancialValidation.vu
 /* OC */
 import OCDashboard from '../views/Dashboard/OCDashboard.vue'
 import OCFinalApproval from '../views/Oc/OCFinalApproval.vue'
+import OcProposalList from '../views/Oc/OcProposalList.vue'
 import OcDetailedProposal from '../views/Oc/OcDetailedProposal.vue'
 
 /* REC */
@@ -277,6 +278,19 @@ const routes = [
       { path: 'oc-dashboard', component: OCDashboard },
       { path: 'oc-notification', component: NotificationPage },
       { path: 'oc-detailed', component: OcDetailedProposal },
+      // Each dashboard section's "View all" has its own route and its own status set.
+      {
+        path: 'oc/proposals/final-approval',
+        name: 'OCFinalApprovalList',
+        component: OcProposalList,
+        props: { category: 'final-approval' },
+      },
+      {
+        path: 'oc/proposals/budget-forwarded',
+        name: 'OCBudgetForwardedList',
+        component: OcProposalList,
+        props: { category: 'budget-forwarded' },
+      },
       { path: 'oc/final-approval/:id', name: 'OCFinalApproval', component: OCFinalApproval },
 
       // ================= DEAN / DEPARTMENT CHAIR =================

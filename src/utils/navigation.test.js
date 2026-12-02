@@ -231,22 +231,23 @@ test('the consolidated endorsement page is the only endorsement route left', () 
   }
 })
 
-test('the Dean sees the centralized Dashboard item and nothing obsolete', () => {
+test('the Dean sees the Dashboard and Notifications items and nothing obsolete', () => {
   const items = navItems().filter((item) => item.roles.includes('DEAN'))
   const main = items.filter((item) => item.section === 'main')
   const bottom = items.filter((item) => item.section === 'bottom')
 
-  // The Dean dashboard holds the summary, endorsement requests and notifications, so the
-  // separate sidebar links were deliberately removed for this role.
+  // The Dean dashboard still holds the summary and endorsement requests, so there is no
+  // separate sidebar link for those. Notifications is a first-class sidebar item shared
+  // with every other role.
   assert.deepEqual(
     main.map((item) => item.text),
-    ['Dashboard'],
-    'the Dean main navigation is the one centralized Dashboard item',
+    ['Dashboard', 'Notifications'],
+    'the Dean main navigation is the Dashboard plus Notifications',
   )
   assert.deepEqual(
     main.map((item) => item.path),
-    ['/home'],
-    'the Dean Dashboard is the shared /home route',
+    ['/home', '/notifications'],
+    'the Dean Dashboard is the shared /home route and Notifications is /notifications',
   )
 
   // Dashboard is the shared /home route, which renders the Dean dashboard for this role,
@@ -285,8 +286,8 @@ test('the Dean sidebar is the same on every Dean route', () => {
 
   assert.deepEqual(
     pathsFor('DEAN'),
-    ['/home', '/manage-profile'],
-    'the same items on every Dean route: the Dashboard plus the shared Profile Settings',
+    ['/home', '/notifications', '/manage-profile'],
+    'the same items on every Dean route: the Dashboard, Notifications and Profile Settings',
   )
 })
 

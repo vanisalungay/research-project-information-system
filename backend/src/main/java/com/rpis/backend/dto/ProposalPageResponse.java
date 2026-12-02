@@ -14,4 +14,6 @@ public class ProposalPageResponse {
     private int size;
     private long totalItems;
     private int totalPages;
+    /** Distinct colleges present in the filtered category, for the filter dropdown. */
+    private List<String> colleges;
 }

@@ -368,6 +368,19 @@ public class ProposalService {
      */
     public com.rpis.backend.dto.ProposalPageResponse getProposalPage(Long requestedProponentId,
             String status, List<String> statusIn, String sort, String search, int page, int size) {
+        return getProposalPage(requestedProponentId, status, statusIn, sort, search,
+                null, null, null, page, size);
+    }
+
+    /**
+     * As above, additionally narrowed by college and by an inclusive submission-date range
+     * ({@code yyyy-MM-dd}). A malformed date is ignored rather than failing the request, so
+     * an empty or partly filled date input never breaks the list. The response reports the
+     * distinct colleges present in the category so the filter dropdown can stay accurate.
+     */
+    public com.rpis.backend.dto.ProposalPageResponse getProposalPage(Long requestedProponentId,
+            String status, List<String> statusIn, String sort, String search,
+            String college, String submittedFrom, String submittedTo, int page, int size) {
         List<Proposal> proposals = new ArrayList<>(
                 getProposalsForCurrentUser(requestedProponentId, null, statusIn, sort));
 
@@ -385,21 +398,68 @@ public class ProposalService {
                     .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         }
 
+        // The dropdown offers every college the current category (and search) actually
+        // contains, computed before the college filter narrows the page.
+        List<String> colleges = proposals.stream()
+                .map(Proposal::getCollege)
+                .filter(value -> value != null && !value.isBlank())
+                .map(String::trim)
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+
+        String wantedCollege = college == null ? null : college.trim();
+        if (wantedCollege != null && !wantedCollege.isEmpty()) {
+            proposals = proposals.stream()
+                    .filter(proposal -> proposal.getCollege() != null
+                            && wantedCollege.equalsIgnoreCase(proposal.getCollege().trim()))
+                    .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        }
+
+        LocalDate from = parseDateBound(submittedFrom);
+        LocalDate to = parseDateBound(submittedTo);
+        if (from != null || to != null) {
+            proposals = proposals.stream()
+                    .filter(proposal -> {
+                        LocalDateTime submittedAt = proposal.getSubmittedAt();
+                        if (submittedAt == null) {
+                            return false;
+                        }
+                        LocalDate submitted = submittedAt.toLocalDate();
+                        return (from == null || !submitted.isBefore(from))
+                                && (to == null || !submitted.isAfter(to));
+                    })
+                    .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        }
+
         int safeSize = Math.min(Math.max(size, 1), 100);
         int totalItems = proposals.size();
         int totalPages = Math.max(1, (int) Math.ceil(totalItems / (double) safeSize));
         int safePage = Math.min(Math.max(page, 1), totalPages);
-        int from = Math.min((safePage - 1) * safeSize, totalItems);
-        int to = Math.min(from + safeSize, totalItems);
+        int fromIndex = Math.min((safePage - 1) * safeSize, totalItems);
+        int toIndex = Math.min(fromIndex + safeSize, totalItems);
 
         com.rpis.backend.dto.ProposalPageResponse response =
                 new com.rpis.backend.dto.ProposalPageResponse();
-        response.setItems(new ArrayList<>(proposals.subList(from, to)));
+        response.setItems(new ArrayList<>(proposals.subList(fromIndex, toIndex)));
         response.setPage(safePage);
         response.setSize(safeSize);
         response.setTotalItems(totalItems);
         response.setTotalPages(totalPages);
+        response.setColleges(colleges);
         return response;
+    }
+
+    /** An optional {@code yyyy-MM-dd} bound; anything unparseable is treated as absent. */
+    private static LocalDate parseDateBound(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value.trim());
+        } catch (DateTimeParseException ignored) {
+            return null;
+        }
     }
 
     private static boolean matchesListSearch(Proposal proposal, String keyword) {

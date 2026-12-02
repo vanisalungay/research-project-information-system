@@ -62,17 +62,31 @@
           <span class="dash-section-icon" v-html="icons.proposals"></span>
           <h3 class="dash-section-title">Proposals for Final Approval</h3>
           <div class="dash-section-actions">
-            <router-link v-if="!showAll && forFinalApproval.length > 5" class="end-btn is-link"
-              :to="{ path: '/oc-dashboard', query: { view: 'all' } }">
+            <router-link v-if="filteredForFinalApproval.length > 5" class="end-btn is-link"
+              :to="{ path: '/oc/proposals/final-approval', query: finalViewAllQuery }">
               View all
-            </router-link>
-            <router-link v-else-if="showAll" class="end-btn is-link" to="/oc-dashboard">
-              Show latest five
             </router-link>
           </div>
         </header>
 
-        <div v-if="forFinalApproval.length > 0" class="end-table-scroll">
+        <!-- Search and filters apply only to this table, over its complete category. -->
+        <div class="end-toolbar oc-filter-toolbar">
+          <input v-model="finalFilters.search" type="text" class="end-input oc-search"
+            placeholder="Search by proposal title or proponent..."
+            aria-label="Search proposals for final approval" />
+          <select v-model="finalFilters.college" class="end-select"
+            aria-label="Filter proposals for final approval by college">
+            <option value="All">All Colleges</option>
+            <option v-for="college in finalColleges" :key="college" :value="college">{{ college }}</option>
+          </select>
+          <input v-model="finalFilters.from" type="date" class="end-input oc-date"
+            aria-label="Submitted from" title="Submitted from" />
+          <input v-model="finalFilters.to" type="date" class="end-input oc-date"
+            aria-label="Submitted to" title="Submitted to" />
+          <button type="button" class="end-btn is-link" @click="clearFinalFilters">Clear All</button>
+        </div>
+
+        <div v-if="filteredForFinalApproval.length > 0" class="end-table-scroll">
           <table class="end-table oc-table">
             <thead>
               <tr>
@@ -105,7 +119,11 @@
           </table>
         </div>
 
-        <p v-else class="dash-empty">No proposals currently awaiting final executive sign-off.</p>
+        <p v-else class="dash-empty">
+          {{ hasFinalFilters
+            ? 'No proposals match your search or filters.'
+            : 'No proposals currently awaiting final executive sign-off.' }}
+        </p>
       </section>
 
       <!-- ===================== APPROVED & BUDGET-FORWARDED ===================== -->
@@ -114,17 +132,38 @@
           <span class="dash-section-icon" v-html="icons.funds"></span>
           <h3 class="dash-section-title">Approved &amp; Budget-Forwarded Proposals</h3>
           <div class="dash-section-actions">
-            <router-link v-if="!showAll && approvedProposals.length > 5" class="end-btn is-link"
-              :to="{ path: '/oc-dashboard', query: { view: 'all' } }">
+            <router-link v-if="filteredApprovedProposals.length > 5" class="end-btn is-link"
+              :to="{ path: '/oc/proposals/budget-forwarded', query: approvedViewAllQuery }">
               View all
-            </router-link>
-            <router-link v-else-if="showAll" class="end-btn is-link" to="/oc-dashboard">
-              Show latest five
             </router-link>
           </div>
         </header>
 
-        <div v-if="approvedProposals.length > 0" class="end-table-scroll">
+        <!-- Search and filters apply only to this table, over its complete category. -->
+        <div class="end-toolbar oc-filter-toolbar">
+          <input v-model="approvedFilters.search" type="text" class="end-input oc-search"
+            placeholder="Search by proposal title or proponent..."
+            aria-label="Search approved and budget-forwarded proposals" />
+          <select v-model="approvedFilters.status" class="end-select"
+            aria-label="Filter approved and budget-forwarded proposals by status">
+            <option value="All">All Statuses</option>
+            <option v-for="status in approvedStatusOptions" :key="status" :value="status">
+              {{ proposalStatusLabel(status) }}
+            </option>
+          </select>
+          <select v-model="approvedFilters.college" class="end-select"
+            aria-label="Filter approved and budget-forwarded proposals by college">
+            <option value="All">All Colleges</option>
+            <option v-for="college in approvedColleges" :key="college" :value="college">{{ college }}</option>
+          </select>
+          <input v-model="approvedFilters.from" type="date" class="end-input oc-date"
+            aria-label="Submitted from" title="Submitted from" />
+          <input v-model="approvedFilters.to" type="date" class="end-input oc-date"
+            aria-label="Submitted to" title="Submitted to" />
+          <button type="button" class="end-btn is-link" @click="clearApprovedFilters">Clear All</button>
+        </div>
+
+        <div v-if="filteredApprovedProposals.length > 0" class="end-table-scroll">
           <table class="end-table oc-table">
             <thead>
               <tr>
@@ -154,7 +193,9 @@
         </div>
 
         <p v-else class="dash-empty">
-          Approved proposals and those forwarded to Finance/OVCAF for budget processing will appear here.
+          {{ hasApprovedFilters
+            ? 'No proposals match your search or filters.'
+            : 'Approved proposals and those forwarded to Finance/OVCAF for budget processing will appear here.' }}
         </p>
       </section>
     </template>
@@ -169,8 +210,8 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, reactive, ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import '@/assets/dashboard.css'
 import '@/assets/endorsement.css'
 import api from '@/utils/api'
@@ -181,7 +222,6 @@ import { proposalActionLabel, proposalStatusLabel } from '@/utils/proposalStatus
 import { isSoDraft } from '@/utils/soDraft.js'
 
 const router = useRouter()
-const route = useRoute()
 
 /**
  * The icons of the page. They are inline SVGs on purpose: the application ships no icon
@@ -221,28 +261,122 @@ const approvedProposals = ref([])
 const isLoading = ref(true)
 
 /**
- * The dashboard shows the five latest proposals in each section. "View all" opens the
- * same dashboard in its full-listing view (`?view=all`), so every authorized proposal
- * remains reachable; the statistic cards always use the complete lists.
+ * Each section has its own search and filters. They narrow the complete category array
+ * already loaded for that section - not only the five rows on screen - and the preview is
+ * then taken from the filtered result. "View all" opens the section's own listing route
+ * and carries the active filters, so the listing starts on the same subset. The statistic
+ * cards always use the complete lists.
  *
  * Both sections order by the actual submission date. `fallbackDateFields: []` makes the
  * order fall back only to the submission field itself: a record without one sorts last
  * instead of silently being ordered by an unrelated timestamp such as the last edit.
  */
-const showAll = computed(() => route.query.view === 'all')
 const SUBMITTED_DATE_OPTIONS = { dateField: 'submittedAt', fallbackDateFields: [] }
-const forFinalApprovalPreview = computed(() =>
-  latestProposalSnippets(forFinalApproval.value, SUBMITTED_DATE_OPTIONS),
+
+const finalFilters = reactive({ search: '', college: 'All', from: '', to: '' })
+const approvedFilters = reactive({ search: '', status: 'All', college: 'All', from: '', to: '' })
+
+/** Matches the proposal title or the proponent (project leader) name. */
+const searchMatches = (row, keyword) => {
+  const needle = keyword.trim().toLowerCase()
+  if (!needle) return true
+  return [row.title, row.adviser].some(
+    (value) => typeof value === 'string' && value.toLowerCase().includes(needle),
+  )
+}
+
+/** Inclusive `yyyy-MM-dd` range over the actual submission date. */
+const dateMatches = (row, from, to) => {
+  const submitted = typeof row.submittedAt === 'string' ? row.submittedAt.substring(0, 10) : ''
+  if (!submitted) return !from && !to
+  if (from && submitted < from) return false
+  if (to && submitted > to) return false
+  return true
+}
+
+const filterRows = (rows, filters, { withStatus = false } = {}) =>
+  rows.filter((row) => {
+    if (!searchMatches(row, filters.search)) return false
+    if (withStatus && filters.status !== 'All' && row.status !== filters.status) return false
+    if (filters.college !== 'All' && row.college !== filters.college) return false
+    return dateMatches(row, filters.from, filters.to)
+  })
+
+const distinctColleges = (rows) =>
+  [
+    ...new Set(
+      rows
+        .map((row) => row.college)
+        .filter((value) => value && value.trim() && value !== 'Not specified'),
+    ),
+  ].sort((a, b) => a.localeCompare(b))
+
+const filteredForFinalApproval = computed(() => filterRows(forFinalApproval.value, finalFilters))
+const filteredApprovedProposals = computed(() =>
+  filterRows(approvedProposals.value, approvedFilters, { withStatus: true }),
 )
-const approvedProposalsPreview = computed(() =>
-  latestProposalSnippets(approvedProposals.value, SUBMITTED_DATE_OPTIONS),
+
+const finalColleges = computed(() => distinctColleges(forFinalApproval.value))
+const approvedColleges = computed(() => distinctColleges(approvedProposals.value))
+const approvedStatusOptions = computed(() => [
+  ...new Set(approvedProposals.value.map((row) => row.status).filter(Boolean)),
+])
+
+const hasFinalFilters = computed(
+  () =>
+    Boolean(finalFilters.search.trim()) ||
+    finalFilters.college !== 'All' ||
+    Boolean(finalFilters.from) ||
+    Boolean(finalFilters.to),
 )
+const hasApprovedFilters = computed(
+  () =>
+    Boolean(approvedFilters.search.trim()) ||
+    approvedFilters.status !== 'All' ||
+    approvedFilters.college !== 'All' ||
+    Boolean(approvedFilters.from) ||
+    Boolean(approvedFilters.to),
+)
+
+/** The query carried by each "View all" link: only the filters that are set. */
+const finalViewAllQuery = computed(() => {
+  const query = {}
+  if (finalFilters.search.trim()) query.search = finalFilters.search.trim()
+  if (finalFilters.college !== 'All') query.college = finalFilters.college
+  if (finalFilters.from) query.from = finalFilters.from
+  if (finalFilters.to) query.to = finalFilters.to
+  return query
+})
+const approvedViewAllQuery = computed(() => {
+  const query = {}
+  if (approvedFilters.search.trim()) query.search = approvedFilters.search.trim()
+  if (approvedFilters.status !== 'All') query.status = approvedFilters.status
+  if (approvedFilters.college !== 'All') query.college = approvedFilters.college
+  if (approvedFilters.from) query.from = approvedFilters.from
+  if (approvedFilters.to) query.to = approvedFilters.to
+  return query
+})
+
 const visibleForFinalApproval = computed(() =>
-  showAll.value ? forFinalApproval.value : forFinalApprovalPreview.value,
+  latestProposalSnippets(filteredForFinalApproval.value, SUBMITTED_DATE_OPTIONS),
 )
 const visibleApprovedProposals = computed(() =>
-  showAll.value ? approvedProposals.value : approvedProposalsPreview.value,
+  latestProposalSnippets(filteredApprovedProposals.value, SUBMITTED_DATE_OPTIONS),
 )
+
+const clearFinalFilters = () => {
+  finalFilters.search = ''
+  finalFilters.college = 'All'
+  finalFilters.from = ''
+  finalFilters.to = ''
+}
+const clearApprovedFilters = () => {
+  approvedFilters.search = ''
+  approvedFilters.status = 'All'
+  approvedFilters.college = 'All'
+  approvedFilters.from = ''
+  approvedFilters.to = ''
+}
 
 /** The fields the draft badge and the document generator read from a list row. */
 const soFields = (p) => ({
@@ -286,6 +420,7 @@ const loadDashboard = async () => {
       adviser: p.projectLeader || p.proponent?.name || 'Unknown',
       date: p.submittedAt?.substring(0, 10) || 'N/A',
       status: p.status,
+      college: p.college || 'Not specified',
       submittedAt: p.submittedAt,
       ...soFields(p),
     })), SUBMITTED_DATE_OPTIONS)
@@ -297,6 +432,7 @@ const loadDashboard = async () => {
       date: p.submittedAt?.substring(0, 10) || 'N/A',
       status: p.status,
       badgeClass: p.status === 'FOR_OVCAF_APPROVAL' ? 'budget' : 'approved',
+      college: p.college || 'Not specified',
       submittedAt: p.submittedAt,
       ...soFields(p),
     })), SUBMITTED_DATE_OPTIONS)
@@ -368,6 +504,25 @@ onMounted(loadDashboard)
   white-space: nowrap;
 }
 
+/* ===== Section toolbars =====
+   Each section owns its own search bar and filters (shared .end-toolbar layout). Only
+   the widths differ from the shared defaults: the search field takes the remaining
+   space and the two date fields size to their content. */
+.oc-filter-toolbar {
+  margin-bottom: 14px;
+}
+
+.oc-filter-toolbar .oc-search {
+  flex: 1 1 260px;
+  min-width: 220px;
+  width: auto;
+}
+
+.oc-filter-toolbar .oc-date {
+  width: auto;
+  min-width: 150px;
+}
+
 /* A table row action is smaller than a page action. */
 .row-btn {
   padding: 7px 14px;
@@ -422,6 +577,15 @@ onMounted(loadDashboard)
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* On a phone the toolbar fields stack instead of squeezing. */
+@media (max-width: 720px) {
+  .oc-filter-toolbar .oc-search,
+  .oc-filter-toolbar .oc-date {
+    flex: 1 1 100%;
+    min-width: 0;
   }
 }
 </style>

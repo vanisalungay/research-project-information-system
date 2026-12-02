@@ -66,12 +66,18 @@ test('OC previews five per section, newest submission first', () => {
   assert.match(source, /v-for="p in visibleForFinalApproval"/)
   assert.match(source, /v-for="p in visibleApprovedProposals"/)
   assert.match(source, /const SUBMITTED_DATE_OPTIONS = \{ dateField: 'submittedAt', fallbackDateFields: \[\] \}/)
-  assert.match(source, /latestProposalSnippets\(forFinalApproval\.value, SUBMITTED_DATE_OPTIONS\)/)
-  assert.match(source, /latestProposalSnippets\(approvedProposals\.value, SUBMITTED_DATE_OPTIONS\)/)
-  assert.ok(source.includes("query: { view: 'all' }"),
-    'View all must open the full-listing view')
-  assert.ok(source.includes('showAll.value ? forFinalApproval.value : forFinalApprovalPreview.value'))
-  assert.ok(source.includes('showAll.value ? approvedProposals.value : approvedProposalsPreview.value'))
+  assert.match(source, /latestProposalSnippets\(filteredForFinalApproval\.value, SUBMITTED_DATE_OPTIONS\)/)
+  assert.match(source, /latestProposalSnippets\(filteredApprovedProposals\.value, SUBMITTED_DATE_OPTIONS\)/)
+})
+
+test('each OC section View all opens its own listing route', () => {
+  const source = dashboards.OC
+  assert.ok(source.includes("path: '/oc/proposals/final-approval'"),
+    'the final-approval section must open its own listing')
+  assert.ok(source.includes("path: '/oc/proposals/budget-forwarded'"),
+    'the budget-forwarded section must open its own listing')
+  // The old shared `?view=all` dashboard view showed both categories and is gone.
+  assert.ok(!source.includes("query: { view: 'all' }"))
 })
 
 test('OVCAF previews five per section and links to the full Proposals page', () => {

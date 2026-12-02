@@ -25,6 +25,7 @@ import {
   endorsementSummaryCounts,
   endorsementTab,
   endorsementTabFromQuery,
+  filterEndorsementRequests,
   formatEndorsementDate,
   fundingProgramLabel,
   isApproved,
@@ -112,6 +113,40 @@ test('only a request with an issued letter is counted as an issued document', ()
   assert.equal(issuedLetterCount([]), 0)
   assert.equal(issuedLetterCount(null), 0)
   assert.equal(issuedLetterCount(undefined), 0)
+})
+
+test('the Dean search matches reference, proponent and titles regardless of case', () => {
+  const requests = [
+    {
+      id: 1,
+      referenceNumber: 'MSUN-ORPS-END-701-2026',
+      proponentName: 'Ferdinand Navarro Arevalo',
+      proponentEmail: 'ferdinandnavarro.arevalo@msunaawan.edu.ph',
+      projectTitle: 'Mangrove Rehabilitation Study',
+      programTitle: 'MSUN RIIDE',
+    },
+    {
+      id: 2,
+      referenceNumber: 'MSUN-ORPS-END-702-2026',
+      proponentName: 'Maria Santos',
+      proponentEmail: 'maria.santos@msunaawan.edu.ph',
+      projectTitle: 'Coral Reef Monitoring',
+      programTitle: '',
+    },
+  ]
+
+  // Each displayed field a Dean would search by.
+  assert.deepEqual(filterEndorsementRequests(requests, '701').map((r) => r.id), [1])
+  assert.deepEqual(filterEndorsementRequests(requests, 'msun-orps-end-702').map((r) => r.id), [2])
+  assert.deepEqual(filterEndorsementRequests(requests, 'arevalo').map((r) => r.id), [1])
+  assert.deepEqual(filterEndorsementRequests(requests, 'MARIA').map((r) => r.id), [2])
+  assert.deepEqual(filterEndorsementRequests(requests, 'mangrove').map((r) => r.id), [1])
+  assert.deepEqual(filterEndorsementRequests(requests, 'riide').map((r) => r.id), [1])
+
+  // An unmatched query yields nothing, and no query yields the whole list.
+  assert.deepEqual(filterEndorsementRequests(requests, 'no such request'), [])
+  assert.deepEqual(filterEndorsementRequests(requests, '   '), requests)
+  assert.deepEqual(filterEndorsementRequests(null, 'anything'), [])
 })
 
 test('the consolidated page has one section per part of the workflow', () => {

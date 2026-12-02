@@ -143,6 +143,30 @@ export const ENDORSEMENT_FILTERS = [
 ]
 
 /**
+ * The Dean's request list filtered by the search box.
+ *
+ * <p>The query is matched case-insensitively against the reference number, the proponent's
+ * name and e-mail and the two titles the table shows. An empty query returns the list
+ * unchanged. The page applies this to the complete result set before slicing it for the
+ * table, so a search finds a request on any page, not only the page already on screen.
+ */
+export function filterEndorsementRequests(requests, query) {
+  const list = Array.isArray(requests) ? requests : []
+  const needle = typeof query === 'string' ? query.trim().toLowerCase() : ''
+  if (!needle) return list
+
+  return list.filter((request) =>
+    [
+      request?.referenceNumber,
+      request?.proponentName,
+      request?.proponentEmail,
+      request?.projectTitle,
+      request?.programTitle,
+    ].some((value) => typeof value === 'string' && value.toLowerCase().includes(needle)),
+  )
+}
+
+/**
  * The sections of the consolidated My Endorsements page, in the order they are shown.
  *
  * <p>They are declared here - not inside the page - so the page, the `?tab=` deep links

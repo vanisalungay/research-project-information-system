@@ -79,11 +79,15 @@ public class ProposalController {
             @RequestParam(required = false) String[] statusIn,
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) String college,
+            @RequestParam(required = false) String submittedFrom,
+            @RequestParam(required = false) String submittedTo,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
         List<String> statuses = (statusIn != null && statusIn.length > 0) ? List.of(statusIn) : null;
         return ResponseEntity.ok(proposalService.getProposalPage(
-                proponentId, status, statuses, sort, search, page, size));
+                proponentId, status, statuses, sort, search, college,
+                submittedFrom, submittedTo, page, size));
     }
 
     /**

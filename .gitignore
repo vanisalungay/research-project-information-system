@@ -61,3 +61,11 @@ load-tests/*.log
 # backend/DEPLOYMENT.md for the options.
 uploads/
 backend/uploads/
+
+# Local usability-testing environment: synthetic documents and the generated
+# credential sheet. Both are throwaway artefacts of the rpis_usability database and
+# must never be committed - the credential sheet lists working passwords.
+uploads-usability/
+backend/uploads-usability/
+backend/usability-credentials.local.txt
+backend/usability-seed-report.local.json
