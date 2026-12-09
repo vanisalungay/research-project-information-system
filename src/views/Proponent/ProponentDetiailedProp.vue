@@ -819,6 +819,8 @@
         </aside>
       </div>
 
+      <ProposalWorkflowHistory v-if="proposal.id" :proposal="proposal" />
+
       <SubmissionHistory v-if="proposal.id" :proposal-id="proposal.id" />
     </template>
 
@@ -847,6 +849,7 @@ import {
   fileTypeLabel,
   previewKindOf,
 } from '@/utils/documentPreview'
+import ProposalWorkflowHistory from '@/components/ProposalWorkflowHistory.vue'
 import SubmissionHistory from '@/components/SubmissionHistory.vue'
 import ProponentCallForProposal from './ProponentCallForProposal.vue'
 import SdgChecklist from '@/components/SdgChecklist.vue'
@@ -1132,7 +1135,7 @@ const formatReviewerPosition = (position) => {
 .proposal-detail-page {
   padding: 24px;
   background: #f8fafc;
-  min-height: 100vh;
+  min-height: 100%;
   /* The page only ever scrolls vertically: the containers below can shrink and
      long values wrap (see the overflow safety rules at the end of this block). */
 }
@@ -2030,6 +2033,53 @@ const formatReviewerPosition = (position) => {
   .file-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+}
+
+/* ===========================================================================
+   Dark theme
+   ---------------------------------------------------------------------------
+   base.css repaints containers whose class name contains "card", "box",
+   "content" or "wrapper", but an .agenda-item matches none of them: the two
+   priority agenda entries kept their #f8fafc sheet while the shared text rule
+   forced their labels near-white. Surfaces, the accent border and the text are
+   restated from the shared tokens; the light palette above is untouched.
+   =========================================================================== */
+@media (prefers-color-scheme: dark) {
+  .agenda-item {
+    background-color: var(--ui-surface-sunken) !important;
+    border-left-color: var(--color-primary) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .agenda-item strong {
+    color: var(--status-indigo-text) !important;
+  }
+
+  .agenda-item span {
+    color: var(--ui-text-body) !important;
+  }
+
+  .data-table thead {
+    background-color: var(--ui-surface-sunken) !important;
+  }
+
+  .data-table th {
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .file-icon {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .copy-action-bar {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .empty-text {
+    color: var(--ui-text-muted) !important;
   }
 }
 </style>

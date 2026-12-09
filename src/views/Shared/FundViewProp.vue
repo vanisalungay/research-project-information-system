@@ -397,16 +397,13 @@ export default {
   font-family: var(--ui-font-ui);
 }
 
-.app {
-  background: #f5f6fa;
-  height: 100vh;
-}
-
 /* LAYOUT */
 .layout {
   display: flex;
-  min-height: calc(100vh - 72px);
-  width: max-content;
+  /* Fill the content column (main.app-content) and let the page grow downward
+     inside it. The old viewport-height minimum and max-content width made the
+     page always taller than the shell and wider than the column. */
+  width: 100%;
 }
 
 /* CONTENT */

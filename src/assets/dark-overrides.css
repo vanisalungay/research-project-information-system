@@ -1,0 +1,3055 @@
+/* =============================================================================
+   RPIS dark-theme completion layer
+   -----------------------------------------------------------------------------
+   Loaded last from main.css. The shared sheets already theme the shell, the
+   action buttons (actions.css), the status system (status.css) and four legacy
+   libraries (auth, endorsement, adminModal, review). What remains are components
+   whose own scoped styles still paint light-mode surfaces on top of the dark
+   tokens that base.css applies, plus a few generically named elements the
+   blanket rules do not reach.
+
+   Every rule lives inside the dark media query and reuses the existing ui-* /
+   status-* tokens, so light mode is untouched. Buttons owned by actions.css
+   (.btn-*, .end-btn*, .create-btn) are deliberately not restated here.
+   ========================================================================== */
+@media (prefers-color-scheme: dark) {
+  /* ---------------------------------------------------------------------------
+     Page shells and shared text helpers
+     ------------------------------------------------------------------------ */
+  .page,
+  .page-wrapper,
+  .notification-page {
+    background-color: var(--ui-surface-page) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .subtitle,
+  .section-sub,
+  .char-count,
+  .field-note {
+    color: var(--ui-text-muted) !important;
+  }
+
+  /* base.css repaints the first tbody hover tone; this one is a shade lighter
+     so hovered rows stay visible against the dark table body. */
+  tbody tr:hover td {
+    background-color: var(--ui-surface-hover) !important;
+  }
+
+  .empty-state h3,
+  .loading-state h3 {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .empty-state p,
+  .empty-state span,
+  .loading-state p,
+  .loading-state span {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .error,
+  .error-text {
+    color: var(--status-rejected-text) !important;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Neutral surface buttons (not part of the actions.css button system)
+     ------------------------------------------------------------------------ */
+  .page-btn,
+  .pagination-btn,
+  .sh-btn,
+  .check-all-btn,
+  .dean-cancel,
+  .dean-create,
+  .wizard-progress-btn,
+  .program-title-new-cancel,
+  .toolbar .clear-btn,
+  .modal-footer .clear-btn,
+  button.retry-btn:not([class*='btn-']):not([class*='end-btn']) {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .page-btn:hover:not(:disabled),
+  .pagination-btn:hover:not(:disabled),
+  .sh-btn:hover:not(:disabled),
+  .check-all-btn:hover:not(:disabled),
+  .dean-cancel:hover:not(:disabled),
+  .dean-create:hover:not(:disabled),
+  .wizard-progress-btn:hover:not(:disabled),
+  .program-title-new-cancel:hover:not(:disabled),
+  .toolbar .clear-btn:hover:not(:disabled),
+  .modal-footer .clear-btn:hover:not(:disabled),
+  button.retry-btn:not([class*='btn-']):not([class*='end-btn']):hover:not(:disabled) {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .page-btn:disabled,
+  .pagination-btn:disabled,
+  .sh-btn:disabled,
+  .dean-cancel:disabled,
+  .dean-create:disabled,
+  .wizard-progress-btn:disabled {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .manage-btn {
+    background-color: var(--status-blue-bg) !important;
+    border-color: var(--status-blue-border) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .manage-btn:hover:not(:disabled) {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--status-blue-border) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .qpr-btn-add {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+    color: var(--status-teal-text) !important;
+  }
+
+  .qpr-btn-add:hover:not(:disabled) {
+    background-color: var(--ui-surface-hover) !important;
+  }
+
+  .btn-add {
+    background-color: transparent !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .btn-add:hover:not(:disabled) {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--color-primary) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  /* Icon-only close buttons: accept a hover tint so a close button that shipped
+     with a pale chip fill does not stay a light square in the dark dialog. */
+  .close-btn,
+  .md-close {
+    background-color: transparent !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .close-btn:hover,
+  .md-close:hover {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .pagination-number.active,
+  .page-num.active {
+    background-color: var(--color-primary) !important;
+    border-color: var(--color-primary) !important;
+    color: #ffffff !important;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Filter pills, counters, role and type chips
+     ------------------------------------------------------------------------ */
+  .filter-pill {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .filter-pill:hover {
+    background-color: var(--ui-surface-hover) !important;
+  }
+
+  .filter-pill.active,
+  .filter-pill.is-active {
+    background-color: var(--color-primary) !important;
+    border-color: var(--color-primary) !important;
+    color: #ffffff !important;
+  }
+
+  .filter-count {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .filter-pill.active .filter-count,
+  .filter-pill.is-active .filter-count {
+    background-color: #ffd000 !important;
+    color: #262342 !important;
+  }
+
+  .count-chip {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .selection-counter {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .group-header {
+    background-color: var(--status-indigo-bg) !important;
+    border-color: var(--status-indigo-border) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .group-header .group-count {
+    background-color: var(--status-indigo-solid) !important;
+    color: #ffffff !important;
+  }
+
+  .role-proponent {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+  .role-admin {
+    background-color: var(--status-purple-bg) !important;
+    color: var(--status-purple-text) !important;
+  }
+  .role-dean {
+    background-color: var(--status-cyan-bg) !important;
+    color: var(--status-cyan-text) !important;
+  }
+  .role-staff {
+    background-color: var(--status-indigo-bg) !important;
+    color: var(--status-indigo-text) !important;
+  }
+  .role-ovcrige {
+    background-color: var(--status-teal-bg) !important;
+    color: var(--status-teal-text) !important;
+  }
+  .role-ovcaf {
+    background-color: var(--status-amber-bg) !important;
+    color: var(--status-amber-text) !important;
+  }
+  .role-rec {
+    background-color: var(--status-orange-bg) !important;
+    color: var(--status-orange-text) !important;
+  }
+  .role-oc {
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .type-proposal {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+  .type-review {
+    background-color: var(--status-amber-bg) !important;
+    color: var(--status-amber-text) !important;
+  }
+  .type-approval {
+    background-color: var(--status-teal-bg) !important;
+    color: var(--status-teal-text) !important;
+  }
+  .type-revision {
+    background-color: var(--status-indigo-bg) !important;
+    color: var(--status-indigo-text) !important;
+  }
+  .type-rejection {
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+  .type-endorsement {
+    background-color: var(--status-purple-bg) !important;
+    color: var(--status-purple-text) !important;
+  }
+  .type-funding {
+    background-color: var(--status-cyan-bg) !important;
+    color: var(--status-cyan-text) !important;
+  }
+  .type-default {
+    background-color: var(--status-gray-bg) !important;
+    color: var(--status-gray-text) !important;
+  }
+
+  .md-status--active {
+    background-color: var(--status-teal-bg) !important;
+    color: var(--status-teal-text) !important;
+  }
+  .md-status--revoked {
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .header-badge,
+  .reference-badge {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .substep-count {
+    background-color: var(--status-indigo-bg) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .tab {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .tab:hover {
+    border-color: var(--color-primary) !important;
+  }
+
+  .tab.active {
+    background-color: #25245b !important;
+    border-color: #25245b !important;
+    color: #ffd400 !important;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Banners and inline notices
+     ------------------------------------------------------------------------ */
+  .cp-error,
+  .error-banner,
+  .notice--error,
+  .banner-closed,
+  .validation-banner {
+    background-color: var(--status-rejected-bg) !important;
+    border-color: var(--status-rejected-border) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .validation-banner {
+    border-left-color: var(--status-rejected-solid) !important;
+  }
+
+  .cp-success,
+  .success-banner,
+  .banner-open {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+    color: var(--status-teal-text) !important;
+  }
+
+  .md-note {
+    background-color: var(--status-amber-bg) !important;
+    border-color: var(--status-amber-border) !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  .cp-error *,
+  .cp-success *,
+  .error-banner *,
+  .success-banner *,
+  .notice--error *,
+  .banner-open *,
+  .banner-closed *,
+  .validation-banner *,
+  .md-note * {
+    color: inherit !important;
+  }
+
+  .cp-hint {
+    color: var(--status-amber-text) !important;
+  }
+
+  .sh-remarks {
+    color: var(--status-orange-text) !important;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Pale panels, cards and form chrome
+     ------------------------------------------------------------------------ */
+  .table-scroll {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .credentials,
+  .option-item,
+  .preview-item,
+  .notification-proposal,
+  .viewer-notice,
+  .viewer-footer,
+  .dean-footer,
+  .modal-footer,
+  .reference-entry,
+  .file-info,
+  .technology-map-preview,
+  .agenda-historical,
+  .budget-template-instruction {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .modal-footer,
+  .viewer-footer,
+  .dean-footer {
+    background-color: var(--ui-surface-card) !important;
+    border-top-color: var(--ui-border-color) !important;
+  }
+
+  .preview-item:hover {
+    background-color: var(--ui-surface-hover) !important;
+  }
+
+  .option-item.selected {
+    background-color: var(--ui-surface-selected) !important;
+    border-color: var(--status-amber-border) !important;
+  }
+
+  .agenda-item {
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .agenda-item.selected {
+    background-color: var(--ui-surface-selected) !important;
+    border-color: var(--color-primary) !important;
+  }
+
+  .radio-card {
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .radio-card.active {
+    background-color: var(--ui-surface-selected) !important;
+    border-color: var(--color-primary) !important;
+  }
+
+  .upload-area {
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .upload-area:hover {
+    border-color: var(--color-primary) !important;
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .technology-map.has-error .upload-area {
+    border-color: var(--status-rejected-border) !important;
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .has-error input,
+  .has-error select,
+  .has-error textarea {
+    background-color: var(--status-rejected-bg) !important;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Proponent submission wizard
+     ------------------------------------------------------------------------ */
+  .progress-bar,
+  .substep-bar {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .header-left h2,
+  .section-header h3,
+  .sub-section h4,
+  .substep-title,
+  .radio-title,
+  .agenda-label,
+  .technology-map .file-name {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .header-actions {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .step-number {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .step-label,
+  .substep-name,
+  .radio-desc,
+  .upload-hint,
+  .agenda-historical-title,
+  .file-size {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .progress-step.active .step-label {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .progress-step.active .step-number {
+    background-color: var(--status-indigo-solid) !important;
+    border-color: var(--status-indigo-solid) !important;
+    color: #ffffff !important;
+  }
+
+  .progress-step.completed .step-label {
+    color: var(--status-teal-text) !important;
+  }
+
+  .progress-step.completed .step-number {
+    background-color: var(--status-teal-solid) !important;
+    border-color: var(--status-teal-solid) !important;
+    color: #ffffff !important;
+  }
+
+  .progress-line:not(.filled) {
+    background-color: var(--ui-border-strong) !important;
+  }
+
+  .substep-dot {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .substep-dot:hover:not(:disabled) {
+    border-color: var(--color-primary) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .substep-dot.is-done {
+    background-color: var(--status-teal-solid) !important;
+    border-color: var(--status-teal-solid) !important;
+    color: #ffffff !important;
+  }
+
+  .substep-dot.is-active {
+    background-color: var(--status-indigo-solid) !important;
+    border-color: var(--status-indigo-solid) !important;
+    color: #ffffff !important;
+  }
+
+  .section-card {
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .sub-section {
+    border-bottom-color: var(--ui-border-color) !important;
+  }
+
+  .form-table th {
+    background-color: var(--ui-surface-sunken) !important;
+    border-bottom-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .form-table td {
+    border-bottom-color: var(--ui-border-color) !important;
+  }
+
+  .form-table td.row-num,
+  .percent-symbol,
+  .agenda-historical ul,
+  .budget-file-rules,
+  .technology-map label {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .budget-file-rules strong,
+  .budget-template-instruction strong {
+    color: var(--ui-text-heading) !important;
+  }
+
+  /* Budget attachment card (budget release review) ------------------------ */
+  div.budget-file.budget-file {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  div.budget-file .budget-file-icon {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  div.budget-file .budget-file-info strong {
+    color: var(--status-blue-text) !important;
+  }
+
+  /* "Select Files" button inside the return-for-revision upload box -------- */
+  button.select.select {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  button.select.select:hover {
+    background-color: var(--status-blue-border) !important;
+  }
+
+  .selected-call {
+    background-color: var(--ui-surface-selected) !important;
+    border-color: var(--color-primary) !important;
+  }
+
+  .selected-call-label {
+    color: var(--status-indigo-text) !important;
+  }
+
+  .selected-call-name {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .selected-call-deadline {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .program-title-new-cancel {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Progress tracks, rings and timelines (fills keep their own colours)
+     ------------------------------------------------------------------------ */
+  .progress-track,
+  .progress-bg {
+    background-color: var(--ui-surface-sunken) !important;
+  }
+
+  .is-open .progress-track {
+    background-color: rgba(16, 185, 129, 0.18) !important;
+  }
+
+  .is-upcoming .progress-track {
+    background-color: rgba(99, 102, 241, 0.22) !important;
+  }
+
+  .is-expired .progress-track {
+    background-color: var(--ui-surface-sunken) !important;
+  }
+
+  .progress-ring__background {
+    stroke: var(--ui-border-strong) !important;
+  }
+
+  .progress-ring__circle {
+    stroke: var(--color-primary) !important;
+  }
+
+  .progress-text-overlay .percentage {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .progress-text-overlay .text-label {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .timeline-line {
+    background-color: var(--ui-border-strong) !important;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Quarterly report form, viewer and progress wizard
+     ------------------------------------------------------------------------ */
+  .qpr-card {
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .qpr-card-head {
+    border-color: var(--ui-border-color) !important;
+  }
+
+  /* The blanket div[class*="card"] rule flattens the navy head; restore it. */
+  .qpr-card-head.qpr-card-head--navy {
+    background-color: #101b33 !important;
+    color: #ffffff !important;
+  }
+
+  .qpr-card-head--navy .qpr-card-title {
+    color: #ffffff !important;
+  }
+
+  .qpr-card-head--navy .qpr-card-sub {
+    color: #b9c6da !important;
+  }
+
+  .qpr-card-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .qpr-card-sub {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .qpr-label {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .qpr-word-count {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .qpr-table th {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .qpr-table td {
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .qpr-head-icon--green {
+    background-color: var(--status-teal-bg) !important;
+    color: var(--status-teal-text) !important;
+  }
+
+  .qpr-head-icon--amber {
+    background-color: var(--status-amber-bg) !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  .qpr-head-icon--red {
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .wizard-card {
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .wizard-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .wizard-meta {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .wizard-progress-marker {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .wizard-progress-btn.is-current {
+    background-color: var(--ui-surface-selected) !important;
+    border-color: var(--color-primary) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .wizard-progress-btn.is-current .wizard-progress-marker {
+    background-color: var(--color-primary) !important;
+    color: #ffffff !important;
+  }
+
+  .wizard-progress-btn.is-done {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+    color: var(--status-teal-text) !important;
+  }
+
+  .wizard-progress-btn.is-done .wizard-progress-marker {
+    background-color: var(--status-teal-solid) !important;
+    color: #ffffff !important;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Submission history
+     ------------------------------------------------------------------------ */
+  .submission-history {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .sh-muted,
+  .sh-state,
+  .sh-activity,
+  .sh-meta-label {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .sh-state-error {
+    color: var(--status-rejected-text) !important;
+  }
+
+  .sh-empty-title,
+  .sh-version-label,
+  .sh-meta-value {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .sh-dot {
+    border-color: var(--ui-surface-card) !important;
+  }
+
+  .sh-line {
+    background-color: var(--ui-border-color) !important;
+  }
+
+  .sh-card {
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .sh-card:hover {
+    border-color: var(--color-primary) !important;
+  }
+
+  .sh-table th {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .sh-table td {
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .sh-snapshot {
+    border-top-color: var(--ui-border-color) !important;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Notification preview, notifications page and detail card
+     ------------------------------------------------------------------------ */
+  .notification-preview {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .preview-heading h2,
+  .preview-title,
+  .notification-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .preview-view-all {
+    color: var(--status-blue-text) !important;
+  }
+
+  .preview-item,
+  .notification-proposal {
+    background-color: var(--ui-surface-sunken) !important;
+  }
+
+  .preview-message,
+  .notification-message {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .preview-dot,
+  .unread-dot {
+    background-color: var(--status-blue-solid) !important;
+  }
+
+  .notification-card {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .notification-card:hover {
+    border-color: var(--color-primary) !important;
+  }
+
+  .notification-card.unread {
+    background-color: var(--ui-surface-selected) !important;
+    border-left-color: var(--color-primary) !important;
+  }
+
+  .notification-card .call-name {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .notification-proposal {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .notification-page .empty-icon {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .notification-page .empty-state h3 {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .notification-page .empty-state p,
+  .notification-page .empty-state span {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .notification-page .search-input,
+  .notification-page .filter-select {
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  /* Detail card (RpsNotificationDetails) - generic class names scoped to .page. */
+  .page .card {
+    background-color: var(--ui-surface-card) !important;
+  }
+
+  .page .card-header {
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .page .icon {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .page .title h3 {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .page .title small {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .page .divider {
+    border-top-color: var(--ui-border-color) !important;
+  }
+
+  .page .section label {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .page .section p {
+    color: var(--ui-text-body) !important;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Admin tables, search boxes, avatars and detail modals
+     ------------------------------------------------------------------------ */
+  .search-box {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .search-box svg {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .search-box input {
+    color: var(--ui-text-body) !important;
+  }
+
+  .search-box input::placeholder {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .table-card .avatar {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .table-card thead th {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-soft) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .table-card tbody td {
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .table-card tbody tr:hover {
+    background-color: var(--ui-surface-hover) !important;
+  }
+
+  .page-heading h2 {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .page-heading p {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .detail-list dt {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .detail-list dd {
+    color: var(--ui-text-heading) !important;
+  }
+
+  /* The dialog header is a <header> element, so the blanket's div[class*="modal"]
+     rule never reaches it. It ships with its own white fill in every scoped form
+     sheet; restate the surface here. The purple priority-agenda heads keep their
+     fill through the higher-specificity .modal-box .modal-header rule below. */
+  .modal-header {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .modal-backdrop,
+  .modal-overlay {
+    background-color: var(--ui-overlay-backdrop) !important;
+  }
+
+  /* Priority agendas keeps its purple dialog header. */
+  .modal-box .modal-header {
+    background-color: #3b2f6b !important;
+    color: #ffffff !important;
+  }
+
+  .modal-box .header-title {
+    color: #ffffff !important;
+  }
+
+  .modal-box .header-subtitle {
+    color: #d9d5ea !important;
+  }
+
+  .modal-box .header-close {
+    color: #d9d5ea !important;
+  }
+
+  .modal-box .header-close:hover {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+  }
+
+  .framework-card.is-active {
+    border-color: var(--status-teal-solid) !important;
+  }
+
+  .item-name {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .item-sub {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .item-key,
+  .readonly-value {
+    color: var(--status-indigo-text) !important;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Credentials panel inside the create-user dialog
+     ------------------------------------------------------------------------ */
+  .credentials-title,
+  .adm-created-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .credentials-note,
+  .credential-muted {
+    color: var(--ui-text-muted) !important;
+  }
+
+  /* Scoped !important in CreateUserModal, so an id qualifier is required. */
+  #app .dean-fixed-value {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  /* =========================================================================
+     System-wide completeness pass
+     -------------------------------------------------------------------------
+     base.css repaints any element whose class contains content / card / panel
+     / container / wrapper, but three families escape that blanket:
+       1. page shells named after their page;
+       2. buttons and span pills (the blanket never matches a button, and it
+          forces every span to light text, which makes a pale pill unreadable);
+       3. divs with descriptive class names that hold text directly.
+     The relevant declarations are restated from the shared tokens instead of
+     copying a second set of hex values per page.
+     ====================================================================== */
+
+  /* Page shells ----------------------------------------------------------- */
+  .monitoring-page,
+  .announcement-page,
+  .calls-page,
+  .qpr-page,
+  .proposal-detail-page,
+  .proposal-page,
+  .revision-page,
+  .rps-hub,
+  .master-page {
+    background-color: var(--ui-surface-page) !important;
+  }
+
+  /* Title rows carry no box in light mode, so they must not gain one here. */
+  .page-header,
+  .action-buttons {
+    background-color: transparent !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .action-bar {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  /* Summary tiles --------------------------------------------------------- */
+  .stat-value {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .stat-card .stat-icon {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .stat-card.progress .stat-icon {
+    background-color: var(--status-amber-bg) !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  .stat-card.approved .stat-icon {
+    background-color: var(--status-approved-bg) !important;
+    color: var(--status-approved-text) !important;
+  }
+
+  .stat-card.implementation .stat-icon {
+    background-color: var(--status-indigo-bg) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  /* The blanket repaints every border with one colour, which would erase the
+     accent stripe that tells the four summary tiles apart. */
+  .stat-card.total {
+    border-left-color: #64748b !important;
+  }
+
+  .stat-card.progress {
+    border-left-color: #f59e0b !important;
+  }
+
+  .stat-card.approved {
+    border-left-color: #22c55e !important;
+  }
+
+  .stat-card.implementation {
+    border-left-color: #4f46e5 !important;
+  }
+
+  /* Timeline -------------------------------------------------------------- */
+  .timeline-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .timeline-progress {
+    color: var(--status-indigo-text) !important;
+  }
+
+  .timeline-track {
+    background-color: var(--ui-border-color) !important;
+  }
+
+  .timeline-step.pending .step-dot {
+    background-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .timeline-item:not(:last-child)::after {
+    background-color: var(--ui-border-color) !important;
+  }
+
+  /* Proposal monitoring cards and states ---------------------------------- */
+  .proposal-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .proposal-meta {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .card-actions {
+    background-color: var(--ui-surface-sunken) !important;
+    border-top-color: var(--ui-border-color) !important;
+  }
+
+  .empty-state {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .file-selected {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .remove-file {
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .btn-clear {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .btn-clear:hover {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .spinner {
+    border-color: var(--ui-border-color) !important;
+    border-top-color: var(--color-primary) !important;
+  }
+
+  .error-state p {
+    color: var(--status-rejected-text) !important;
+  }
+
+  /* Chips and badges ------------------------------------------------------ */
+  .college-code,
+  .md-code-badge,
+  .count-badge,
+  .category-badge,
+  .revision-badge,
+  .view-indicator-pill,
+  .type-badge {
+    background-color: var(--status-indigo-bg) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .type-badge.basic {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .type-badge.applied {
+    background-color: var(--status-approved-bg) !important;
+    color: var(--status-approved-text) !important;
+  }
+
+  .college-pill,
+  .stage-label {
+    background-color: var(--status-gray-bg) !important;
+    color: var(--status-gray-text) !important;
+  }
+
+  .status-pill {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .status-pill.is-active {
+    background-color: var(--status-approved-bg) !important;
+    color: var(--status-approved-text) !important;
+  }
+
+  .status-pill.is-revoked {
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .badge-pending,
+  .pending-count,
+  .flagged-count,
+  .revision-count,
+  .ap-flag,
+  .cat-mooe,
+  .remark-role {
+    background-color: var(--status-amber-bg) !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  .flagged-count.none {
+    background-color: var(--status-gray-bg) !important;
+    color: var(--status-gray-text) !important;
+  }
+
+  .badge-returned {
+    background-color: var(--status-orange-bg) !important;
+    color: var(--status-orange-text) !important;
+  }
+
+  .badge-rejected {
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .cat-co {
+    background-color: var(--status-purple-bg) !important;
+    color: var(--status-purple-text) !important;
+  }
+
+  .cat-other {
+    background-color: var(--status-gray-bg) !important;
+    color: var(--status-gray-text) !important;
+  }
+
+  .cat-ps {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .sh-count {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .role-pill {
+    background-color: var(--status-blue-bg) !important;
+    border-color: var(--status-blue-border) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .role-revoked {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .dean-status-active {
+    background-color: var(--status-approved-bg) !important;
+    color: var(--status-approved-text) !important;
+  }
+
+  .dean-status-revoked {
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  /* Brand gold stays gold; only the ink is restated so the label stays legible. */
+  .wizard-page-badge {
+    background-color: #ffd400 !important;
+    color: #1c2145 !important;
+  }
+
+  .days-indicator {
+    background-color: var(--ui-surface-sunken) !important;
+  }
+
+  .days-indicator .days-number {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .days-indicator .days-label {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .days-indicator.is-nearest {
+    background-color: #1f1f3d !important;
+  }
+
+  .days-indicator.is-nearest .days-number {
+    color: #ffd803 !important;
+  }
+
+  /* Scoped !important in RpsProposalMonitoringDetails. */
+  #app .overall-status-highlight {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  /* Panels shared across the role dashboards ------------------------------ */
+  .dean-header,
+  .table-footer {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .created-for-you,
+  .state-icon {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .credential-preview {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .credential-preview svg {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .proposal-header,
+  .proposal-sidebar,
+  .final-remarks,
+  .review-note,
+  .saved-file,
+  .budget-option,
+  .program-item,
+  .file-attachment,
+  .file-row,
+  .doc-item,
+  .pw-req,
+  .check-tile {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .field-remark-item,
+  .remark-trigger,
+  .remark-editor {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .routing-info {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .routing-info.with-budget {
+    background-color: var(--status-blue-bg) !important;
+    border-color: var(--status-blue-border) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .routing-info.no-budget {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+    color: var(--status-teal-text) !important;
+  }
+
+  .log-item {
+    background-color: var(--status-approved-bg) !important;
+    border-color: var(--status-approved-border) !important;
+    color: var(--status-approved-text) !important;
+  }
+
+  .item.urgent {
+    background-color: var(--status-rejected-bg) !important;
+    border-color: var(--status-rejected-border) !important;
+  }
+
+  /* Filters, pagination and their controls -------------------------------- */
+  .filter-bar {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .filter-chip {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .filter-chip:hover {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .filter-chip.active {
+    background-color: var(--ui-surface-selected) !important;
+    border-color: var(--color-primary) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .filters button {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .filters button.active {
+    background-color: var(--ui-surface-selected) !important;
+    border-color: var(--color-primary) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .pagination-bar {
+    background-color: var(--ui-surface-card) !important;
+    border-top-color: var(--ui-border-color) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .pager-controls button {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .pager-controls button:hover:not(:disabled) {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .pager-controls button.active,
+  .pager-controls button.is-active {
+    background-color: var(--color-primary) !important;
+    border-color: var(--color-primary) !important;
+    color: #ffffff !important;
+  }
+
+  /* Buttons outside the actions.css system -------------------------------- */
+  .clear-search,
+  .reset-filters,
+  .clear-filters,
+  .refresh-btn,
+  .back-button,
+  .view-details,
+  .method-btn,
+  .validation-review-btn,
+  .qpr-nav-btn--ghost,
+  .terminal-format-btn,
+  .oc-view-btn,
+  .oc-download-btn,
+  .ref-btn--secondary,
+  .fw-cancel,
+  .ref-close,
+  .dean-close,
+  .calls-retry,
+  .btn-revisions {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .clear-search:hover:not(:disabled),
+  .reset-filters:hover:not(:disabled),
+  .clear-filters:hover:not(:disabled),
+  .refresh-btn:hover:not(:disabled),
+  .back-button:hover:not(:disabled),
+  .view-details:hover:not(:disabled),
+  .method-btn:hover:not(:disabled),
+  .validation-review-btn:hover:not(:disabled),
+  .qpr-nav-btn--ghost:hover:not(:disabled),
+  .terminal-format-btn:hover:not(:disabled),
+  .oc-view-btn:hover:not(:disabled),
+  .oc-download-btn:hover:not(:disabled),
+  .ref-btn--secondary:hover:not(:disabled),
+  .fw-cancel:hover:not(:disabled),
+  .ref-close:hover:not(:disabled),
+  .dean-close:hover:not(:disabled),
+  .calls-retry:hover:not(:disabled),
+  .btn-revisions:hover:not(:disabled) {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .reject-btn,
+  .btn-remove,
+  .wp-btn-remove,
+  .qpr-row-remove {
+    background-color: var(--status-rejected-bg) !important;
+    border-color: var(--status-rejected-border) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  /* Inline notices -------------------------------------------------------- */
+  .notice--success,
+  .draft-success,
+  .copy-notice,
+  .endorsed-note {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+    color: var(--status-teal-text) !important;
+  }
+
+  .extension-notice {
+    background-color: var(--status-amber-bg) !important;
+    border-color: var(--status-amber-border) !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  /* Review remarks keep their amber / indigo accent stripe. Their inner text is
+     restated through the container, because the blanket forces every span pale. */
+  .section-remarks-notice,
+  .remarks {
+    background-color: var(--status-amber-bg) !important;
+    border-color: var(--status-amber-border) !important;
+    border-left-color: #f59e0b !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  .section-flags {
+    background-color: var(--status-indigo-bg) !important;
+    border-color: var(--status-indigo-border) !important;
+    border-left-color: #4f46e5 !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .section-remarks-notice *,
+  .remarks *,
+  .section-flags * {
+    color: inherit !important;
+  }
+
+  /* ===========================================================================
+     Dialog chrome, dialog internals and formatted proposal content
+     ---------------------------------------------------------------------------
+     Each dialog below ships its own scoped sheet with a white header/footer,
+     pale body panels and hard-coded ink colours. base.css only repaints the
+     elements matched by div[class*="modal"], so the <header>/<footer> elements
+     and the panels nested inside them are restated here from the shared
+     tokens. Nothing here changes geometry, copy or the purple dialog heads.
+     ========================================================================= */
+
+  /* Dialog sheets ---------------------------------------------------------- */
+  .modal-container,
+  .proposal-details-surface,
+  .review-modal,
+  .md-modal,
+  .terminal-preview {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .review-overlay,
+  .md-overlay,
+  .lib-preview-overlay,
+  .budget-template-overlay,
+  .proposal-details-overlay {
+    background-color: var(--ui-overlay-backdrop) !important;
+  }
+
+  /* Header / footer bands: these are <header>/<footer> elements, which the
+     blanket's div selector cannot reach. */
+  .review-header,
+  .review-footer,
+  .md-header,
+  .md-footer,
+  .fw-header,
+  .fw-footer,
+  .lib-preview-header,
+  .lib-preview-footer,
+  .budget-template-header,
+  .budget-template-footer,
+  .proposal-details-header {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  /* Scrollable dialog bodies */
+  .review-body,
+  .md-body,
+  .fw-body,
+  .lib-preview-body,
+  .budget-template-body,
+  .proposal-details-body {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .lib-preview-frame,
+  .budget-template-frame,
+  .terminal-preview-frame {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  /* Headings and supporting copy inside the dialog head */
+  .review-title,
+  .md-heading h2,
+  .md-value,
+  .fw-heading h2,
+  .lib-preview-header h2,
+  .budget-template-header h2,
+  .proposal-details-header h2,
+  .modal-header h2,
+  .modal-header h3 {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .review-sub,
+  .md-heading p,
+  .md-label,
+  .fw-heading p,
+  .lib-preview-file,
+  .budget-template-header p,
+  .proposal-details-header p {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .md-divider {
+    border-color: var(--ui-border-color) !important;
+  }
+
+  /* Status / feedback blocks inside dialogs */
+  .review-success {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+    color: var(--status-teal-text) !important;
+  }
+
+  .review-success-text,
+  .review-success * {
+    color: var(--status-teal-text) !important;
+  }
+
+  .lib-preview-error,
+  .terminal-preview-error,
+  .wizard-field-error,
+  .copy-notice--error,
+  .selection-error,
+  .so-file-error,
+  .fw-error,
+  .has-error-row > td,
+  .site-error-row > td {
+    background-color: var(--status-rejected-bg) !important;
+    border-color: var(--status-rejected-border) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .helper-banner,
+  .checklist-missing {
+    background-color: var(--status-amber-bg) !important;
+    border-color: var(--status-amber-border) !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  .helper-banner *,
+  .checklist-missing *,
+  .lib-preview-error *,
+  .selection-error *,
+  .fw-error *,
+  .wizard-field-error * {
+    color: inherit !important;
+  }
+
+  /* Proposal creation wizard ------------------------------------------------ */
+  .ac-readonly,
+  .input-calculated,
+  .reference-instruction,
+  .risk-legacy-note,
+  .sdg-checkbox-list .sdg-checkbox {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  /* Section 21 - Risk Management Plan inside the proposal form modal -------
+     RiskManagementTable.vue carries its own light-mode scoped palette for the
+     instruction band, table, controls and error accents. The base dark blanket
+     repaints some element types but misses these surfaces, so they stayed light.
+     The component is shared by the Create Proposal modal and the revision form. */
+  .rmp-instruction {
+    background-color: var(--ui-surface-sunken) !important;
+    border-left-color: var(--color-primary) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .rmp-table th {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-heading) !important;
+    border-bottom-color: var(--ui-border-strong) !important;
+  }
+
+  .rmp-table td {
+    border-bottom-color: var(--ui-border-color) !important;
+  }
+
+  .rmp-index-col {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .rmp-textarea,
+  .rmp-select {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-body) !important;
+    color-scheme: dark;
+  }
+
+  .rmp-textarea::placeholder {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .rmp-textarea:focus,
+  .rmp-select:focus {
+    border-color: var(--color-primary) !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25) !important;
+  }
+
+  .rmp-select option {
+    background-color: var(--ui-surface-input);
+    color: var(--ui-text-body);
+  }
+
+  .rmp-input--error {
+    border-color: var(--status-rejected-text) !important;
+    background-color: var(--status-rejected-bg) !important;
+  }
+
+  .rmp-row--error td {
+    background-color: var(--status-rejected-bg) !important;
+  }
+
+  .rmp-field-error {
+    color: var(--status-rejected-text) !important;
+  }
+
+  .rmp-readonly-value {
+    color: var(--ui-text-body) !important;
+  }
+
+  .rmp-remove {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .rmp-remove:hover {
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .rmp-add {
+    border-color: var(--ui-border-strong) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .rmp-add:hover {
+    border-color: var(--color-primary) !important;
+    background-color: var(--status-indigo-bg) !important;
+  }
+
+  .rmp-table tr {
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  /* Required-field asterisks in the proposal and revision forms. */
+  .req {
+    color: var(--status-rejected-text) !important;
+  }
+
+  /* Affix icons painted on a coloured chip keep their white glyph. */
+  .checkmark {
+    color: #ffffff !important;
+  }
+
+  .cert-card {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .cert-icon,
+  .success-icon {
+    background-color: var(--status-teal-bg) !important;
+    color: var(--status-teal-text) !important;
+  }
+
+  .cert-text {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .signature-selected,
+  .signature-option.is-selected {
+    background-color: var(--status-indigo-bg) !important;
+    border-color: var(--status-indigo-border) !important;
+  }
+
+  .signature-option-badge {
+    background-color: var(--status-indigo-bg) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .modal-body::-webkit-scrollbar-thumb,
+  .fw-body::-webkit-scrollbar-thumb,
+  .md-body::-webkit-scrollbar-thumb,
+  .proposal-details-body::-webkit-scrollbar-thumb {
+    background-color: var(--ui-border-strong) !important;
+  }
+
+  /* Priority agendas dialog ------------------------------------------------ */
+  .fw-input,
+  .proposal-details-close {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .fw-close:hover {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .fw-preview {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .fw-preview-row {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .fw-preview-badge {
+    background-color: var(--status-indigo-bg) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .fw-switch-track {
+    background-color: var(--ui-border-strong) !important;
+  }
+
+  /* Manage dean dialog ------------------------------------------------------ */
+  .md-icon {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  /* Activity log ------------------------------------------------------------ */
+  .search-input,
+  .filter-select,
+  .date-input {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .clear-btn {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .clear-btn:hover {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .loading-state {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  /* Proposal announcements -------------------------------------------------- */
+  .readonly-item {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  /* Create user dialog ------------------------------------------------------ */
+  .dean-field {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .dean-fixed-value {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  /* Final approval (Chancellor) --------------------------------------------- */
+  .timeline-item::after {
+    background-color: var(--ui-border-color) !important;
+  }
+
+  .timeline-item .dot {
+    background-color: var(--ui-border-strong) !important;
+  }
+
+  .timeline-item p.tl-remarks,
+  .modal-body p.return-notes {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  /* OVCAF proposal details: evaluator remarks + history notes -------------- */
+  .ovcaf-remarks.ovcaf-remarks,
+  p.tl-notes.tl-notes {
+    background-color: var(--ui-surface-sunken) !important;
+    border-left-color: var(--color-primary) !important;
+  }
+
+  div.ovcaf-remarks .remarks-label,
+  div.ovcaf-remarks .remarks-text,
+  p.tl-notes.tl-notes {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .check-icon {
+    background-color: var(--status-approved-bg) !important;
+    color: var(--status-approved-text) !important;
+  }
+
+  .so-instructions {
+    background-color: var(--status-blue-bg) !important;
+    border-color: var(--status-blue-border) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .so-file-input {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .so-file-input:hover {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--color-primary) !important;
+  }
+
+  .file-display {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+    color: var(--status-teal-text) !important;
+  }
+
+  .saved-tag {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .return-icon {
+    background-color: var(--status-amber-bg) !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  .so-instructions *,
+  .file-display * {
+    color: inherit !important;
+  }
+
+  /* OVCAF validation -------------------------------------------------------- */
+  .checklist-item {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .checklist-item.checked {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+  }
+
+  .locked-banner {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .radio-option {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .oc-file {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .oc-file-icon {
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .oc-college-badge {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  /* OVC review -------------------------------------------------------------- */
+  .timeline::after {
+    background-color: var(--ui-border-color) !important;
+  }
+
+  .timeline .dot {
+    background-color: var(--ui-border-strong) !important;
+  }
+
+  /* RPS monitoring ---------------------------------------------------------- */
+  .timeline-badge {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  /* Fund utilisation view --------------------------------------------------- */
+  .app {
+    background-color: var(--ui-surface-page) !important;
+  }
+
+  .highlight {
+    background-color: var(--status-teal-bg) !important;
+  }
+
+  .score-bar {
+    background-color: var(--ui-border-strong) !important;
+  }
+
+  .score-fill {
+    background-color: var(--color-primary) !important;
+  }
+
+  /* Quarterly report wizard and its review dialog --------------------------- */
+  .terminal-step-badge {
+    background-color: var(--status-indigo-bg) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .terminal-dropzone {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .terminal-file-item {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .terminal-file-item--uploaded {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+  }
+
+  .terminal-file-icon {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .terminal-file-icon--pdf {
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .terminal-file-icon--doc {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .terminal-file-remove {
+    background-color: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .qpr-progress,
+  .qpr-return,
+  .qpr-save,
+  .qpr-step {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .qpr-step-line {
+    background-color: var(--ui-border-strong) !important;
+  }
+
+  .qpr-step-marker {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .qpr-step.is-done .qpr-step-line {
+    background-color: var(--status-approved-solid) !important;
+  }
+
+  .qpr-step.is-done .qpr-step-marker {
+    background-color: var(--status-approved-solid) !important;
+    border-color: var(--status-approved-solid) !important;
+    color: #ffffff !important;
+  }
+
+  .qpr-step.is-current .qpr-step-line {
+    background-color: #4f46e5 !important;
+  }
+
+  .qpr-step.is-current .qpr-step-marker {
+    background-color: #4f46e5 !important;
+    border-color: #4f46e5 !important;
+    color: #ffffff !important;
+  }
+
+  .tr-progress-btn {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .tr-progress-marker {
+    background-color: var(--ui-border-strong) !important;
+  }
+
+  .tr-progress-item.is-current .tr-progress-btn {
+    background-color: var(--status-indigo-bg) !important;
+    border-color: var(--status-indigo-border) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .tr-progress-item.is-current .tr-progress-marker {
+    background-color: #4f46e5 !important;
+  }
+
+  .tr-progress-item.is-done .tr-progress-btn {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+    color: var(--status-teal-text) !important;
+  }
+
+  .tr-progress-item.is-done .tr-progress-marker {
+    background-color: var(--status-approved-solid) !important;
+  }
+
+  /* ============================================================
+     Surfaces that still hardcode their light palette
+     Cards, filters, links, avatars, state boxes and the
+     proposal-detail / remarks-editor blocks. Every rule is scoped
+     to the components that define the class, so no other page's
+     layout is repainted. Light mode never sees this block.
+     ============================================================ */
+
+  /* --- Text links rendered as buttons --------------------------- */
+  .section-link {
+    color: var(--btn-link-text) !important;
+  }
+
+  .section-link:hover {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--btn-link-text) !important;
+  }
+
+  .section-link:focus-visible {
+    outline-color: var(--color-primary) !important;
+  }
+
+  /* --- Profile tabs --------------------------------------------- */
+  .tab-link {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .tab-link:hover {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .tab-link.active {
+    background-color: transparent !important;
+    border-bottom-color: var(--color-primary) !important;
+    color: var(--btn-link-text) !important;
+  }
+
+  /* --- Initials avatars (no photos, safe to theme globally) ----- */
+  .avatar,
+  .dean-avatar {
+    background-color: var(--status-blue-bg) !important;
+    border-color: var(--status-blue-border) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  /* --- Proposal cards -------------------------------------------- */
+  .proposal-card {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .proposal-card:hover {
+    border-color: var(--color-primary) !important;
+  }
+
+  .proposal-card .proposal-id,
+  .proposal-card .office-text,
+  .proposal-card .submitted-label,
+  .proposal-card .progress-block {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .proposal-card .proposal-title,
+  .proposal-card .progress-value,
+  .proposal-card .submitted-date {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .proposal-card .proponent-name,
+  .proposal-card .proponent-row,
+  .proposal-card .progress-meta {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .proposal-card .card-footer {
+    border-top-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  /* --- Filter chip rows ------------------------------------------ */
+  .budget-filter,
+  .category-btn {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .budget-filter:hover,
+  .category-btn:hover {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--color-primary) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .budget-filter.active,
+  .category-btn.active {
+    background-color: var(--ui-surface-selected) !important;
+    border-color: var(--color-primary) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .category-btn:focus-visible {
+    outline-color: var(--color-primary) !important;
+  }
+
+  /* --- Proposal detail pages (RPS review/endorse/budget/revision,
+         proponent details) ---------------------------------------- */
+  .proposal-page .section-block,
+  .proposal-page .review-section,
+  .proposal-page .attachment-card,
+  .proposal-page .progress-card {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .proposal-page .section-block h3,
+  .proposal-page .section-block h4,
+  .proposal-page .attachment-details h4,
+  .proposal-page .review-section h4,
+  .proposal-page .progress-card span,
+  .pf-section h3 {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .proposal-page .section-block p,
+  .proposal-page .section-block p strong,
+  .proposal-page .attachment-details p,
+  .proposal-page .progress-card p,
+  .proposal-page .grid-2 p {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .proposal-page .grid-2 span {
+    color: var(--ui-text-muted) !important;
+  }
+
+  /* ProposalFieldSection is shared by every role's detail view, not only
+     `.proposal-page`, so these rules are intentionally unscoped. */
+  .pf-section {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    box-shadow: none !important;
+  }
+
+  .pf-label {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .pf-value,
+  .pf-long,
+  .pf-file {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .pf-subhead,
+  .pf-empty {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .pf-field,
+  .grid-2 > div {
+    border-bottom-color: var(--ui-border-color) !important;
+  }
+
+  .pf-unmatched {
+    background-color: #3b1d1d !important;
+    border-color: #7f1d1d !important;
+    border-left-color: #ef4444 !important;
+  }
+
+  .pf-unmatched-title,
+  .pf-unmatched-label,
+  .pf-unmatched-meta {
+    color: #fca5a5 !important;
+  }
+
+  .pf-unmatched-note {
+    color: #fecaca !important;
+  }
+
+  .pf-unmatched-text {
+    color: #e5e7eb !important;
+  }
+
+  .pf-section .proposal-table th {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .pf-section .proposal-table td {
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  /* --- GAD checklist widgets (shared by every proposal detail view) --- */
+  .gad {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .gad-instruction {
+    background-color: var(--status-indigo-bg) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .gad-info-icon {
+    color: #a5b4fc !important;
+  }
+
+  .gad-error {
+    background-color: #3a1616 !important;
+    border-color: #7f1d1d !important;
+    color: #fca5a5 !important;
+  }
+
+  .gad-summary {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .gad-summary-title,
+  .gad-question-text,
+  .gad-summary-value {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .gad-summary-item,
+  .gad-question-score {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .gad-summary-label,
+  .gad-question-extra,
+  .gad-comments-label {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .gad-summary-incomplete,
+  .gad-question-conditional {
+    color: #fbbf24 !important;
+  }
+
+  .gad-summary-interpretation {
+    background-color: #123526 !important;
+    color: #34d399 !important;
+  }
+
+  .gad-question-number {
+    background-color: var(--status-indigo-bg) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .gad-or {
+    color: #f0a58c !important;
+  }
+
+  .gad-answer {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .gad-answer:not(:disabled):hover {
+    background-color: #2d3b52 !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .gad-answer .gad-answer-label,
+  .gad-answer .gad-answer-score {
+    color: inherit !important;
+  }
+
+  .gad-answer.is-yes.is-selected {
+    background-color: #123526 !important;
+    border-color: #15803d !important;
+    color: #34d399 !important;
+  }
+
+  .gad-answer.is-partly.is-selected {
+    background-color: #3a2d12 !important;
+    border-color: #a66a12 !important;
+    color: #fbbf24 !important;
+  }
+
+  .gad-answer.is-no.is-selected {
+    background-color: #3a1616 !important;
+    border-color: #b91c1c !important;
+    color: #f87171 !important;
+  }
+
+  .gad-clear {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .gad-clear:disabled {
+    color: var(--ui-text-soft) !important;
+    opacity: 0.5;
+  }
+
+  .gad-comments {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .gad-comments-readonly {
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .gad-subtotal.is-full {
+    background-color: #123526 !important;
+    color: #34d399 !important;
+  }
+
+  .gad-subtotal.is-partial {
+    background-color: #3a2d12 !important;
+    color: #fbbf24 !important;
+  }
+
+  .gad-subtotal.is-zero {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .gad-interpretation-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .gad-interpretation-table th {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .gad-interpretation-table td {
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .gad-interpretation-table tr.is-active td {
+    background-color: #123526 !important;
+  }
+
+  /* --- Review-form approval reminder -------------------------------- */
+  .approval-requirements {
+    background-color: var(--status-amber-bg) !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  /* --- Danger notices on the return/reject review forms --------------
+     Both components scope their styles (`.warning[data-v-…]`), so the
+     parent `.card` is included to out-rank the scoped `!important` rules. */
+  .card div.warning,
+  .card div.warning-box {
+    background-color: #3a1616 !important;
+    border-color: #7f1d1d !important;
+    color: #fca5a5 !important;
+  }
+
+  .card div.warning-box {
+    border-left-color: #d32f2f !important;
+  }
+
+  .proposal-page .review-section h4 {
+    border-bottom-color: var(--ui-border-strong) !important;
+  }
+
+  .proposal-page .attachment-box {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--btn-link-text) !important;
+  }
+
+  .proposal-page .attachment-box:hover {
+    background-color: var(--ui-surface-hover) !important;
+  }
+
+  .proposal-page .attachment-box span {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .proposal-page .attachment-icon {
+    background-color: var(--status-blue-bg) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  .proposal-page .readonly-rating,
+  .proposal-page .readonly-box {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .proposal-page .form-group input,
+  .proposal-page .form-group select,
+  .proposal-page .review-section input,
+  .proposal-page .review-section textarea,
+  .proposal-page .review-section select {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .proposal-page .form-group input:focus,
+  .proposal-page .form-group select:focus,
+  .proposal-page .review-section input:focus,
+  .proposal-page .review-section textarea:focus,
+  .proposal-page .review-section select:focus {
+    border-color: var(--color-primary) !important;
+  }
+
+  /* --- Section remarks editor ------------------------------------ */
+  .section-remarks-editor .editor-header h4 {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .section-remarks-editor .helper {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .section-remarks-editor .section-row {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .section-remarks-editor .section-number {
+    background-color: var(--status-indigo-bg) !important;
+    border-color: var(--status-indigo-border) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .section-remarks-editor .section-title {
+    color: var(--ui-text-soft) !important;
+  }
+
+  /* --- RPS submission/endorsement panels ------------------------- */
+  .panel .toolbar {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .panel .status-select {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .panel .status-select:focus {
+    border-color: var(--color-primary) !important;
+  }
+
+  .panel .state-box {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  /* --- Loading / empty / error states ---------------------------- */
+  .state {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .state.error {
+    color: var(--status-rejected-text) !important;
+  }
+
+  .state.notice {
+    background-color: var(--status-amber-bg) !important;
+    border-color: var(--status-amber-border) !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  .state-card {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .state-card h1 {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .error-state {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--status-rejected-border) !important;
+  }
+
+  .error-state h1,
+  .error-state h2 {
+    color: var(--status-rejected-text) !important;
+  }
+
+  .calls-state {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .calls-state--error {
+    color: var(--status-rejected-text) !important;
+  }
+
+  .calls-spinner {
+    border-color: var(--ui-border-strong) !important;
+    border-top-color: var(--color-primary) !important;
+  }
+
+  /* --- Terms modal close button (auth pages) -------------------- */
+  .auth-page .modal-close-btn:hover {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  /* --- Document preview dialogs (line-item budget, terminal report) ---
+     A DOCX preview is a rendered document page rather than a themed surface,
+     so the sheet keeps its white paper in dark mode (the PDF pages of
+     DocumentTemplateModal do the same). base.css turns every p/span/td into a
+     light ink in dark mode, so the sheet restates the paper's own ink; without
+     it the document would be white-on-white once the sheet stays white. */
+  .lib-preview-docx {
+    background-color: #ffffff !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .lib-preview-docx,
+  .lib-preview-docx * {
+    color: #1e293b !important;
+  }
+
+  .lib-preview-docx h1,
+  .lib-preview-docx h2,
+  .lib-preview-docx h3,
+  .lib-preview-docx h4,
+  .lib-preview-docx h5,
+  .lib-preview-docx h6 {
+    color: #0f172a !important;
+  }
+
+  .lib-preview-docx a {
+    color: #1d4ed8 !important;
+  }
+
+  .lib-preview-docx table,
+  .lib-preview-docx tr {
+    background-color: transparent !important;
+  }
+
+  .lib-preview-docx th,
+  .lib-preview-docx td {
+    background-color: transparent !important;
+    border-color: #cbd5e1 !important;
+    color: #1e293b !important;
+  }
+
+  .lib-preview-docx th {
+    background-color: #f1f5f9 !important;
+  }
+
+  /* Loading and failure states shared by the two preview dialogs: both spinners
+     shipped with a pale track and one with a near-black arc. */
+  .lib-preview-state--error,
+  .terminal-preview-state--error {
+    color: var(--status-rejected-text) !important;
+  }
+
+  .lib-preview-spinner,
+  .terminal-preview-spinner {
+    border-color: var(--ui-border-strong) !important;
+    border-top-color: var(--color-primary) !important;
+  }
+
+  /* --- RPS staff dashboard: announcement cards and endorsement rows ---
+     These shipped with pale fills and dark ink (#1c1a3c / #25245b). base.css
+     turns the ink light for dark mode but leaves the fills pale, so the cards
+     became light text on a light surface. The cards now use the theme surface
+     and keep their status meaning in the border and progress track. */
+  .announcement-card,
+  .announcement-card.is-expired,
+  .announcement-card.is-neutral {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .announcement-card.is-open {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--status-approved-border) !important;
+  }
+
+  .announcement-card.is-upcoming {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--status-blue-border) !important;
+  }
+
+  .announcement-title,
+  .item-title,
+  .title-cell {
+    color: var(--ui-text-heading) !important;
+  }
+
+  /* Returned/rejected workflow markers keep a white disc and the global dark
+     span rule repaints their "!" glyph light, so both the fill and the glyph
+     need theme values here. */
+  .wh-step.returned .wh-dot {
+    background-color: var(--ui-surface-card) !important;
+    border-color: #d97706 !important;
+    color: #fbbf24 !important;
+  }
+
+  .wh-step.rejected .wh-dot {
+    background-color: var(--ui-surface-card) !important;
+    border-color: #b91c1c !important;
+    color: #f87171 !important;
+  }
+
+  .wh-dot .wh-alert,
+  .wh-dot .wh-check,
+  .wh-dot .wh-current {
+    color: inherit !important;
+  }
+
+  /* Read-only value chips in the announcement and agenda dialogs are <p>
+     elements with a pale fill and dark ink; repaint them as sunken fields so
+     the light ink base.css applies stays readable. */
+  p.readonly-value {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .announcement-card .meta-value {
+    color: var(--ui-text-body) !important;
+  }
+
+  /* The approved solid/text tokens stay at their light values in dark mode, so
+     the "Open now" caption is unreadable on the dark card. Lighten it only here. */
+  .announcement-card.is-open .status-indicator .status-label {
+    color: #34d399 !important;
+  }
+
+  .announcement-card .progress-track {
+    background-color: var(--ui-border-color) !important;
+  }
+
+  .announcement-card.is-open .progress-track {
+    background-color: var(--status-approved-border) !important;
+  }
+
+  .announcement-card.is-upcoming .progress-track {
+    background-color: var(--status-blue-border) !important;
+  }
+
+  .item {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .item:hover {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .item .item-meta {
+    color: var(--ui-text-muted) !important;
+  }
+
+  /* Returned-with-remarks rows in the submitted/endorsed proposal tables keep
+     their amber ink; the brown shipped for the light paper is unreadable here. */
+  .rejection-remarks {
+    color: var(--status-amber-text) !important;
+  }
+
+  .rejection-remarks strong {
+    color: var(--status-amber-text) !important;
+  }
+
+  /* --- Proponent call cards -------------------------------------------
+     The call cards are <article> elements with a hard-coded white fill, so the
+     dark blanket in base.css (which keys off div[class*="card"]) never reaches
+     them: the light ink set by the dark typography rules landed on white paper.
+     The card now takes the theme surface and its own text tones. */
+  .call-card {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .call-card:hover {
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .call-card--scheduled {
+    border-color: var(--status-amber-border) !important;
+  }
+
+  .call-card-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .call-meta dt {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .call-meta dd {
+    color: var(--ui-text-body) !important;
+  }
+
+  .call-description {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .call-opening {
+    color: var(--status-amber-text) !important;
+  }
+
+  /* --- Quarterly progress report header actions ------------------------
+     .qpr-save/.qpr-return already receive the dark surface above, but their
+     ink stayed the light-paper navy and brown. */
+  .qpr-save {
+    color: var(--ui-text-body) !important;
+    box-shadow: none !important;
+  }
+
+  .qpr-save:hover:not(:disabled) {
+    border-color: var(--ui-border-strong) !important;
+    background-color: var(--ui-surface-hover) !important;
+  }
+
+  .qpr-return {
+    border-color: var(--status-amber-border) !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  .qpr-return:hover {
+    background-color: var(--status-amber-bg) !important;
+  }
+
+  /* --- Quarterly report document (wizard steps 1-3) ---------------------
+     The report and workplan documents are built from <article> cards, so the
+     base.css blanket (which keys off div[class*="card"]) never repaints them;
+     their bodies stayed white under the dark typography rules. The read-only
+     source values and the workplan table header carry their own light fills. */
+  .qpr-doc,
+  .wp-doc {
+    color: var(--ui-text-body) !important;
+  }
+
+  .qpr-card,
+  .wp-card {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    box-shadow: none !important;
+  }
+
+  .qpr-card-head,
+  .wp-card-head {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .qpr-card-head--navy,
+  .wp-card-head--navy {
+    background-color: #101b33 !important;
+    border-color: #24345a !important;
+  }
+
+  .qpr-card-head--navy .qpr-card-title,
+  .wp-card-head--navy .wp-card-title {
+    color: #ffffff !important;
+  }
+
+  .qpr-card-head--navy .qpr-card-sub,
+  .wp-card-head--navy .wp-card-sub {
+    color: #b9c6da !important;
+  }
+
+  .qpr-card-title,
+  .wp-card-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .qpr-card-sub {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .qpr-period-pill {
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    color: #dbe4f0 !important;
+  }
+
+  .qpr-value {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .qpr-value--source {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .qpr-pct-box,
+  .qpr-pct-value {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .qpr-pct-box.is-good,
+  .qpr-pct-value.is-good {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--status-approved-solid) !important;
+    color: #34d399 !important;
+  }
+
+  .qpr-pct-box.is-warn,
+  .qpr-pct-value.is-warn {
+    background-color: var(--status-amber-bg) !important;
+    border-color: var(--status-amber-border) !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  .wp-table th {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .wp-table td {
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .wp-table th.th-total {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .wp-head-icon--blue {
+    background-color: var(--status-indigo-bg) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .wp-hint {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .qpr-step {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .qpr-step-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .qpr-step-desc,
+  .qpr-step-label {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .qpr-step.is-done .qpr-step-label {
+    color: #34d399 !important;
+  }
+
+  .qpr-step.is-current .qpr-step-label {
+    color: var(--status-indigo-text) !important;
+  }
+
+  /* Header notification count: the blanket forces every span to near-white,
+     which left the count invisible on the yellow badge. */
+  .notif-badge {
+    color: #1b1b1b !important;
+  }
+}

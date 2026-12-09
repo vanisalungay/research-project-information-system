@@ -80,8 +80,9 @@ public class OvcafController {
             OvcafValidation validation = ovcafService.submitValidation(id, request);
             return new ResponseEntity<>(validation, HttpStatus.CREATED);
         } catch (IllegalStateException e) {
-            // A domain rule (for example: implementation approval without an issued
-            // Special Order) is reported with the exact reason, never a generic 400.
+            // A domain rule (for example: a proposal OVCRIGE did not route to
+            // budget validation) is reported with the exact reason, never a
+            // generic 400.
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("error", e.getMessage()));
         } catch (IllegalArgumentException e) {
@@ -90,8 +91,9 @@ public class OvcafController {
     }
 
     /**
-     * Record OVCAF's budget approval; the proposal becomes READY_FOR_RELEASE and is
-     * only approved for implementation once the release is recorded.
+     * Record OVCAF's budget approval and hand the proposal to the Chancellor's
+     * Office for final approval (FOR_OC_APPROVAL). OVCAF never approves the
+     * proposal for implementation.
      */
     @PutMapping("/proposals/{id}/endorse")
     public ResponseEntity<?> endorseBudget(

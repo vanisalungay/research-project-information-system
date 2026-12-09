@@ -1093,3 +1093,107 @@
     animation: none;
   }
 }
+
+/* ===========================================================================
+   Dark theme
+   ---------------------------------------------------------------------------
+   The auth screens paint their own white panels, so they need the same token
+   surfaces the rest of the application uses. The left brand panel is already a
+   fixed navy block and stays as it is in both themes.
+   =========================================================================== */
+@media (prefers-color-scheme: dark) {
+  .auth-page,
+  .auth-right {
+    background: var(--ui-surface-page) !important;
+  }
+
+  /* base.css paints every div[class*="form"] as a raised card; the form column is
+     not a card, so it goes back to transparent like the light theme. */
+  .auth-page .auth-form {
+    background: transparent !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .auth-heading {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .auth-subtitle,
+  .auth-switch,
+  .auth-generated,
+  .auth-role__desc {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .auth-role {
+    border-color: var(--ui-border-color) !important;
+    background: var(--ui-surface-card) !important;
+  }
+
+  .auth-role:hover {
+    border-color: var(--ui-border-strong) !important;
+    background: var(--ui-surface-hover) !important;
+  }
+
+  .auth-role.is-active {
+    border-color: var(--color-primary) !important;
+    background: var(--ui-surface-selected) !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.24) !important;
+  }
+
+  .auth-role__icon {
+    background: var(--ui-surface-hover) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .auth-role.is-active .auth-role__icon {
+    background: rgba(59, 130, 246, 0.18) !important;
+    color: var(--color-primary) !important;
+  }
+
+  .auth-role__name {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .auth-label,
+  .auth-remember,
+  .auth-terms {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .auth-form .auth-input {
+    border-color: var(--ui-border-strong) !important;
+    background: var(--ui-surface-input) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .auth-form .auth-input::placeholder {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .auth-form .auth-input:focus {
+    border-color: var(--color-primary) !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28) !important;
+  }
+
+  .auth-form .auth-input[readonly] {
+    background: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .auth-error {
+    border-color: var(--status-rejected-border) !important;
+    background: var(--status-rejected-bg) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .auth-forgot,
+  .auth-link,
+  .auth-terms .terms-link {
+    color: var(--btn-link-text) !important;
+  }
+
+  .auth-back {
+    color: var(--ui-text-soft) !important;
+  }
+}

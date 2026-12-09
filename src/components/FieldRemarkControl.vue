@@ -319,4 +319,62 @@ textarea:focus {
   font-size: var(--ui-font-caption);
   color: #dc2626;
 }
+
+/* ===========================================================================
+   Dark theme
+   ---------------------------------------------------------------------------
+   The remark note is shared by every detail page. base.css darkens broad
+   elements but it also strips the note's amber accent and turns the trigger's
+   indigo label grey, which loses the one cue that marks a reviewer remark. The
+   accent and the text scale are restated from the status tokens; the light
+   palette above is untouched.
+   =========================================================================== */
+@media (prefers-color-scheme: dark) {
+  .remark-trigger {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--status-indigo-text) !important;
+  }
+
+  .remark-trigger:hover {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--color-primary) !important;
+  }
+
+  .remark-box {
+    background-color: var(--status-amber-bg) !important;
+    border-left-color: #f59e0b !important;
+  }
+
+  .remark-flag,
+  .remark-role,
+  .remark-meta-item,
+  .remark-position {
+    color: var(--status-amber-text) !important;
+  }
+
+  .remark-text {
+    color: var(--ui-text-body) !important;
+  }
+
+  .remark-meta {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .link-btn {
+    color: var(--status-indigo-text) !important;
+  }
+
+  .link-btn.danger {
+    color: #f87171 !important;
+  }
+
+  .editor-label {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .remark-error {
+    color: #f87171 !important;
+  }
+}
 </style>

@@ -12,9 +12,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
+import { resolveNotificationDestination } from './notificationDestination.js'
+
 const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
 const PAGE = read('../views/Notifications/NotificationPage.vue')
-const DESTINATION = read('notificationDestination.js')
 
 test('the Proponent feed is not split into groups that break the newest-first order', () => {
   assert.ok(PAGE.includes("role === 'PROPONENT'"), 'the Proponent case is explicit')
@@ -40,8 +41,14 @@ test('the Proponent feeds are scoped to the signed-in account', () => {
   assert.ok(PAGE.includes('notificationStore.markAllAsRead()'), 'Mark All as Read uses the store')
 })
 
-test('a revision notification opens the proposal revision form', () => {
-  assert.ok(DESTINATION.includes('NOTIFICATION_TYPES.REVISION'))
-  assert.ok(DESTINATION.includes('NOTIFICATION_TYPES.REVISION_DEADLINE_REMINDER'))
-  assert.ok(DESTINATION.includes('`/submit-revision/${proposalId}`'))
+test('a revision notification opens the proposal details, not the revision form', () => {
+  // A return for revision is an office action on a proposal: clicking its notification
+  // must land on the Detailed Proposal page where the return and its remarks live.
+  for (const type of ['REVISION', 'REVISION_DEADLINE_REMINDER']) {
+    assert.deepEqual(
+      resolveNotificationDestination({ type, proposalId: 12, linkedProposalId: 12 }, 'PROPONENT'),
+      { path: '/detailed-proposal', query: { id: 12 } },
+      type,
+    )
+  }
 })

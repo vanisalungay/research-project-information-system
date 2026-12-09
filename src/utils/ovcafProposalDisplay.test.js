@@ -22,7 +22,6 @@ const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)
 const CARD = read('../views/Ovcaf/OvcafFinancialValidation.vue')
 const DETAILS = read('../views/Ovcaf/OvcafProposalDetails.vue')
 const INBOX = read('../views/Ovcaf/OvcafProposalInbox.vue')
-const VALIDATE = read('../views/Ovcaf/OvcafValidate.vue')
 
 test('the OVCAF card no longer shows a proposed-budget amount or funding source', () => {
   assert.ok(!CARD.includes('Proposed Budget'), 'the legacy budget chip is gone')
@@ -103,12 +102,11 @@ test('the details page still follows the route and downloads the official docume
 })
 
 test('the validation screen reviews the uploaded budget instead of the legacy table', () => {
-  assert.ok(VALIDATE.includes('LINE-ITEM BUDGET'))
-  assert.ok(VALIDATE.includes('budgetDocumentName('))
-  assert.ok(VALIDATE.includes('hasBudgetReference'), 'a dangling reference is an error, not empty')
-  assert.ok(VALIDATE.includes('No Line-Item Budget uploaded'))
-  assert.ok(!VALIDATE.includes('v-for="(item, idx) in proposal.budget"'), 'no legacy amount rows')
-  assert.ok(!VALIDATE.includes('No budget data available.'), 'the misleading empty table is gone')
+  assert.ok(CARD.includes('budgetDocumentName('))
+  assert.ok(CARD.includes('hasBudgetReference'), 'a dangling reference is an error, not empty')
+  assert.ok(CARD.includes('No Line-Item Budget uploaded'))
+  assert.ok(!CARD.includes('v-for="(item, idx) in proposal.budget"'), 'no legacy amount rows')
+  assert.ok(!CARD.includes('No budget data available.'), 'the misleading empty table is gone')
 })
 
 test('the inbox lists the Project Leader and offers the details view', () => {

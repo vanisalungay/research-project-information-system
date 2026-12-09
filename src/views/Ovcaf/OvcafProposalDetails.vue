@@ -105,13 +105,17 @@
                                 <blockquote class="chancellor-quote">"{{ proposal.ocRemarks }}"</blockquote>
                             </div>
 
-                            <!-- Fund release: the budget is approved, but the project is not
-                                 approved for implementation until the release is recorded. -->
+                            <!-- Fund release: a legacy record that predates the corrected
+                                 workflow. OVCAF validates the budget first, then the Chancellor's
+                                 Office issues the Special Order and makes the final approval; the
+                                 release only records the hand-off of already-approved funds. -->
                             <div v-if="!embedded && canReleaseFunds" class="card mt-6 release-card">
                                 <h4 class="card-title">Fund Release</h4>
                                 <p class="release-note">
-                                    The budget has been approved. Record the fund release to complete
-                                    the approval chain; the proposal then becomes Implementation Approved.
+                                    This record is at the legacy fund-release step: its budget is
+                                    approved and the Chancellor's Office has issued the Special Order.
+                                    Recording the release completes the record; the final approval for
+                                    implementation is the Chancellor's, not OVCAF's.
                                 </p>
                                 <p v-if="releaseError" class="document-error">{{ releaseError }}</p>
                                 <button type="button" class="btn btn-primary" :disabled="releasing"
@@ -343,10 +347,12 @@ const loadFullProposal = async (id) => {
 };
 
 /**
- * Record the budget release. The backend owns the transition: a proposal only becomes
- * APPROVED (Implementation Approved) after OVCAF's budget approval and this release are
- * both persisted. The record is reloaded afterwards so the badge and timeline show the
- * saved status instead of a locally assumed one.
+ * Record the budget release for a legacy READY_FOR_RELEASE record. The backend owns the
+ * transition and requires the Chancellor's Office to have issued the Special Order
+ * already: OVCAF's budget approval happened before the proposal reached OC, and OC made
+ * the final approval. This step never approves a project itself. The record is reloaded
+ * afterwards so the badge and timeline show the saved status instead of a locally
+ * assumed one.
  */
 const releaseFunds = async () => {
     const id = proposal.value?.id;

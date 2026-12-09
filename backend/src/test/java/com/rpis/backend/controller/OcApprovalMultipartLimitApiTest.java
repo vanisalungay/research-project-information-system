@@ -146,8 +146,9 @@ class OcApprovalMultipartLimitApiTest {
         ResponseEntity<String> response = approveWith(pdfOfSize(2048), "SO.pdf");
 
         assertEquals(200, response.getStatusCode().value(), response.getBody());
-        assertEquals("FOR_OVCAF_APPROVAL", jdbcTemplate.queryForObject(
-                "SELECT status FROM proposals WHERE id = ?", String.class, proposal.getId()));
+        assertEquals("APPROVED", jdbcTemplate.queryForObject(
+                "SELECT status FROM proposals WHERE id = ?", String.class, proposal.getId()),
+                "the Chancellor's Office gives the final approval in both budget paths");
         assertTrue(jdbcTemplate.queryForObject(
                         "SELECT so_uploaded_at FROM proposals WHERE id = ?", Object.class, proposal.getId()) != null,
                 "the OC approval record must be written");

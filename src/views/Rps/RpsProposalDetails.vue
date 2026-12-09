@@ -143,6 +143,7 @@
         </aside>
       </div>
 
+      <ProposalWorkflowHistory v-if="proposal.id" :proposal="proposal" />
       <SubmissionHistory v-if="proposal.id" :proposal-id="proposal.id" />
     </template>
 
@@ -166,6 +167,7 @@ import BackButton from '@/components/BackButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import PersonNameHint from '@/components/PersonNameHint.vue'
 import SubmissionHistory from '@/components/SubmissionHistory.vue'
+import ProposalWorkflowHistory from '@/components/ProposalWorkflowHistory.vue'
 import { useDialog } from '@/composables/useDialog'
 import { formatPersonName } from '@/utils/personName'
 import { downloadProposalRecord } from '@/utils/proposalDetailsDocument'
@@ -383,7 +385,7 @@ const formatReviewerPosition = (position) => {
 .proposal-detail-page {
   padding: 24px;
   background: #f8fafc;
-  min-height: 100vh;
+  min-height: 100%;
 }
 
 /* HEADER */

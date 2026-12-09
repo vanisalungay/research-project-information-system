@@ -125,30 +125,36 @@
           <div class="timeline-container">
             <div class="timeline-header">
               <span class="timeline-title">Progress Timeline</span>
-              <span class="timeline-progress">{{ getProgressPercentage(proposal) }}% Complete</span>
+              <span class="timeline-progress">{{ timelineFor(proposal).progress }}% Complete</span>
             </div>
-            <div class="timeline">
-              <div class="timeline-connector" aria-hidden="true">
-                <div class="timeline-track"></div>
-                <div class="timeline-track-fill" :style="{ width: getTimelineFill(proposal) + '%' }"></div>
+            <div class="timeline" :style="{ '--stage-count': timelineFor(proposal).stages.length }">
+              <div class="timeline-track" aria-hidden="true">
+                <div class="timeline-track-fill" :style="{ width: timelineFor(proposal).progress + '%' }"></div>
               </div>
 
-              <div v-for="(stage, index) in getStagesFor(proposal)" :key="stage.key"
-                :class="['timeline-step', getStageClass(proposal, stage.key, index)]">
+              <div v-for="(stage, index) in timelineFor(proposal).stages" :key="stage.key"
+                :class="['timeline-step', stage.state]">
                 <div class="step-dot">
-                  <span v-if="isStageComplete(proposal, stage.key, index)" class="check-icon">✓</span>
-                  <span v-else-if="isStageCurrent(proposal.status, stage.key)" class="current-icon">●</span>
+                  <span v-if="stage.state === 'completed' || stage.state === 'approved'" class="check-icon">✓</span>
+                  <span v-else-if="stage.state === 'returned' || stage.state === 'rejected'" class="alert-icon">!</span>
+                  <span v-else-if="stage.state === 'current'" class="current-icon">●</span>
                   <span v-else class="step-number">{{ index + 1 }}</span>
                 </div>
                 <div class="step-label">{{ stage.label }}</div>
               </div>
             </div>
+            <p v-if="timelineFor(proposal).blocked" class="timeline-note danger">
+              {{ blockedNote(timelineFor(proposal)) }}
+            </p>
+            <p v-else-if="timelineFor(proposal).lastReturn" class="timeline-note">
+              {{ lastReturnNote(timelineFor(proposal)) }}
+            </p>
           </div>
 
           <!-- Progress Bar -->
           <div class="progress-bar-container">
             <div class="progress-bar">
-              <div class="progress-fill" :style="{ width: getProgressPercentage(proposal) + '%' }"></div>
+              <div class="progress-fill" :style="{ width: timelineFor(proposal).progress + '%' }"></div>
             </div>
           </div>
         </div>
@@ -287,12 +293,8 @@ import { useQuarterlyReportLauncher } from '@/composables/useQuarterlyReportLaun
 import { usePagination } from '@/composables/usePagination.js'
 import PaginationBar from '@/components/PaginationBar.vue'
 import { statusTone } from '@/utils/statusTone.js'
-import {
-  canonicalProposalStatus,
-  isForReviewStatus,
-  proposalStatusLabel,
-  proposalStatusMatches,
-} from '@/utils/proposalStatus.js'
+import { isForReviewStatus, proposalStatusLabel, proposalStatusMatches } from '@/utils/proposalStatus.js'
+import { buildMonitoringTimeline } from '@/utils/proposalMonitoringTimeline.js'
 import { IMPLEMENTATION_STATUSES } from '@/utils/quarterlyReport'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { useDialog } from '@/composables/useDialog'
@@ -301,51 +303,9 @@ const { dialogState, showAlert, showConfirm } = useDialog()
 
 const router = useRouter()
 
-// Approval stages. OVCAF is only part of the workflow for proposals that
-// require budget; proposals without budget skip it and reach 100% at APPROVED.
-const BASE_STAGES = [
-  { key: 'DRAFT', label: proposalStatusLabel('DRAFT') },
-  { key: 'FOR REVIEW', label: proposalStatusLabel('FOR REVIEW') },
-  { key: 'ENDORSED', label: proposalStatusLabel('ENDORSED') },
-  { key: 'UNDER_REVIEW', label: proposalStatusLabel('UNDER_REVIEW') },
-  { key: 'REC_APPROVED', label: proposalStatusLabel('REC_APPROVED') },
-  { key: 'FOR_OC_APPROVAL', label: proposalStatusLabel('FOR_OC_APPROVAL') }
-]
-
-const OVCAF_STAGE = { key: 'FOR_OVCAF_APPROVAL', label: proposalStatusLabel('FOR_OVCAF_APPROVAL') }
-const APPROVED_STAGE = { key: 'APPROVED', label: proposalStatusLabel('APPROVED') }
-
-// Statuses that are already past the 100% approval milestone. READY_FOR_RELEASE is
-// final approval completed and awaiting fund release; RELEASED and COMPLETED follow it.
-const POST_APPROVAL_STATUSES = ['READY_FOR_RELEASE', 'RELEASED', 'IMPLEMENTATION', 'COMPLETED']
-
 // The "approved for implementation" statuses come from the shared quarterly-report
 // rule, so the dashboard count and the Create Quarterly Report action can never
 // disagree about which projects are in implementation.
-
-// Terminal/negative statuses that should show special state. RETURNED_TO_RPS is the
-// reviewing-office hand-off a returned proposal passes through before RPS forwards it;
-// it must render as a return, not as an unknown stage (which showed 0% with no marker).
-const terminalStatuses = [
-  'REJECTED',
-  'REC_REJECTED',
-  'RPS_RETURNED',
-  'REC_REVISION',
-  'REVISION',
-  'RETURNED',
-  'RETURNED_TO_RPS'
-]
-
-// Build the approval timeline for a proposal based on its budget requirement.
-// A proposal without budget (needsBudget === false) does not include OVCAF.
-const getStagesFor = (proposal) => {
-  const stages = [...BASE_STAGES]
-  if (!proposal || proposal.needsBudget !== false) {
-    stages.push(OVCAF_STAGE)
-  }
-  stages.push(APPROVED_STAGE)
-  return stages
-}
 
 // Data
 const proposals = ref([])
@@ -369,6 +329,40 @@ const successMessage = ref('')
 
 // Computed
 const totalProposals = computed(() => proposals.value.length)
+
+// Each card's timeline, keyed by proposal id. The stored status alone cannot say
+// where a returned proposal stopped or whether the Dean endorsed it, so the
+// timeline is rebuilt from the proposal, its real status history and its linked
+// endorsement. Until those requests resolve (or if they fail) the status-only
+// timeline from buildMonitoringTimeline is used, which already keeps a returned
+// proposal at the office it reached instead of showing it back at Draft.
+const loadedTimelines = ref({})
+let timelineBatch = 0
+
+const timelines = computed(() => {
+  const map = {}
+  for (const proposal of proposals.value) {
+    map[proposal.id] = loadedTimelines.value[proposal.id] ?? buildMonitoringTimeline(proposal)
+  }
+  return map
+})
+
+const timelineFor = (proposal) =>
+  timelines.value[proposal.id] ?? buildMonitoringTimeline(proposal)
+
+const blockedNote = (timeline) => {
+  const { office, stageLabel, kind } = timeline.blocked
+  return kind === 'rejected'
+    ? `Rejected by ${office} at the ${stageLabel} stage.`
+    : `Returned by ${office} at the ${stageLabel} stage.`
+}
+
+const lastReturnNote = (timeline) => {
+  const { office, kind, stageLabel } = timeline.lastReturn
+  return kind === 'rejected'
+    ? `Previously rejected by ${office} at the ${stageLabel} stage; the proposal has since moved forward.`
+    : `Previously returned by ${office} at the ${stageLabel} stage; the proposal was resubmitted and is back in progress.`
+}
 
 const inProgressCount = computed(() =>
   proposals.value.filter(p =>
@@ -428,6 +422,10 @@ const fetchProposals = async () => {
     // Discard a response if the session changed while it was in flight.
     if (currentUserId() !== requestUserId) return
     proposals.value = Array.isArray(res.data) ? res.data : []
+    loadedTimelines.value = {}
+    // Cards render immediately with the status-only timeline; the real history
+    // and endorsement fill in as their requests resolve.
+    void loadTimelines(proposals.value, requestUserId, ++timelineBatch)
   } catch (err) {
     console.error('Failed to fetch proposals:', err)
     error.value = 'Failed to load proposals. Please try again.'
@@ -437,75 +435,43 @@ const fetchProposals = async () => {
   }
 }
 
-const getStageIndex = (proposal, status) => {
-  return getStagesFor(proposal).findIndex(s => s.key === canonicalProposalStatus(status))
+// Rebuild one proposal's timeline from its real workflow records. The status
+// history says where the proposal has actually been (a return keeps the office
+// it reached), and the linked endorsement says whether the Dean signed off —
+// ENDORSED on its own only means RPS forwarded the proposal to OVCRIGE.
+const fetchTimeline = async (proposal) => {
+  const [historyResult, endorsementResult] = await Promise.allSettled([
+    api.get(`/api/proposals/${proposal.id}/status-history`),
+    proposal.endorsementRequestId
+      ? api.get(`/api/endorsements/${proposal.endorsementRequestId}`)
+      : Promise.resolve(null),
+  ])
+
+  const history = historyResult.status === 'fulfilled' ? historyResult.value.data : []
+  const endorsement =
+    endorsementResult.status === 'fulfilled' ? endorsementResult.value?.data ?? null : null
+
+  return buildMonitoringTimeline(proposal, history, { endorsement })
 }
 
-const isStageComplete = (proposal, stageKey, index) => {
-  const status = canonicalProposalStatus(proposal.status)
+const loadTimelines = async (list, requestUserId, batch) => {
+  const results = await Promise.all(
+    list.map(async (proposal) => {
+      try {
+        return [proposal.id, await fetchTimeline(proposal)]
+      } catch (err) {
+        console.warn(`Failed to load the timeline for proposal ${proposal.id}:`, err)
+        return [proposal.id, buildMonitoringTimeline(proposal)]
+      }
+    }),
+  )
 
-  // Terminal/rejected statuses: only show DRAFT as complete
-  if (terminalStatuses.includes(status)) {
-    return stageKey === 'DRAFT'
-  }
+  // Ignore a batch that a newer fetch or a session change has superseded.
+  if (batch !== timelineBatch || currentUserId() !== requestUserId) return
 
-  // Post-approval statuses have completed the whole approval workflow
-  if (POST_APPROVAL_STATUSES.includes(status)) return true
-
-  const currentIndex = getStageIndex(proposal, status)
-  if (currentIndex === -1) return false
-
-  return index < currentIndex
-}
-
-const isStageCurrent = (status, stageKey) => {
-  return canonicalProposalStatus(status) === stageKey
-}
-
-const getStageClass = (proposal, stageKey, index) => {
-  const status = canonicalProposalStatus(proposal.status)
-
-  // Terminal/rejected statuses show as "returned" on the first step
-  if (terminalStatuses.includes(status)) {
-    if (stageKey === 'DRAFT') return 'returned'
-    return 'pending'
-  }
-
-  if (isStageComplete(proposal, stageKey, index)) return 'complete'
-  if (isStageCurrent(status, stageKey)) return 'current'
-  return 'pending'
-}
-
-const getProgressPercentage = (proposal) => {
-  const status = canonicalProposalStatus(proposal.status)
-
-  // Terminal/rejected statuses show 0% progress (they are not progressing)
-  if (terminalStatuses.includes(status)) return 0
-
-  // Post-approval statuses have passed the 100% approval milestone
-  if (POST_APPROVAL_STATUSES.includes(status)) return 100
-
-  const stages = getStagesFor(proposal)
-  const index = stages.findIndex(s => s.key === status)
-  if (index === -1) return 0
-  return Math.round(((index + 1) / stages.length) * 100)
-}
-
-// Width of the green connector line as a percentage of the track. The line
-// reaches the current stage's dot, so the timeline fills edge-to-edge at 100%.
-const getTimelineFill = (proposal) => {
-  const status = canonicalProposalStatus(proposal.status)
-
-  if (terminalStatuses.includes(status)) return 0
-  if (POST_APPROVAL_STATUSES.includes(status)) return 100
-
-  const stages = getStagesFor(proposal)
-  const index = stages.findIndex(s => s.key === status)
-  if (index === -1) return 0
-
-  const totalSegments = stages.length - 1
-  if (totalSegments <= 0) return 100
-  return Math.round((index / totalSegments) * 100)
+  const next = {}
+  for (const [id, timeline] of results) next[id] = timeline
+  loadedTimelines.value = next
 }
 
 const formatStatus = (status) => proposalStatusLabel(status) || 'Unknown'
@@ -628,7 +594,7 @@ onMounted(fetchProposals)
 .monitoring-page {
   padding: 24px;
   background: #f8fafc;
-  min-height: 100vh;
+  min-height: 100%;
 }
 
 /* Header */
@@ -939,37 +905,30 @@ onMounted(fetchProposals)
   color: #4f46e5;
 }
 
+/* One equal-width column per stage, labels wrap inside their own column, so a
+   twelve-stage workflow can render without labels colliding. */
 .timeline {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
   position: relative;
-  padding-bottom: 24px;
+  display: grid;
+  grid-template-columns: repeat(var(--stage-count, 12), minmax(0, 1fr));
+  align-items: start;
+  padding-bottom: 4px;
 }
 
-.timeline-connector {
-  position: absolute;
-  top: 13px;
-  left: 14px;
-  right: 14px;
-  height: 2px;
-  z-index: 0;
-}
-
+/* The track runs from the first dot's centre to the last dot's centre, so the
+   fill width (progress) maps exactly onto the stages that are rendered. */
 .timeline-track {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 13px;
+  left: calc(50% / var(--stage-count, 12));
+  right: calc(50% / var(--stage-count, 12));
   height: 2px;
   background: #e2e8f0;
 }
 
 .timeline-track-fill {
-  position: absolute;
-  top: 0;
-  left: 0;
   height: 2px;
+  max-width: 100%;
   background: #22c55e;
   border-radius: 1px;
   transition: width 0.3s ease;
@@ -979,7 +938,7 @@ onMounted(fetchProposals)
   display: flex;
   flex-direction: column;
   align-items: center;
-  flex: 0 0 28px;
+  min-width: 0;
   position: relative;
   z-index: 1;
   background: none;
@@ -997,32 +956,22 @@ onMounted(fetchProposals)
   flex-shrink: 0;
 }
 
+/* Labels sit in normal flow and wrap, so they can never overlap a neighbour. */
 .step-label {
-  position: absolute;
-  top: 34px;
-  left: 50%;
-  transform: translateX(-50%);
+  margin-top: 6px;
+  padding: 0 2px;
+  width: 100%;
+  box-sizing: border-box;
   font-size: var(--ui-font-caption);
+  line-height: 1.25;
   color: var(--ui-text-muted);
   text-align: center;
-  white-space: nowrap;
-}
-
-.timeline-step:first-child .step-label {
-  left: 0;
-  transform: none;
-  text-align: left;
-}
-
-.timeline-step:last-child .step-label {
-  left: auto;
-  right: 0;
-  transform: none;
-  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 /* Timeline States */
-.timeline-step.complete .step-dot {
+.timeline-step.completed .step-dot,
+.timeline-step.approved .step-dot {
   background: #15803d;
   color: white;
 }
@@ -1034,8 +983,15 @@ onMounted(fetchProposals)
 }
 
 .timeline-step.returned .step-dot {
+  background: #d97706;
+  color: white;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.22);
+}
+
+.timeline-step.rejected .step-dot {
   background: #b91c1c;
   color: white;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.22);
 }
 
 .timeline-step.pending .step-dot {
@@ -1043,12 +999,47 @@ onMounted(fetchProposals)
   color: var(--ui-text-muted);
 }
 
-.check-icon {
+.timeline-step.completed .step-label,
+.timeline-step.approved .step-label {
+  color: #15803d;
+  font-weight: var(--ui-weight-semibold);
+}
+
+.timeline-step.current .step-label {
+  color: #4f46e5;
+  font-weight: var(--ui-weight-bold);
+}
+
+.timeline-step.returned .step-label {
+  color: #b45309;
+  font-weight: var(--ui-weight-semibold);
+}
+
+.timeline-step.rejected .step-label {
+  color: #b91c1c;
+  font-weight: var(--ui-weight-semibold);
+}
+
+.check-icon,
+.alert-icon {
   font-size: var(--ui-icon-sm);
 }
 
 .current-icon {
   font-size: var(--ui-font-caption);
+}
+
+/* Says which office stopped the proposal, or that an earlier return was
+   followed by progress. */
+.timeline-note {
+  margin: 10px 0 0;
+  font-size: var(--ui-font-caption);
+  line-height: 1.4;
+  color: var(--ui-text-muted);
+}
+
+.timeline-note.danger {
+  color: #b91c1c;
 }
 
 /* Progress Bar */
@@ -1315,29 +1306,15 @@ onMounted(fetchProposals)
     grid-template-columns: repeat(2, 1fr);
   }
 
+  /* Twelve narrow columns stop being readable here; wrap the stages instead.
+     The progress bar below the timeline still shows how far the work has got. */
   .timeline {
-    flex-wrap: wrap;
-    gap: 12px;
-    padding-bottom: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 16px;
   }
 
-  .timeline-connector {
+  .timeline-track {
     display: none;
-  }
-
-  .timeline-step {
-    flex: 0 0 calc(33.333% - 8px);
-  }
-
-  .step-label,
-  .timeline-step:first-child .step-label,
-  .timeline-step:last-child .step-label {
-    position: static;
-    transform: none;
-    left: auto;
-    right: auto;
-    margin-top: 6px;
-    text-align: center;
   }
 }
 
@@ -1357,6 +1334,58 @@ onMounted(fetchProposals)
 
   .card-actions {
     flex-wrap: wrap;
+  }
+
+  .timeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ===========================================================================
+   Dark theme
+   ---------------------------------------------------------------------------
+   The timeline colours above are chosen for a white card. Restate them from
+   the theme tokens so completed, current, returned and rejected stages stay
+   distinguishable when the page is dark.
+   =========================================================================== */
+@media (prefers-color-scheme: dark) {
+  .timeline-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .timeline-progress {
+    color: var(--status-indigo-text) !important;
+  }
+
+  .timeline-track {
+    background-color: var(--ui-border-strong) !important;
+  }
+
+  .timeline-step.pending .step-dot {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .step-label {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .timeline-step.completed .step-label,
+  .timeline-step.approved .step-label {
+    color: #4ade80 !important;
+  }
+
+  .timeline-step.current .step-label {
+    color: var(--status-indigo-text) !important;
+  }
+
+  .timeline-step.returned .step-label {
+    color: var(--status-amber-text) !important;
+  }
+
+  .timeline-step.rejected .step-label,
+  .timeline-note.danger {
+    color: #f87171 !important;
   }
 }
 </style>

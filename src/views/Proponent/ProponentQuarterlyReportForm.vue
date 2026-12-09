@@ -1178,7 +1178,7 @@ onMounted(async () => {
 .qpr-form-page {
   padding: 24px;
   background: #f8fafc;
-  min-height: 100vh;
+  min-height: 100%;
   /* Fills the Proponent content area (viewport - 246px sidebar - the layout's
      32px padding) so the report card uses nearly the whole width, with a single
      cap for very large monitors. The Submit Terminal Report screen keeps its own

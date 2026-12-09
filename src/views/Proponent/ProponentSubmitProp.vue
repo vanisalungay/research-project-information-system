@@ -1230,6 +1230,13 @@ import { useDialog } from '@/composables/useDialog'
 import { downloadProposalRecord } from '@/utils/proposalDetailsDocument'
 import { budgetDocumentNameFromPath } from '@/utils/budgetDocument'
 import {
+  DOCUMENT_TEMPLATE_TYPE,
+  fetchDocumentTemplate,
+  fetchDocumentTemplateBlob,
+  saveTemplateBlob,
+  templateErrorMessage,
+} from '@/utils/documentTemplates'
+import {
   buildStandaloneHtml,
   printDocument,
   escapeHtml,
@@ -1327,7 +1334,7 @@ import {
 import {
   LINE_ITEM_BUDGET_INSTRUCTION,
   LINE_ITEM_BUDGET_TEMPLATE_BUTTON_LABEL,
-  LINE_ITEM_BUDGET_TEMPLATE_URL,
+  LINE_ITEM_BUDGET_TEMPLATE_FALLBACK_FILE_NAME,
 } from '@/utils/budgetTemplate'
 import {
   BUDGET_FILE_FORMATS_LABEL,
@@ -3046,9 +3053,28 @@ const goToNextSubstepOrContinue = async () => {
   )
 }
 
-// Section 25: the same official template the modal previews can still be saved
-// to disk (it used to point at a file that was not shipped with the app).
-const downloadBudgetFormat = () => window.open(LINE_ITEM_BUDGET_TEMPLATE_URL)
+// Section 25: the template is the one active right now, read from the backend; a
+// replacement by the administrator is picked up on the next click, with no rebuild.
+const downloadBudgetFormat = async () => {
+  try {
+    const [meta, blob] = await Promise.all([
+      fetchDocumentTemplate(DOCUMENT_TEMPLATE_TYPE.LIB),
+      fetchDocumentTemplateBlob(DOCUMENT_TEMPLATE_TYPE.LIB, { download: true }),
+    ])
+    saveTemplateBlob(
+      blob,
+      meta?.activeVersion?.originalFileName || LINE_ITEM_BUDGET_TEMPLATE_FALLBACK_FILE_NAME,
+    )
+  } catch (err) {
+    await showAlert(
+      templateErrorMessage(
+        err,
+        'The Line-Item Budget template could not be downloaded. Please try again.',
+      ),
+      { type: 'error', title: 'Template Not Retrieved' },
+    )
+  }
+}
 
 // Load the reusable program titles once, then refresh them whenever the form is
 // (re)opened so a title created in the meantime is available in the dropdown.
@@ -4677,5 +4703,45 @@ select {
 
 .eval-criteria-modal {
   max-width: 850px;
+}
+
+/* ===========================================================================
+   Dark theme
+   ---------------------------------------------------------------------------
+   The agenda cards, their selected state and the historical panel are already
+   repainted by assets/dark-overrides.css. What remains here is the text and
+   control detail base.css forces to near-white: the error messages lose their
+   red, the field subtitle is too bright, and the inline agenda value keeps the
+   light underline. Restated from the shared tokens; geometry is untouched.
+   =========================================================================== */
+@media (prefers-color-scheme: dark) {
+  .agenda-sub {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .agenda-state-error,
+  .field-error {
+    color: var(--status-rejected-text) !important;
+  }
+
+  .has-error-card {
+    border-color: var(--status-rejected-border) !important;
+  }
+
+  .agenda-value input {
+    background-color: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--ui-border-strong) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .agenda-value input::placeholder {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .agenda-value input:focus {
+    border-bottom-color: var(--color-primary) !important;
+    box-shadow: none !important;
+  }
 }
 </style>

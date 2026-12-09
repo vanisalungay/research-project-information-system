@@ -91,12 +91,15 @@ class ProposalNotificationPolicyTest {
     }
 
     @Test
-    void theOvcafReviewRequestUsesTheFundingTypeNotEndorsement() {
+    void theOvcafBudgetValidationRequestUsesTheFundingTypeNotEndorsement() {
         policy.notifyForStatus(proposal("FOR_OVCAF_APPROVAL"));
 
         verify(notificationService).notifyRoles(
-                eq(List.of(UserRoles.OVCAF)), anyString(), eq("Proposal for OVCAF Review"),
+                eq(List.of(UserRoles.OVCAF)), anyString(),
+                eq("Proposal for OVCAF Budget Validation"),
                 eq(NotificationTypes.FUNDING), eq(42L), any(NotificationEvent.class));
+        verify(notificationService, never()).notifyRoles(
+                eq(List.of(UserRoles.OC)), anyString(), anyString(), anyString(), any(), any());
     }
 
     @Test
@@ -118,7 +121,7 @@ class ProposalNotificationPolicyTest {
     }
 
     @Test
-    void aChancellorApprovalWithoutBudgetNotifiesOnlyTheProponent() {
+    void aChancellorApprovalWithoutBudgetNotifiesTheProponentAndOrpsMonitoring() {
         Proposal proposal = proposal("APPROVED");
         proposal.setProponent(proponent());
         proposal.setNeedsBudget(false);
@@ -130,20 +133,39 @@ class ProposalNotificationPolicyTest {
                 eq("Proposal Approved for Implementation"),
                 eq(NotificationTypes.APPROVAL), eq(42L), any(NotificationEvent.class),
                 eq(UserRoles.PROPONENT));
-        verify(notificationService, never()).notifyRoles(any(), anyString(), anyString(), anyString(), any(), any());
+        verify(notificationService).notifyRoles(
+                eq(List.of(UserRoles.RPS_ADMIN, UserRoles.RPS_STAFF)), anyString(),
+                eq("Implementation Monitoring"), eq(NotificationTypes.PROPOSAL_UPDATE),
+                eq(42L), any(NotificationEvent.class));
+        verify(notificationService, never()).notifyRoles(
+                eq(List.of(UserRoles.OC)), anyString(), anyString(), anyString(), any(), any());
+        verify(notificationService, never()).notifyRoles(
+                eq(List.of(UserRoles.OVCAF)), anyString(), anyString(), anyString(), any(), any());
     }
 
     @Test
-    void anApprovalWithBudgetAlsoAsksOvcafToEndorse() {
+    void anApprovalWithBudgetDoesNotSendOvcafBackToTheProposal() {
+        // OVCAF validates the budget before the Chancellor acts, so the final approval
+        // has no OVCAF step left. Naming a budget on the proposal must not resurrect it.
         Proposal proposal = proposal("APPROVED");
         proposal.setProponent(proponent());
         proposal.setNeedsBudget(true);
 
         policy.notifyForStatus(proposal);
 
+        verify(notificationService).notifyUsers(
+                eq(List.of(proposal.getProponent())), anyString(),
+                eq("Proposal Approved for Implementation"),
+                eq(NotificationTypes.APPROVAL), eq(42L), any(NotificationEvent.class),
+                eq(UserRoles.PROPONENT));
         verify(notificationService).notifyRoles(
-                eq(List.of(UserRoles.OVCAF)), anyString(), eq("Budget Endorsement Required"),
-                eq(NotificationTypes.FUNDING), eq(42L), any(NotificationEvent.class));
+                eq(List.of(UserRoles.RPS_ADMIN, UserRoles.RPS_STAFF)), anyString(),
+                eq("Implementation Monitoring"), eq(NotificationTypes.PROPOSAL_UPDATE),
+                eq(42L), any(NotificationEvent.class));
+        verify(notificationService, never()).notifyRoles(
+                eq(List.of(UserRoles.OVCAF)), anyString(), anyString(), anyString(), any(), any());
+        verify(notificationService, never()).notifyRoles(
+                eq(List.of(UserRoles.OC)), anyString(), anyString(), anyString(), any(), any());
     }
 
     @Test
@@ -227,9 +249,10 @@ class ProposalNotificationPolicyTest {
     }
 
     @Test
-    void theChancellorApprovalMentionsTheSpecialOrderAndOvcafWhenABudgetIsRequired() {
-        Proposal proposal = proposal("FOR_OVCAF_APPROVAL");
+    void theChancellorApprovalMentionsTheSpecialOrderInBothRoutes() {
+        Proposal proposal = proposal("APPROVED");
         proposal.setProponent(proponent());
+        proposal.setNeedsBudget(true);
         proposal.setSoNumber("SO-2026-001");
 
         policy.notifyForStatus(proposal);
@@ -237,7 +260,7 @@ class ProposalNotificationPolicyTest {
         verify(notificationService).notifyUsers(
                 eq(List.of(proposal.getProponent())),
                 org.mockito.ArgumentMatchers.contains("Special Order SO-2026-001 has been issued"),
-                eq("Proposal Approved by the Chancellor"), eq(NotificationTypes.APPROVAL),
+                eq("Proposal Approved for Implementation"), eq(NotificationTypes.APPROVAL),
                 eq(42L), any(NotificationEvent.class), eq(UserRoles.PROPONENT));
     }
 
@@ -257,30 +280,34 @@ class ProposalNotificationPolicyTest {
     }
 
     @Test
-    void anOvcafBudgetApprovalTellsTheProponentOrpsAndTheChancellorOnce() {
-        Proposal proposal = proposal("READY_FOR_RELEASE");
+    void anOvcafBudgetApprovalHandsTheProposalToTheChancellorOnce() {
+        // OVCAF validates the budget and forwards it; the final approval stays with OC.
+        Proposal proposal = proposal("FOR_OC_APPROVAL");
         proposal.setProponent(proponent());
 
         policy.notifyOvcafBudgetApproved(proposal);
 
         verify(notificationService).notifyUsers(
-                eq(List.of(proposal.getProponent())), anyString(), eq("Budget Approved"),
-                eq(NotificationTypes.APPROVAL), eq(42L), any(NotificationEvent.class),
+                eq(List.of(proposal.getProponent())), anyString(), eq("Budget Validated"),
+                eq(NotificationTypes.FUNDING), eq(42L), any(NotificationEvent.class),
                 eq(UserRoles.PROPONENT));
         verify(notificationService).notifyRoles(
                 eq(List.of(UserRoles.RPS_ADMIN, UserRoles.RPS_STAFF)), anyString(),
-                eq("Budget Approved"), eq(NotificationTypes.PROPOSAL_UPDATE), eq(42L),
+                eq("Budget Validated"), eq(NotificationTypes.PROPOSAL_UPDATE), eq(42L),
                 any(NotificationEvent.class));
         org.mockito.ArgumentCaptor<NotificationEvent> event =
                 org.mockito.ArgumentCaptor.forClass(NotificationEvent.class);
         verify(notificationService).notifyRoles(
                 eq(List.of(UserRoles.OC)),
-                org.mockito.ArgumentMatchers.contains("ready for fund release"),
-                eq("Budget Approved by OVCAF"), eq(NotificationTypes.APPROVAL), eq(42L),
+                org.mockito.ArgumentMatchers.contains("awaiting your final approval"),
+                eq("Budget Validated by OVCAF"), eq(NotificationTypes.APPROVAL), eq(42L),
                 event.capture());
         org.junit.jupiter.api.Assertions.assertEquals(
                 "ovcaf:budget-approved:42", event.getValue().dedupeKey(),
-                "the approval must be idempotent per proposal");
+                "the hand-off must be idempotent per proposal");
+        verify(notificationService, never()).notifyUsers(
+                any(), org.mockito.ArgumentMatchers.contains("approved for implementation"),
+                anyString(), anyString(), any(), any(NotificationEvent.class), anyString());
     }
 
     @Test

@@ -5,14 +5,41 @@
 @import './status.css';
 @import './actions.css';
 @import './print.css';
+@import './dark-overrides.css';
 
 html,
 body,
 #app {
   width: 100%;
   min-height: 100vh;
+  /* Match the shell (.app-layout) on mobile, where 100vh is taller than the
+     visible viewport; otherwise the document itself gains a second scrollbar. */
+  min-height: 100dvh;
   margin: 0;
   padding: 0;
+}
+
+/* ============================================================
+   Background scroll lock while a modal is open
+   The authenticated shell scrolls in main.app-content, not in the document, so
+   a modal that leaves the shell active produces a visible second scrollbar next
+   to the dialog's own: the page behind the overlay and the dialog body scroll at
+   the same time. Every dialog locks the shell's scroll regions for as long as it
+   is mounted - both the ones that declare aria-modal="true" and the ones built
+   on the shared .modal-overlay container, which are only mounted while open.
+   This is a :has() rule, not a scrollbar-hiding hack: when the dialog closes, the
+   regions scroll again exactly as before.
+   ============================================================ */
+body:has([aria-modal='true']),
+body:has(.modal-overlay) {
+  overflow: hidden;
+}
+
+body:has([aria-modal='true']) main.app-content,
+body:has([aria-modal='true']) aside.app-sidebar,
+body:has(.modal-overlay) main.app-content,
+body:has(.modal-overlay) aside.app-sidebar {
+  overflow-y: hidden;
 }
 
 #app {

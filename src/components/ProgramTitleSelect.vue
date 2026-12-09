@@ -275,4 +275,72 @@ onBeforeUnmount(() => {
 .pts-option--create.is-selected {
   box-shadow: inset 0 0 0 2px #c7d2fe;
 }
+
+/* ===========================================================================
+   Dark theme
+   ---------------------------------------------------------------------------
+   The trigger is a custom <button> and the menu a real <ul>, so base.css gives
+   them no dark treatment at all: the menu stayed white while its option text
+   was forced to near-white. Surfaces, borders and the hover/selected states
+   are restated from the shared tokens; the create action keeps its blue.
+   =========================================================================== */
+@media (prefers-color-scheme: dark) {
+  .pts-trigger {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .pts-trigger:hover:not(:disabled) {
+    border-color: var(--color-primary) !important;
+  }
+
+  .pts-trigger:focus-visible,
+  .pts-trigger.is-open {
+    border-color: var(--color-primary) !important;
+    box-shadow: var(--ui-focus-halo) !important;
+  }
+
+  .pts-trigger:disabled {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .pts-trigger:disabled .pts-label {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .pts-caret {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .pts-list {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    box-shadow: 0 12px 28px rgba(2, 6, 23, 0.6) !important;
+  }
+
+  .pts-option {
+    color: var(--ui-text-body) !important;
+  }
+
+  .pts-option.is-active {
+    background-color: var(--ui-surface-hover) !important;
+  }
+
+  .pts-option--create {
+    background-color: var(--status-indigo-solid) !important;
+    color: #ffffff !important;
+  }
+
+  .pts-option--create.is-active,
+  .pts-option--create:hover {
+    background-color: var(--color-primary) !important;
+    color: #ffffff !important;
+  }
+
+  .pts-option--create.is-selected {
+    box-shadow: inset 0 0 0 2px #c7d2fe !important;
+  }
+}
 </style>

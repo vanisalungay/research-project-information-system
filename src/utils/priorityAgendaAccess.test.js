@@ -24,8 +24,10 @@ const SECURITY = read('../../backend/src/main/java/com/rpis/backend/config/Secur
 const PAGE = read('../views/Admin/PriorityAgendas.vue')
 
 test('the sidebar item belongs to the administrator and to nobody else', () => {
-  const item = NAV.match(/text: 'Priority Agendas',[\s\S]*?section: 'main',/)
-  assert.ok(item, 'the Priority Agendas navigation item must exist')
+  // The page is now "Proposal Form Management": the Priority Agenda master data is its
+  // first section and the institutional Line-Item Budget template is the second.
+  const item = NAV.match(/text: 'Proposal Form Management',[\s\S]*?section: 'main',/)
+  assert.ok(item, 'the Proposal Form Management navigation item must exist')
   assert.ok(item[0].includes('roles: [UserRole.RPS_ADMIN]'), 'it must be an administrator item')
   assert.ok(!item[0].includes('RPS_STAFF'), 'and must not list ORPS Staff')
 })

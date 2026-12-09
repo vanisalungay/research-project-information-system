@@ -3,6 +3,7 @@ package com.rpis.backend.service;
 import com.rpis.backend.model.Proposal;
 import com.rpis.backend.model.ProposalStatusHistory;
 import com.rpis.backend.model.User;
+import com.rpis.backend.model.UserRoles;
 import com.rpis.backend.repository.ProposalRepository;
 import com.rpis.backend.repository.UserRepository;
 import com.rpis.backend.security.CurrentUser;
@@ -33,10 +34,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * The Stage 1 rules of the OC -&gt; OVCAF workflow, at the service boundary:
- * validation happens before anything is written, the SO record and status change
- * happen together, and a failure leaves neither a changed proposal nor a stray
- * file behind.
+ * The Office of the Chancellor's final approval, at the service boundary. OC is the
+ * final approving authority in both paths of the corrected workflow and records the
+ * Special Order; it does not choose the budget route (OVCRIGE did, when forwarding).
+ * Validation happens before anything is written, the SO record and status change
+ * happen together, and a failure leaves neither a changed proposal nor a stray file
+ * behind.
  */
 class ProposalServiceOcApprovalTest {
 
@@ -85,13 +88,17 @@ class ProposalServiceOcApprovalTest {
     }
 
     @Test
-    void approvingWithBudgetRecordsTheSoAndForwardsToOvcaf() {
+    void approvingAProposalRoutedThroughOvcafRecordsTheSoAndApprovesIt() {
+        proposal.setNeedsBudget(Boolean.TRUE);
+
         Proposal saved = service.approveWithSpecialOrder(
                 PROPOSAL_ID, "  SO-2026-042  ", pdf("SO No. 42.pdf"), true, "Approved.");
 
-        assertEquals("FOR_OVCAF_APPROVAL", saved.getStatus());
+        assertEquals("APPROVED", saved.getStatus(),
+                "OC's approval is the end of the workflow in both paths");
         assertEquals("SO-2026-042", saved.getSoNumber());
-        assertEquals(Boolean.TRUE, saved.getNeedsBudget());
+        assertEquals(Boolean.TRUE, saved.getNeedsBudget(),
+                "the OVCRIGE routing classification is preserved");
         assertTrue(saved.getSoUploadedAt() != null, "the OC approval time is the approval record");
         assertEquals("SO No. 42.pdf", saved.getSoFileName());
         assertEquals("special-orders/stored_special-order.pdf", saved.getSoFilePath());
@@ -123,10 +130,31 @@ class ProposalServiceOcApprovalTest {
     }
 
     @Test
-    void aMissingBudgetDecisionIsRejected() {
-        assertThrows(IllegalArgumentException.class,
-                () -> service.approveWithSpecialOrder(PROPOSAL_ID, "SO-2026-044", null, null, null));
+    void anOmittedBudgetClassificationIsAccepted() {
+        Proposal saved = service.approveWithSpecialOrder(
+                PROPOSAL_ID, "SO-2026-044", null, null, null);
+
+        assertEquals("APPROVED", saved.getStatus());
+        assertNull(saved.getNeedsBudget(),
+                "a legacy record with no route keeps no classification rather than inventing one");
+        verify(proposalRepository, times(1)).save(proposal);
+    }
+
+    @Test
+    void aContradictoryBudgetClassificationIsRefused() {
+        proposal.setNeedsBudget(Boolean.TRUE);
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> service.approveWithSpecialOrder(
+                        PROPOSAL_ID, "SO-2026-044", null, false, null));
+
+        assertEquals(
+                "The budget route was decided by OVCRIGE when the proposal was forwarded "
+                        + "and cannot be changed at the Chancellor's approval.",
+                error.getMessage());
         verify(proposalRepository, never()).save(any(Proposal.class));
+        assertEquals("FOR_OC_APPROVAL", proposal.getStatus());
+        assertNull(proposal.getSoUploadedAt(), "a refused approval must not look approved");
     }
 
     @Test
@@ -237,7 +265,7 @@ class ProposalServiceOcApprovalTest {
         Proposal saved = service.approveWithSpecialOrder(
                 PROPOSAL_ID, "SO-2026-051", pdf("so.pdf"), true, null);
 
-        assertEquals("FOR_OVCAF_APPROVAL", saved.getStatus());
+        assertEquals("APPROVED", saved.getStatus());
         assertEquals("SO-2026-051", saved.getSoNumber());
         verify(proposalRepository, times(2)).save(proposal);
     }
@@ -319,20 +347,25 @@ class ProposalServiceOcApprovalTest {
     }
 
     /**
-     * The WITH BUDGET route still puts the proposal in front of Finance, so the
-     * without-budget guard must not silence the OVCAF review notification.
+     * The OC approval ends the workflow: the Proponent is told the proposal is
+     * approved for implementation, and Finance is not asked to review anything. OVCAF
+     * already validated the budget (or was never involved) before the proposal
+     * reached the Chancellor.
      */
     @Test
-    void aWithBudgetApprovalStillNotifiesFinanceToReviewTheProposal() {
-        User finance = new User();
-        finance.setId(9L);
-        finance.setRole("OVCAF");
-        when(userRepository.findByRoleIn(List.of("OVCAF"))).thenReturn(List.of(finance));
+    void anApprovalTellsTheProponentAndDoesNotAskFinanceToReviewTheProposal() {
+        User proponent = new User();
+        proponent.setId(11L);
+        proponent.setRole(UserRoles.PROPONENT);
+        proposal.setProponent(proponent);
 
         service.approveWithSpecialOrder(PROPOSAL_ID, "SO-2026-063", null, true, null);
 
-        verify(notificationService).notifyRoles(
-                eq(List.of("OVCAF")), anyString(), eq("Proposal for OVCAF Review"),
-                eq("FUNDING"), eq(PROPOSAL_ID), any(NotificationEvent.class));
+        verify(notificationService).notifyUsers(
+                eq(List.of(proponent)), anyString(),
+                eq("Proposal Approved for Implementation"), eq("APPROVAL"),
+                eq(PROPOSAL_ID), any(NotificationEvent.class), eq(UserRoles.PROPONENT));
+        verify(notificationService, never()).notifyRoles(
+                eq(List.of("OVCAF")), anyString(), anyString(), anyString(), any(), any());
     }
 }

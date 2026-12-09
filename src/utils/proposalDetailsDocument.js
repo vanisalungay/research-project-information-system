@@ -286,7 +286,7 @@ function approvalSection(proposal, reviews, remarks) {
   const soNumber = text(proposal.soNumber)
   const budget =
     proposal.needsBudget === true
-      ? 'With Budget (forwarded to Finance Office / OVCAF)'
+      ? 'With Budget (routed by OVCRIGE to OVCAF for budget validation)'
       : proposal.needsBudget === false
         ? 'Without Budget (immediate implementation)'
         : ''

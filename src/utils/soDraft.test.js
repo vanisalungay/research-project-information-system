@@ -78,7 +78,6 @@ test('the draft file label prefers the display name and falls back to the stored
 test('the snapshot ignores whitespace-only edits but reports real ones', () => {
   const base = draftSnapshot({
     soNumber: 'SO-2026-001',
-    needsBudget: false,
     chancellorNotes: 'Note',
     fileName: 'so.pdf',
   })
@@ -87,22 +86,22 @@ test('the snapshot ignores whitespace-only edits but reports real ones', () => {
     base,
     draftSnapshot({
       soNumber: '  SO-2026-001 ',
-      needsBudget: false,
       chancellorNotes: ' Note ',
       fileName: 'so.pdf',
     }),
     'whitespace alone is not an edit',
   )
-  assert.notEqual(base, draftSnapshot({ soNumber: 'SO-2026-002', needsBudget: false }))
-  assert.notEqual(base, draftSnapshot({ soNumber: 'SO-2026-001', needsBudget: true }))
-  assert.notEqual(base, draftSnapshot({ soNumber: 'SO-2026-001', needsBudget: false, chancellorNotes: 'Changed' }))
-  assert.notEqual(base, draftSnapshot({ soNumber: 'SO-2026-001', needsBudget: false, fileName: 'new.pdf' }))
+  assert.notEqual(base, draftSnapshot({ soNumber: 'SO-2026-002' }))
+  assert.notEqual(base, draftSnapshot({ soNumber: 'SO-2026-001', chancellorNotes: 'Changed' }))
+  assert.notEqual(base, draftSnapshot({ soNumber: 'SO-2026-001', fileName: 'new.pdf' }))
 })
 
-test('the snapshot keeps a false budget choice distinct from an unset one', () => {
-  assert.notEqual(
-    draftSnapshot({ needsBudget: false }),
-    draftSnapshot({ needsBudget: null }),
-    '"Without Budget" is a real choice and must count as a change',
+test('the budget route is not part of the OC draft form', () => {
+  // OVCRIGE decides the route; the Chancellor's Office cannot edit it, so an
+  // unexpected needsBudget value must not make the form look dirty.
+  assert.equal(
+    draftSnapshot({ soNumber: 'SO-2026-001', needsBudget: true }),
+    draftSnapshot({ soNumber: 'SO-2026-001' }),
+    'a routing value passed by mistake is not a form edit',
   )
 })

@@ -162,7 +162,7 @@ onMounted(loadCalls)
   margin: 0 auto;
   padding: 24px;
   background: #f4f5fa;
-  min-height: 100vh;
+  min-height: 100%;
 }
 
 .calls-header {

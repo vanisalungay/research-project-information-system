@@ -15,7 +15,7 @@
       <div class="dash-banner-text">
         <h2 class="dash-banner-title">CHANCELLOR DASHBOARD</h2>
         <p class="dash-banner-sub">
-          Office of the Chancellor — Final Approval, Budget Determination &amp; Special Orders (SO)
+          Office of the Chancellor — Final Approval &amp; Special Orders (SO)
         </p>
       </div>
     </section>
@@ -36,14 +36,6 @@
           <span class="dash-stat-label">Approved / Released</span>
         </div>
         <div class="dash-stat-value">{{ stats.approved }}</div>
-      </div>
-
-      <div class="dash-stat dash-stat--blue">
-        <div class="dash-stat-head">
-          <span class="dash-stat-icon" v-html="icons.send"></span>
-          <span class="dash-stat-label">Sent to OVCAF (Budget)</span>
-        </div>
-        <div class="dash-stat-value">{{ stats.sentToOvcaf }}</div>
       </div>
     </section>
 
@@ -126,14 +118,14 @@
         </p>
       </section>
 
-      <!-- ===================== APPROVED & BUDGET-FORWARDED ===================== -->
+      <!-- ===================== IMPLEMENTATION APPROVED ===================== -->
       <section class="dash-section">
         <header class="dash-section-head">
           <span class="dash-section-icon" v-html="icons.funds"></span>
-          <h3 class="dash-section-title">Approved &amp; Budget-Forwarded Proposals</h3>
+          <h3 class="dash-section-title">Implementation Approved Proposals</h3>
           <div class="dash-section-actions">
             <router-link v-if="filteredApprovedProposals.length > 5" class="end-btn is-link"
-              :to="{ path: '/oc/proposals/budget-forwarded', query: approvedViewAllQuery }">
+              :to="{ path: '/oc/proposals/approved', query: approvedViewAllQuery }">
               View all
             </router-link>
           </div>
@@ -143,16 +135,16 @@
         <div class="end-toolbar oc-filter-toolbar">
           <input v-model="approvedFilters.search" type="text" class="end-input oc-search"
             placeholder="Search by proposal title or proponent..."
-            aria-label="Search approved and budget-forwarded proposals" />
+            aria-label="Search implementation approved proposals" />
           <select v-model="approvedFilters.status" class="end-select"
-            aria-label="Filter approved and budget-forwarded proposals by status">
+            aria-label="Filter implementation approved proposals by status">
             <option value="All">All Statuses</option>
             <option v-for="status in approvedStatusOptions" :key="status" :value="status">
               {{ proposalStatusLabel(status) }}
             </option>
           </select>
           <select v-model="approvedFilters.college" class="end-select"
-            aria-label="Filter approved and budget-forwarded proposals by college">
+            aria-label="Filter implementation approved proposals by college">
             <option value="All">All Colleges</option>
             <option v-for="college in approvedColleges" :key="college" :value="college">{{ college }}</option>
           </select>
@@ -195,7 +187,7 @@
         <p v-else class="dash-empty">
           {{ hasApprovedFilters
             ? 'No proposals match your search or filters.'
-            : 'Approved proposals and those forwarded to Finance/OVCAF for budget processing will appear here.' }}
+            : 'Proposals the Office of the Chancellor has approved for implementation will appear here.' }}
         </p>
       </section>
     </template>
@@ -239,7 +231,6 @@ const icons = {
   ),
   clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>'),
   check: svg('<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>'),
-  send: svg('<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>'),
   proposals: svg(
     '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>' +
       '<path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
@@ -255,7 +246,7 @@ const icons = {
  * text shown stays exactly what the record carries.
  */
 
-const stats = ref({ pending: 0, approved: 0, sentToOvcaf: 0 })
+const stats = ref({ pending: 0, approved: 0 })
 const forFinalApproval = ref([])
 const approvedProposals = ref([])
 const isLoading = ref(true)
@@ -392,7 +383,8 @@ const loadDashboard = async () => {
     isLoading.value = true
 
     // Only proposals that are actually awaiting the Chancellor can be acted on.
-    // REC_APPROVED and OVC_APPROVED belong to OVCRIGE's queue - listing them here
+    // REC_APPROVED and OVC_APPROVED belong to OVCRIGE's queue, and
+    // FOR_OVCAF_APPROVAL belongs to OVCAF's budget queue - listing either here
     // produced rows whose action buttons could only fail.
     //
     // `sort=submittedAt` is applied by the API before the response is returned, so the
@@ -401,14 +393,13 @@ const loadDashboard = async () => {
     // substitute for the server order.
     const [pendingRes, approvedRes] = await Promise.all([
       api.get('/api/proposals?statusIn=FOR_OC_APPROVAL&sort=submittedAt'),
-      api.get('/api/proposals?statusIn=FOR_OVCAF_APPROVAL&statusIn=APPROVED&statusIn=READY_FOR_RELEASE&statusIn=RELEASED&sort=submittedAt'),
+      api.get('/api/proposals?statusIn=APPROVED&statusIn=READY_FOR_RELEASE&statusIn=RELEASED&sort=submittedAt'),
     ])
 
     const pendingData = Array.isArray(pendingRes.data) ? pendingRes.data : []
     const approvedData = Array.isArray(approvedRes.data) ? approvedRes.data : []
 
     stats.value.pending = pendingData.length
-    stats.value.sentToOvcaf = approvedData.filter(p => p.status === 'FOR_OVCAF_APPROVAL').length
     stats.value.approved = approvedData.length
 
     // Keep the raw submission timestamp alongside the display date: the five-item
@@ -431,7 +422,6 @@ const loadDashboard = async () => {
       adviser: p.projectLeader || p.proponent?.name || 'Unknown',
       date: p.submittedAt?.substring(0, 10) || 'N/A',
       status: p.status,
-      badgeClass: p.status === 'FOR_OVCAF_APPROVAL' ? 'budget' : 'approved',
       college: p.college || 'Not specified',
       submittedAt: p.submittedAt,
       ...soFields(p),

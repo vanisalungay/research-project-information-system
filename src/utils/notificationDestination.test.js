@@ -15,7 +15,7 @@ const PROPOSAL_ID = 42
 
 test('each role opens its own proposal page', () => {
   const expected = {
-    PROPONENT: { name: 'ProponentPropDetails', params: { id: PROPOSAL_ID } },
+    PROPONENT: { path: '/detailed-proposal', query: { id: PROPOSAL_ID } },
     RPS_ADMIN: { name: 'ProposalDetails', params: { id: PROPOSAL_ID } },
     RPS_STAFF: { name: 'ProposalDetails', params: { id: PROPOSAL_ID } },
     REC: { path: '/rec-prop', query: { id: PROPOSAL_ID } },
@@ -56,7 +56,7 @@ test('every proposal-workflow type resolves for every role that has a proposal p
 test('an untyped legacy row with a proposal id still opens the proposal', () => {
   assert.deepEqual(
     resolveNotificationDestination({ type: null, proposalId: 9 }, 'PROPONENT'),
-    { name: 'ProponentPropDetails', params: { id: 9 } },
+    { path: '/detailed-proposal', query: { id: 9 } },
   )
 })
 
@@ -100,6 +100,12 @@ test('the backend-resolved proposal link wins over the polymorphic id', () => {
   })
   assert.deepEqual(resolveNotificationDestination(notification, 'OVCAF'), {
     path: '/ovcaf/proposals/42',
+  })
+  // The Proponent sees the same Detailed Proposal page, not the endorsement request,
+  // so the office decision and its remarks are on the page the notification describes.
+  assert.deepEqual(resolveNotificationDestination(notification, 'PROPONENT'), {
+    path: '/detailed-proposal',
+    query: { id: 42 },
   })
 
   // A proposal-workflow row resolves the same way for every role.
@@ -175,8 +181,8 @@ test('an OVCRIGE rejection notification opens the ORPS return screen', () => {
   })
   // The Proponent still opens the proposal details where the rejection is shown.
   assert.deepEqual(resolveNotificationDestination(notification, 'PROPONENT'), {
-    name: 'ProponentPropDetails',
-    params: { id: 9 },
+    path: '/detailed-proposal',
+    query: { id: 9 },
   })
 })
 
@@ -206,13 +212,21 @@ test('a Dean account notification opens the profile that shows the role', () => 
   )
 })
 
-test('a revision notification opens the revision form for the Proponent', () => {
+test('a revision notification opens the Detailed Proposal page for the Proponent', () => {
+  // Every office action on a proposal - including a return for revision - opens the
+  // proposal itself, where the return, its office and its remarks are recorded. The
+  // revision form stays reachable from the proposal, not from the notification.
   for (const type of ['REVISION', 'REVISION_DEADLINE_REMINDER']) {
     assert.deepEqual(
-      resolveNotificationDestination({ type, proposalId: 12 }, 'PROPONENT'),
-      { path: '/submit-revision/12' },
+      resolveNotificationDestination({ type, proposalId: 12, linkedProposalId: 12 }, 'PROPONENT'),
+      { path: '/detailed-proposal', query: { id: 12 } },
     )
   }
+  // A payload without the resolved link still opens the same page for that id.
+  assert.deepEqual(
+    resolveNotificationDestination({ type: 'REVISION', proposalId: 12 }, 'PROPONENT'),
+    { path: '/detailed-proposal', query: { id: 12 } },
+  )
   // The same row for an office still opens that office's proposal page.
   assert.deepEqual(
     resolveNotificationDestination({ type: 'REVISION', proposalId: 12 }, 'RPS_STAFF'),
@@ -221,13 +235,14 @@ test('a revision notification opens the revision form for the Proponent', () => 
   // A budget return is a FUNDING row, so it still opens the proposal details.
   assert.deepEqual(
     resolveNotificationDestination({ type: 'FUNDING', proposalId: 12 }, 'PROPONENT'),
-    { name: 'ProponentPropDetails', params: { id: 12 } },
+    { path: '/detailed-proposal', query: { id: 12 } },
   )
 })
 
 test('a Special Order draft has no reachable detail page yet', () => {
-  // OVCAF's detail service requires soUploadedAt, which a draft never sets; a null
-  // destination makes the client show the honest "nothing to open" message.
+  // A draft is the Chancellor's Office's own work in progress at FOR_OC_APPROVAL and
+  // not an approval, so no office opens it; a null destination makes the client show
+  // the honest "nothing to open" message.
   for (const role of ['OVCAF', 'OC', 'PROPONENT', 'RPS_ADMIN']) {
     assert.equal(
       resolveNotificationDestination({ type: 'SPECIAL_ORDER_DRAFT', proposalId: 12 }, role),

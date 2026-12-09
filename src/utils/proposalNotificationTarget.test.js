@@ -79,8 +79,8 @@ test('the RPS, OVCAF and Chancellor roles open the proposal on their own page', 
 
 test('the Proponent opens the proposal details page', () => {
   assert.deepEqual(proposalNotificationDestination({ proposalId: 3 }, 'PROPONENT'), {
-    name: 'ProponentPropDetails',
-    params: { id: 3 },
+    path: '/detailed-proposal',
+    query: { id: 3 },
   })
 })
 

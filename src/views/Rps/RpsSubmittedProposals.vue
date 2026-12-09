@@ -136,7 +136,7 @@ const activeMeta = computed(() => categoryMeta[activeCategory.value] || category
 .rps-hub {
   width: 100%;
   max-width: 100%;
-  min-height: 100vh;
+  min-height: 100%;
   box-sizing: border-box;
   padding: 14px 16px 24px;
   background: #f3f4f6;

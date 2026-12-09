@@ -27,6 +27,7 @@ const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)
 
 const PROPONENT_PROPOSALS = read('../views/Proponent/ProponentProposals.vue')
 const PROPONENT_MONITORING = read('../views/Proponent/ProponentProposalMonitoring.vue')
+const MONITORING_TIMELINE = read('./proposalMonitoringTimeline.js')
 const RPS_MONITORING = read('../views/Rps/RpsProposalMonitoring.vue')
 const OVCAF_INBOX = read('../views/Ovcaf/OvcafProposalInbox.vue')
 const RPS_BUDGET = read('../views/Rps/RpsBudgetProcessing.vue')
@@ -109,24 +110,28 @@ test('COMPLETED has its own option wherever it is offered', () => {
   assert.ok(!OVCAF_INBOX.includes('value="COMPLETED"'), 'the OVCAF inbox must not add a COMPLETED filter')
 })
 
-test('the monitoring timeline labels its final stage through the helper', () => {
+test('the monitoring timeline labels its stages through the shared helper', () => {
   assert.ok(
-    PROPONENT_MONITORING.includes(
-      "const APPROVED_STAGE = { key: 'APPROVED', label: proposalStatusLabel('APPROVED') }",
+    MONITORING_TIMELINE.includes(
+      "{ key: 'IMPLEMENTATION', label: proposalStatusLabel('APPROVED') }",
     ),
-    'the final timeline stage must use the canonical APPROVED label',
+    'Implementation Approved must use the canonical APPROVED label',
   )
   assert.ok(
-    PROPONENT_MONITORING.includes(
-      "const OVCAF_STAGE = { key: 'FOR_OVCAF_APPROVAL', label: proposalStatusLabel('FOR_OVCAF_APPROVAL') }",
+    MONITORING_TIMELINE.includes(
+      "{ key: 'OVCAF_APPROVAL', label: proposalStatusLabel('FOR_OVCAF_APPROVAL') }",
     ),
     'the OVCAF timeline stage must use the canonical label',
   )
   assert.ok(
-    PROPONENT_MONITORING.includes(
-      "POST_APPROVAL_STATUSES = ['READY_FOR_RELEASE', 'RELEASED', 'IMPLEMENTATION', 'COMPLETED']",
-    ),
+    MONITORING_TIMELINE.includes("READY_FOR_RELEASE: 'IMPLEMENTATION'") &&
+      MONITORING_TIMELINE.includes("RELEASED: 'IMPLEMENTATION'") &&
+      MONITORING_TIMELINE.includes("APPROVED: 'MONITORING'"),
     'post-approval progress keeps every status past final approval distinct from APPROVED',
+  )
+  assert.ok(
+    PROPONENT_MONITORING.includes('timelineFor(proposal).stages'),
+    'the monitoring page must render the timeline built from status, history and endorsement',
   )
 })
 

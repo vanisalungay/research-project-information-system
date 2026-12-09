@@ -143,16 +143,18 @@ public class ProposalNotificationPolicy {
                         NotificationTypes.APPROVAL, NotificationEvent.STATUS_UPDATED);
             }
             case "FOR_OVCAF_APPROVAL" -> {
+                // OVCRIGE routed a REC-approved proposal to budget validation. OVCAF is
+                // the only office told; the Chancellor's Office is told later, when
+                // OVCAF itself forwards the proposal (FOR_OC_APPROVAL).
                 notificationService.notifyRoles(OVCAF,
-                        "A proposal is ready for your review and endorsement: \"" + title + "\"",
-                        "Proposal for OVCAF Review", NotificationTypes.FUNDING, proposalId,
+                        "OVCRIGE forwarded a proposal for budget validation: \"" + title + "\"",
+                        "Proposal for OVCAF Budget Validation", NotificationTypes.FUNDING, proposalId,
                         NotificationEvent.STATUS_UPDATED);
                 notifyProponent(proposal,
                         "Your proposal \"" + title
-                                + "\" has been approved by the Office of the Chancellor."
-                                + specialOrderSentence(proposal)
-                                + " It has been forwarded to OVCAF for financial validation.",
-                        "Proposal Approved by the Chancellor", NotificationTypes.APPROVAL,
+                                + "\" has been approved by OVCRIGE and forwarded to the OVCAF "
+                                + "for budget validation before the Chancellor's final approval.",
+                        "Proposal Forwarded for Budget Validation", NotificationTypes.FUNDING,
                         NotificationEvent.STATUS_UPDATED);
             }
             case "RETURNED_TO_RPS" -> notificationService.notifyRoles(RPS,
@@ -174,17 +176,18 @@ public class ProposalNotificationPolicy {
                     "Proposal Rejected", NotificationTypes.REJECTION,
                     NotificationEvent.STATUS_UPDATED);
             case "APPROVED" -> {
+                // OC has issued the SO and given the final approval, so implementation
+                // begins. ORPS owns implementation monitoring in both paths, and the
+                // approval is the only action that starts it - OVCAF never does.
                 notifyProponent(proposal,
                         "Your proposal \"" + title + "\" has been approved for implementation."
                                 + specialOrderSentence(proposal),
                         "Proposal Approved for Implementation", NotificationTypes.APPROVAL,
                         NotificationEvent.STATUS_UPDATED);
-                if (!Boolean.FALSE.equals(proposal.getNeedsBudget())) {
-                    notificationService.notifyRoles(OVCAF,
-                            "A proposal is approved and ready for budget endorsement: \"" + title + "\"",
-                            "Budget Endorsement Required", NotificationTypes.FUNDING, proposalId,
-                            NotificationEvent.STATUS_UPDATED);
-                }
+                notificationService.notifyRoles(RPS,
+                        "Funds approved. Ready for implementation monitoring: \"" + title + "\"",
+                        "Implementation Monitoring", NotificationTypes.PROPOSAL_UPDATE, proposalId,
+                        NotificationEvent.STATUS_UPDATED);
             }
             case "READY_FOR_RELEASE" -> {
                 notificationService.notifyRoles(OVCAF,
@@ -250,10 +253,11 @@ public class ProposalNotificationPolicy {
     }
 
     /**
-     * OVCAF approving the budget is one event with four audiences: the proponent is told
-     * the release is awaited, ORPS is told the release is next, and the Chancellor's
-     * Office is told the budget it issued the SO for has cleared. The shared dedupe key
-     * makes a retried endorsement produce no second row for any of them.
+     * OVCAF validating the budget is a hand-off to the Chancellor's Office: the budget
+     * has cleared and the proposal now awaits OC's final approval. The proponent and
+     * ORPS are told the same event; OVCAF never approves the proposal for
+     * implementation. The shared dedupe key makes a retried endorsement produce no
+     * second row for any audience.
      */
     public void notifyOvcafBudgetApproved(Proposal proposal) {
         if (proposal == null) {
@@ -264,18 +268,18 @@ public class ProposalNotificationPolicy {
         NotificationEvent event =
                 NotificationEvent.STATUS_UPDATED.withDedupeKey("ovcaf:budget-approved:" + proposalId);
 
+        notificationService.notifyRoles(OC,
+                "OVCAF validated the budget for proposal \"" + title
+                        + "\". It is now awaiting your final approval and Special Order.",
+                "Budget Validated by OVCAF", NotificationTypes.APPROVAL, proposalId, event);
         notifyProponent(proposal,
                 "The budget for your proposal \"" + title
-                        + "\" has been approved by OVCAF and is awaiting fund release. "
-                        + "The project becomes approved for implementation once the release is recorded.",
-                "Budget Approved", NotificationTypes.APPROVAL, event);
+                        + "\" has been validated by OVCAF. It now awaits the final approval of "
+                        + "the Office of the Chancellor.",
+                "Budget Validated", NotificationTypes.FUNDING, event);
         notificationService.notifyRoles(RPS,
-                "Budget approved by OVCAF; awaiting fund release: \"" + title + "\"",
-                "Budget Approved", NotificationTypes.PROPOSAL_UPDATE, proposalId, event);
-        notificationService.notifyRoles(OC,
-                "OVCAF approved the budget for proposal \"" + title
-                        + "\". It is now ready for fund release.",
-                "Budget Approved by OVCAF", NotificationTypes.APPROVAL, proposalId, event);
+                "Budget validated by OVCAF; awaiting the Chancellor's final approval: \"" + title + "\"",
+                "Budget Validated", NotificationTypes.PROPOSAL_UPDATE, proposalId, event);
     }
 
     /**

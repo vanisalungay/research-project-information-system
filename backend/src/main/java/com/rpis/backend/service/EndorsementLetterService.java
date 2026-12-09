@@ -8,9 +8,12 @@ import com.lowagie.text.FontFactory;
 import com.lowagie.text.Image;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
+import com.lowagie.text.Rectangle;
 import com.lowagie.text.pdf.BaseFont;
 import com.lowagie.text.pdf.ColumnText;
 import com.lowagie.text.pdf.PdfContentByte;
+import com.lowagie.text.pdf.PdfReader;
+import com.lowagie.text.pdf.PdfStamper;
 import com.lowagie.text.pdf.PdfWriter;
 import com.rpis.backend.model.EndorsementLetterSettings;
 import lombok.extern.slf4j.Slf4j;
@@ -72,6 +75,9 @@ public class EndorsementLetterService {
 
     /** 1440 twips = 1 inch, the template's margin on all four sides. */
     static final float MARGIN = 72f;
+
+    /** Tolerance, in points, that still counts as an A4 page after scanning/printing. */
+    static final float A4_TOLERANCE = 6f;
 
     /** Body text size of the official template's "Normal (Web)" style. */
     static final float BODY_FONT_SIZE = 12f;
@@ -173,15 +179,45 @@ public class EndorsementLetterService {
             String department,
             String deanName,
             String deanDesignation,
-            byte[] signatureImage) {
+            byte[] signatureImage,
+            /**
+             * The Dean's active blank/base endorsement template, or {@code null} to use
+             * the built-in RPIS layout. The dynamic fields and the signature are drawn
+             * over this template; the template itself supplies only the letterhead and
+             * the page.
+             */
+            byte[] customTemplate) {
+
+        /**
+         * Kept for the existing call sites and tests, which render with the built-in
+         * RPIS layout: the letter is fully generated from code exactly as before.
+         */
+        public LetterContext(EndorsementLetterSettings settings, String documentCode,
+                String college, LocalDate endorsementDate, String projectTitle,
+                String proponentName, String department, String deanName,
+                String deanDesignation, byte[] signatureImage) {
+            this(settings, documentCode, college, endorsementDate, projectTitle,
+                    proponentName, department, deanName, deanDesignation, signatureImage, null);
+        }
     }
 
     /**
      * Renders the letter. The returned bytes are the complete, printable PDF that is
      * stored and then served to the Proponent, so the previewed document and the
      * downloaded one are the same file.
+     *
+     * <p>When the context carries the Dean's active custom template, the same body and
+     * signature are laid over that template; otherwise the letterhead is drawn by the
+     * built-in layout, exactly as before. Either way the endorsement is generated, not
+     * uploaded: the Dean replaces the blank base template only.</p>
      */
     public GeneratedLetter generate(LetterContext context) {
+        byte[] customTemplate = context.customTemplate();
+        if (customTemplate != null && customTemplate.length > 0) {
+            return new GeneratedLetter(generateOnTemplate(context, customTemplate),
+                    context.documentCode());
+        }
+
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         // The whole page is laid out explicitly, so the document carries no margins of
         // its own: the template's margins are applied to the body frame.
@@ -219,6 +255,177 @@ public class EndorsementLetterService {
                     "The official endorsement letter could not be generated: " + e.getMessage(), e);
         }
         return new GeneratedLetter(out.toByteArray(), context.documentCode());
+    }
+
+    /**
+     * The blank base endorsement template: the official A4 page with the letterhead
+     * bands only. It is seeded as the system default so a Dean always has a real active
+     * template to view and download before replacing it with the college's own blank
+     * form. The letter itself is never taken from this file - it is always generated
+     * from the saved records.
+     */
+    public byte[] generateBlankTemplate() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Document document = new Document(PageSize.A4, 0f, 0f, 0f, 0f);
+        try {
+            PdfWriter writer = PdfWriter.getInstance(document, out);
+            document.addTitle("Dean Endorsement Letter Template");
+            document.addSubject("Blank base template of the official endorsement letter");
+            document.addCreator("Research Project Information System - MSU Naawan");
+            document.open();
+            drawLetterhead(writer.getDirectContent());
+            document.close();
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "The blank endorsement letter template could not be rendered: "
+                            + e.getMessage(), e);
+        }
+        return out.toByteArray();
+    }
+
+    /**
+     * The reason a candidate endorsement template cannot carry the generated letter, or
+     * {@code null} when it can. A replacement is refused with this text instead of being
+     * accepted and breaking, misaligning or rotating every future endorsement.
+     *
+     * <p>The letter is laid out on the official A4 geometry and is one page, so the base
+     * template must be a single upright A4 page. The Dean replaces the blank form only;
+     * the dynamic fields and the signature are still added by the RPIS.</p>
+     */
+    public static String templateProblem(PdfReader reader) throws IOException {
+        int pages = reader.getNumberOfPages();
+        if (pages != 1) {
+            return "The endorsement letter template must be a single-page PDF; this file has "
+                    + pages + " pages.";
+        }
+        int rotation = reader.getPageRotation(1);
+        if ((rotation % 360) != 0) {
+            return "The first page is rotated by " + (rotation % 360) + " degrees. Upload an "
+                    + "upright A4 page so the generated letter is not placed sideways.";
+        }
+        Rectangle page = reader.getPageSize(1);
+        if (page == null
+                || Math.abs(page.getLeft()) > A4_TOLERANCE
+                || Math.abs(page.getBottom()) > A4_TOLERANCE
+                || Math.abs(page.getWidth() - PAGE_WIDTH) > A4_TOLERANCE
+                || Math.abs(page.getHeight() - PAGE_HEIGHT) > A4_TOLERANCE) {
+            return "The first page must be an upright A4 page (210 x 297 mm). The endorsement "
+                    + "letter is laid out on A4, so a template of another size would misplace "
+                    + "the generated text and the signature.";
+        }
+        return null;
+    }
+
+    /**
+     * Renders the letter over the Dean's active blank template.
+     *
+     * <p>The template supplies the page and the letterhead only; the RPIS still writes
+     * every dynamic field and the signature onto it. The writing area of the template is
+     * cleared first, so placeholder text in a blank form can never show through or
+     * collide with the generated letter, and the closing/signature block keeps its
+     * reserved space at the bottom of that area. A body that still overflows very long
+     * input continues on a plain appended page, exactly as the built-in layout appends a
+     * letterhead page, so no text is ever clipped.</p>
+     */
+    private byte[] generateOnTemplate(LetterContext context, byte[] template) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        PdfReader reader = null;
+        PdfStamper stamper = null;
+        try {
+            reader = new PdfReader(template);
+            if (reader.isEncrypted()) {
+                throw new IllegalArgumentException(
+                        "The active endorsement template is encrypted and cannot be written to.");
+            }
+            String problem = templateProblem(reader);
+            if (problem != null) {
+                throw new IllegalArgumentException(problem);
+            }
+
+            stamper = new PdfStamper(reader, out);
+
+            Font body = bodyFont(Font.NORMAL);
+            Font bold = bodyFont(Font.BOLD);
+            Font college = collegeFont();
+
+            // Same layering as the built-in layout: clear the page, then the document
+            // code, then the body and the signature.
+            PdfContentByte canvas = stamper.getOverContent(1);
+            clearWritingArea(canvas);
+            drawDocumentCode(canvas, context.documentCode());
+
+            float bottom = bodyBottom();
+            ColumnText column = new ColumnText(canvas);
+            for (Paragraph paragraph : bodyParagraphs(context, body, bold, college)) {
+                column.addElement(paragraph);
+            }
+
+            int pageNumber = 1;
+            // The first page reserves the signature block's height, so the closing and the
+            // signature always follow the body on the letter's own page.
+            float top = bodyTop() - SIGNATURE_BLOCK_HEIGHT;
+            Rectangle templatePage = reader.getPageSize(1);
+            while (true) {
+                column.setSimpleColumn(MARGIN, bottom, PAGE_WIDTH - MARGIN, top);
+                if (!ColumnText.hasMoreText(column.go())) {
+                    break;
+                }
+                pageNumber++;
+                stamper.insertPage(pageNumber, new Rectangle(templatePage));
+                canvas = stamper.getOverContent(pageNumber);
+                column.setCanvas(canvas);
+                top = bodyTop() - SIGNATURE_BLOCK_HEIGHT;
+            }
+
+            float yAfterBody = column.getYLine();
+            if (yAfterBody - SIGNATURE_BLOCK_HEIGHT < bottom) {
+                // Only reachable if an appended continuation page was itself exhausted.
+                pageNumber++;
+                stamper.insertPage(pageNumber, new Rectangle(templatePage));
+                canvas = stamper.getOverContent(pageNumber);
+                yAfterBody = bodyTop();
+            }
+            drawSignatureBlock(canvas, context, yAfterBody, body, bold);
+
+            stamper.close();
+            stamper = null;
+            reader.close();
+            reader = null;
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "The official endorsement letter could not be generated from the active "
+                            + "template: " + e.getMessage(), e);
+        } finally {
+            if (stamper != null) {
+                try {
+                    stamper.close();
+                } catch (Exception ignored) {
+                    // Already failing; the original error is the meaningful one.
+                }
+            }
+            if (reader != null) {
+                reader.close();
+            }
+        }
+        return out.toByteArray();
+    }
+
+    /**
+     * Clears the writing area of the template page. Only the body column between the
+     * letterhead bands is cleared, so a form's placeholder text never collides with the
+     * generated letter while the template's own header, footer and margins stay visible.
+     */
+    private static void clearWritingArea(PdfContentByte canvas) {
+        final float inset = 6f;
+        canvas.saveState();
+        canvas.setColorFill(Color.WHITE);
+        canvas.rectangle(MARGIN - inset, bodyBottom() - inset,
+                PAGE_WIDTH - 2 * MARGIN + 2 * inset,
+                bodyTop() - bodyBottom() + 2 * inset);
+        canvas.fill();
+        canvas.restoreState();
     }
 
     /** Top of the body frame: just below the heading band. */
@@ -460,8 +667,16 @@ public class EndorsementLetterService {
             drawLetterhead(writer.getDirectContent());
             y = bodyTop();
         }
+        drawSignatureBlock(writer.getDirectContent(), context, y, body, bold);
+    }
 
-        PdfContentByte canvas = writer.getDirectContent();
+    /**
+     * Draws the closing and the signature block on any canvas at the same A4
+     * coordinates the built-in layout uses, so a letter rendered over a Dean's template
+     * keeps the identical signature placement.
+     */
+    private void drawSignatureBlock(PdfContentByte canvas, LetterContext context, float y,
+            Font body, Font bold) throws Exception {
         float closingY = y - 18f;
         ColumnText.showTextAligned(canvas, Element.ALIGN_LEFT,
                 new Paragraph("Respectfully yours,", body), MARGIN, closingY, 0);

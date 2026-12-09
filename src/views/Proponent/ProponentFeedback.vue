@@ -163,7 +163,7 @@ onMounted(() => {
 .content-wrapper {
   padding: 24px;
   background: #f5f6fa;
-  min-height: 100vh;
+  min-height: 100%;
 }
 
 .page-title {

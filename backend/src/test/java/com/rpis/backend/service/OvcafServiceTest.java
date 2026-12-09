@@ -63,9 +63,7 @@ class OvcafServiceTest {
         proposal.setProjectTitle("Coastal Research");
         proposal.setCollege("College of Engineering");
         proposal.setStatus("FOR_OVCAF_APPROVAL");
-        // The OC final-approval record every OVCAF-visible proposal must carry.
-        proposal.setSoNumber("SO-2026-117");
-        proposal.setSoUploadedAt(java.time.LocalDateTime.of(2026, 8, 25, 15, 10));
+        proposal.setNeedsBudget(Boolean.TRUE);
     }
 
     private OvcafProposalResponse details() {
@@ -173,26 +171,14 @@ class OvcafServiceTest {
         return request;
     }
 
+    /**
+     * OVCRIGE routed the proposal to OVCAF before the Chancellor's Office ever sees it,
+     * so there is no Special Order yet - OC issues it later. OVCAF's budget approval
+     * must therefore not depend on one.
+     */
     @Test
-    void approvingForImplementationWithoutAnIssuedSoIsRefused() {
-        proposal.setSoNumber(null);
-        proposal.setSoUploadedAt(null);
-        when(proposalRepository.findById(PROPOSAL_ID)).thenReturn(Optional.of(proposal));
-        when(validationRepository.save(any(OvcafValidation.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        IllegalStateException error = assertThrows(IllegalStateException.class,
-                () -> service.submitValidation(PROPOSAL_ID, decision("APPROVED_ENDORSED")));
-        assertTrue(error.getMessage().contains("Special Order"),
-                "the reviewer must be told which requirement is missing");
-        assertEquals("FOR_OVCAF_APPROVAL", proposal.getStatus(),
-                "a refused approval must not change the workflow status");
-        assertNull(proposal.getSoNumber(), "a refused approval must not invent an SO");
-    }
-
-    @Test
-    void approvingTheBudgetWithAnIssuedSoMovesTheProposalToReadyForRelease() {
-        proposal.setSoNumber("SO-2026-117");
+    void approvingTheBudgetNeedsNoSpecialOrderAndForwardsTheProposalToTheChancellor() {
+        assertNull(proposal.getSoNumber(), "OVC has not acted yet, so no SO can exist");
         when(proposalRepository.findById(PROPOSAL_ID)).thenReturn(Optional.of(proposal));
         when(validationRepository.save(any(OvcafValidation.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -202,10 +188,39 @@ class OvcafServiceTest {
         OvcafValidation validation = service.submitValidation(PROPOSAL_ID, approvalDecision());
 
         assertEquals("APPROVED_ENDORSED", validation.getDecision());
-        assertEquals("READY_FOR_RELEASE", proposal.getStatus(),
-                "budget approval alone is not implementation approval");
+        assertEquals("FOR_OC_APPROVAL", proposal.getStatus(),
+                "OVCAF's approval hands the proposal to OC, never to implementation");
+        assertEquals(Boolean.TRUE, proposal.getNeedsBudget(),
+                "the validated proposal stays on the budget route");
+        assertNull(proposal.getSoNumber(), "OVCAF must not invent a Special Order");
         assertTrue(Boolean.TRUE.equals(validation.getBudgetEndorsed()),
                 "OVCAF's budget endorsement is recorded");
+    }
+
+    @Test
+    void aProposalRoutedStraightToTheChancellorIsNotOvcafsToValidate() {
+        proposal.setStatus("FOR_OC_APPROVAL");
+        proposal.setNeedsBudget(Boolean.FALSE);
+        when(proposalRepository.findById(PROPOSAL_ID)).thenReturn(Optional.of(proposal));
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> service.submitValidation(PROPOSAL_ID, approvalDecision()));
+
+        assertTrue(error.getMessage().contains("forwarded by OVCRIGE for budget validation"),
+                error.getMessage());
+        assertEquals("FOR_OC_APPROVAL", proposal.getStatus());
+    }
+
+    /**
+     * A legacy record that already passed through the old OC-first flow: the
+     * Chancellor's Office approved it and issued the SO, and it waited with OVCAF for
+     * fund release. New proposals no longer take this route; these tests keep the
+     * historic release path working for records that do.
+     */
+    private void makeLegacyReadyForRelease() {
+        proposal.setStatus("READY_FOR_RELEASE");
+        proposal.setSoNumber("SO-2026-117");
+        proposal.setSoUploadedAt(java.time.LocalDateTime.of(2026, 8, 25, 15, 10));
     }
 
     private OvcafValidation budgetApprovedValidation() {
@@ -217,7 +232,7 @@ class OvcafServiceTest {
 
     @Test
     void releasingTheBudgetCompletesTheChainAndMarksTheProposalApprovedForImplementation() {
-        proposal.setStatus("READY_FOR_RELEASE");
+        makeLegacyReadyForRelease();
         OvcafValidation validation = budgetApprovedValidation();
         when(proposalRepository.findById(PROPOSAL_ID)).thenReturn(Optional.of(proposal));
         when(validationRepository.findTopByProposalIdOrderByCreatedAtDesc(PROPOSAL_ID))
@@ -238,7 +253,7 @@ class OvcafServiceTest {
 
     @Test
     void releasingTheBudgetWithoutARecordedBudgetApprovalIsRefused() {
-        proposal.setStatus("READY_FOR_RELEASE");
+        makeLegacyReadyForRelease();
         when(proposalRepository.findById(PROPOSAL_ID)).thenReturn(Optional.of(proposal));
         when(validationRepository.findTopByProposalIdOrderByCreatedAtDesc(PROPOSAL_ID))
                 .thenReturn(Optional.empty());
@@ -256,6 +271,8 @@ class OvcafServiceTest {
         // FOR_OVCAF_APPROVAL means OVCAF has not approved the budget yet, whatever a
         // stale validation row says.
         proposal.setStatus("FOR_OVCAF_APPROVAL");
+        proposal.setSoNumber("SO-2026-118");
+        proposal.setSoUploadedAt(java.time.LocalDateTime.of(2026, 8, 25, 15, 10));
         when(proposalRepository.findById(PROPOSAL_ID)).thenReturn(Optional.of(proposal));
         when(validationRepository.findTopByProposalIdOrderByCreatedAtDesc(PROPOSAL_ID))
                 .thenReturn(Optional.of(budgetApprovedValidation()));
@@ -322,14 +339,17 @@ class OvcafServiceTest {
     }
 
     @Test
-    void aReturnWithoutTheOcApprovalRecordIsRefused() {
-        proposal.setSoUploadedAt(null);
+    void aProposalAlreadyForwardedToTheChancellorCannotBeReturnedByOvcaf() {
+        proposal.setStatus("FOR_OC_APPROVAL");
         when(proposalRepository.findById(PROPOSAL_ID)).thenReturn(Optional.of(proposal));
 
         IllegalStateException error = assertThrows(IllegalStateException.class,
-                () -> service.submitValidation(PROPOSAL_ID, decision("RETURNED_FOR_REVISION")));
-        assertTrue(error.getMessage().contains("Office of the Chancellor"));
-        assertEquals("FOR_OVCAF_APPROVAL", proposal.getStatus());
+                () -> service.submitValidation(PROPOSAL_ID,
+                        decisionWithRemarks("RETURNED_FOR_REVISION", "Budget revised again.")));
+        assertTrue(error.getMessage().contains("not awaiting OVCAF budget evaluation"),
+                error.getMessage());
+        assertEquals("FOR_OC_APPROVAL", proposal.getStatus(),
+                "the hand-off to OC must not be undone by a stale OVCAF request");
     }
 
     @Test
@@ -352,17 +372,14 @@ class OvcafServiceTest {
     }
 
     @Test
-    void thePendingListExcludesAProposalWithoutTheOcApprovalRecord() {
-        proposal.setSoNumber(null);
-        proposal.setSoUploadedAt(null);
+    void thePendingListShowsWhatOvcrigeRoutedForBudgetValidation() {
+        // A proposal OVCRIGE routed to OVCAF is OVCAF's work from that moment; it needs
+        // no issued Special Order to appear, because OC has not acted yet.
+        assertNull(proposal.getSoNumber());
         when(proposalRepository.findByStatus("FOR_OVCAF_APPROVAL")).thenReturn(java.util.List.of(proposal));
-
-        assertTrue(service.getPendingValidationProposals().isEmpty());
-
-        proposal.setSoNumber("SO-2026-117");
-        proposal.setSoUploadedAt(java.time.LocalDateTime.of(2026, 8, 25, 15, 10));
         when(validationRepository.findTopByProposalIdOrderByCreatedAtDesc(PROPOSAL_ID))
                 .thenReturn(Optional.empty());
+
         assertEquals(1, service.getPendingValidationProposals().size());
     }
 
@@ -381,7 +398,8 @@ class OvcafServiceTest {
                 org.mockito.ArgumentCaptor.forClass(com.rpis.backend.model.ProposalStatusHistory.class);
         org.mockito.Mockito.verify(statusHistoryRepository).save(row.capture());
         assertEquals("FOR_OVCAF_APPROVAL", row.getValue().getFromStatus());
-        assertEquals("READY_FOR_RELEASE", row.getValue().getToStatus());
+        assertEquals("FOR_OC_APPROVAL", row.getValue().getToStatus(),
+                "the history records the corrected hand-off from OVCAF to OC");
         assertEquals("OVCAF", row.getValue().getActorRole());
     }
 
@@ -422,6 +440,8 @@ class OvcafServiceTest {
     @Test
     void authorizingAnImplementationApprovedProjectIsRefused() {
         proposal.setStatus("APPROVED");
+        proposal.setSoNumber("SO-2026-119");
+        proposal.setSoUploadedAt(java.time.LocalDateTime.of(2026, 8, 25, 15, 10));
         when(proposalRepository.findById(PROPOSAL_ID)).thenReturn(Optional.of(proposal));
 
         IllegalStateException error = assertThrows(IllegalStateException.class,

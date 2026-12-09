@@ -212,7 +212,10 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   z-index: 200;
   padding: 24px;
-  overflow-y: auto;
+  /* The modal card below owns the only scrollbar (and, with a PDF, the browser's
+     viewer scrolls inside it). The overlay never scrolls, so a second scrollbar
+     can never appear beside the card. */
+  overflow-y: hidden;
 }
 .modal {
   background: #fff;

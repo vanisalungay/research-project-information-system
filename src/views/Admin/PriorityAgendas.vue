@@ -2,21 +2,27 @@
   <div class="page">
     <div class="header">
       <div>
-        <h2>Priority Agendas</h2>
+        <h2>Proposal Form Management</h2>
         <p class="subtitle">
-          Manage the framework (program name and coverage period) and the agenda list the
-          Proponent "Submit New Proposal" form offers. Only one framework is active for new
+          Manage the data the Proponent "Submit New Proposal" form uses. Section 1 controls the
+          framework (program name and coverage period) and the agenda list; section 2 controls the
+          Line-Item Budget template every proponent downloads. Only one framework is active for new
           submissions at a time.
         </p>
       </div>
       <button class="create-btn" @click="openCreateFramework">+ Create Framework</button>
     </div>
 
+    <h3 class="form-section-title">1. Priority Agenda</h3>
+
     <!-- Which framework new proposals currently select from -->
     <div v-if="activeSet" class="banner banner-open">
-      <strong>Active framework:</strong>&nbsp;{{ activeSet.frameworkName }}
-      ({{ activeSet.coverageStartYear }}–{{ activeSet.coverageEndYear }}) ·
-      {{ activeItemCount(activeSet) }} agenda{{ activeItemCount(activeSet) === 1 ? '' : 's' }} offered
+      <strong>Active framework:</strong>&nbsp;{{ activeSet.frameworkName }} ({{
+        activeSet.coverageStartYear
+      }}–{{ activeSet.coverageEndYear }}) · {{ activeItemCount(activeSet) }} agenda{{
+        activeItemCount(activeSet) === 1 ? '' : 's'
+      }}
+      offered
     </div>
     <div v-else-if="!loading && !error" class="banner banner-closed">
       <strong>No framework is active.</strong>&nbsp;The New Proposal form shows its empty state
@@ -37,11 +43,15 @@
     <!-- Framework list -->
     <template v-else>
       <p v-if="!sets.length" class="empty">
-        No framework is configured yet. Create one to start offering priority agendas to
-        proponents.
+        No framework is configured yet. Create one to start offering priority agendas to proponents.
       </p>
 
-      <div v-for="set in sets" :key="set.id" class="framework-card" :class="{ 'is-active': set.active }">
+      <div
+        v-for="set in sets"
+        :key="set.id"
+        class="framework-card"
+        :class="{ 'is-active': set.active }"
+      >
         <div class="framework-head">
           <div class="framework-title">
             <h3>{{ set.frameworkName }} {{ set.coverageStartYear }}–{{ set.coverageEndYear }}</h3>
@@ -50,15 +60,13 @@
             </span>
           </div>
           <div class="framework-actions">
-            <button v-if="!set.active" class="activate-btn btn-approve" @click="activateSet(set)">Activate</button>
+            <button v-if="!set.active" class="activate-btn btn-approve" @click="activateSet(set)">
+              Activate
+            </button>
             <button class="edit-btn btn-edit" @click="openEditFramework(set)">Edit</button>
             <button class="edit-btn btn-edit" @click="openCreateItem(set)">+ Add Agenda</button>
             <!-- Program-level action: deactivates the whole framework, never its agendas. -->
-            <button
-              v-if="set.active"
-              class="deactivate-btn btn-danger"
-              @click="deactivateSet(set)"
-            >
+            <button v-if="set.active" class="deactivate-btn btn-danger" @click="deactivateSet(set)">
               Deactivate Program
             </button>
           </div>
@@ -111,16 +119,17 @@
       @click.self="closeModals"
       @keydown.esc="closeModals"
     >
-      <div
-        class="fw-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="framework-modal-title"
-      >
+      <div class="fw-modal" role="dialog" aria-modal="true" aria-labelledby="framework-modal-title">
         <header class="fw-header">
           <span class="fw-header-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-              stroke-linecap="round" stroke-linejoin="round">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
               <path d="m12 2 9 5-9 5-9-5 9-5z" />
               <path d="m3 12 9 5 9-5" />
               <path d="m3 17 9 5 9-5" />
@@ -139,8 +148,14 @@
             aria-label="Close create framework"
             @click="closeModals"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
@@ -236,10 +251,18 @@
             @click="saveFramework"
           >
             <span>
-              {{ saving ? 'Saving...' : (editingFrameworkId ? 'Save changes' : 'Create framework') }}
+              {{ saving ? 'Saving...' : editingFrameworkId ? 'Save changes' : 'Create framework' }}
             </span>
-            <svg v-if="!saving" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg
+              v-if="!saving"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
               <line x1="4" y1="12" x2="19" y2="12" />
               <polyline points="13 6 19 12 13 18" />
             </svg>
@@ -250,17 +273,28 @@
 
     <!-- ================= Create / Edit agenda item ================= -->
     <div v-if="showItemModal" class="modal-overlay" @click.self="closeModals">
-      <div class="modal-box">
+      <div
+        class="modal-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="agenda-modal-title"
+      >
         <header class="modal-header">
           <div class="header-text">
-            <h3 class="header-title">
+            <h3 id="agenda-modal-title" class="header-title">
               {{ editingItemId ? 'Edit Agenda' : 'Add Agenda' }}
             </h3>
             <p class="header-subtitle">
               {{ itemForm.setLabel }}
             </p>
           </div>
-          <button type="button" class="header-close" @click="closeModals" :disabled="saving" aria-label="Close">
+          <button
+            type="button"
+            class="header-close"
+            @click="closeModals"
+            :disabled="saving"
+            aria-label="Close"
+          >
             ×
           </button>
         </header>
@@ -272,39 +306,68 @@
                its stable key can never change. -->
           <div v-if="!editingItemId" class="form-group">
             <label>Reuse an existing agenda</label>
-            <AgendaPicker :agendas="agendaOptions" :target-set-id="itemForm.setId"
-              @select="applyAgendaRecord" @create="useTypedAgendaName" />
+            <AgendaPicker
+              :agendas="agendaOptions"
+              :target-set-id="itemForm.setId"
+              @select="applyAgendaRecord"
+              @create="useTypedAgendaName"
+            />
             <p v-if="pickerHint" class="field-hint">{{ pickerHint }}</p>
           </div>
           <div class="form-group">
             <label>Agenda name</label>
-            <input v-model="itemForm.name" type="text" class="form-input"
-              placeholder="e.g., DAGAT Program" maxlength="150" />
+            <input
+              v-model="itemForm.name"
+              type="text"
+              class="form-input"
+              placeholder="e.g., DAGAT Program"
+              maxlength="150"
+            />
           </div>
           <div class="form-group">
             <label>Prompt beside the value input</label>
-            <input v-model="itemForm.subLabel" type="text" class="form-input"
-              placeholder="e.g., Commodity, Priority Topic or Sector" maxlength="80" />
+            <input
+              v-model="itemForm.subLabel"
+              type="text"
+              class="form-input"
+              placeholder="e.g., Commodity, Priority Topic or Sector"
+              maxlength="80"
+            />
           </div>
           <div class="form-group">
             <label>Description (optional)</label>
-            <textarea v-model="itemForm.description" class="form-input" rows="2"
-              placeholder="The expansion of the program name, shown to administrators"></textarea>
+            <textarea
+              v-model="itemForm.description"
+              class="form-input"
+              rows="2"
+              placeholder="The expansion of the program name, shown to administrators"
+            ></textarea>
           </div>
           <div class="form-row">
             <div class="form-group">
               <label>Stable key</label>
-              <input v-if="!editingItemId" v-model="itemForm.agendaKey" type="text" class="form-input"
-                placeholder="Leave blank to derive from the name" maxlength="50" />
+              <input
+                v-if="!editingItemId"
+                v-model="itemForm.agendaKey"
+                type="text"
+                class="form-input"
+                placeholder="Leave blank to derive from the name"
+                maxlength="50"
+              />
               <p v-else class="readonly-value">{{ itemForm.agendaKey }}</p>
               <p class="field-hint">
-                Lowercase letters, digits and hyphens. It is stored with every proposal that
-                selects this agenda, so it can never be changed after the agenda is created.
+                Lowercase letters, digits and hyphens. It is stored with every proposal that selects
+                this agenda, so it can never be changed after the agenda is created.
               </p>
             </div>
             <div class="form-group">
               <label>Display order</label>
-              <input v-model.number="itemForm.displayOrder" type="number" class="form-input" min="0" />
+              <input
+                v-model.number="itemForm.displayOrder"
+                type="number"
+                class="form-input"
+                min="0"
+              />
             </div>
           </div>
           <label class="checkbox-row">
@@ -315,20 +378,143 @@
           <p v-if="formError" class="error-text form-error">{{ formError }}</p>
         </div>
 
-
         <footer class="modal-footer">
           <div class="modal-actions">
-            <button class="cancel-btn btn-secondary" @click="closeModals" :disabled="saving">Cancel</button>
+            <button class="cancel-btn btn-secondary" @click="closeModals" :disabled="saving">
+              Cancel
+            </button>
             <button class="confirm-btn btn-primary" @click="saveItem" :disabled="saving">
-              {{ saving ? 'Saving...' : (editingItemId ? 'Save Changes' : 'Add Agenda') }}
+              {{ saving ? 'Saving...' : editingItemId ? 'Save Changes' : 'Add Agenda' }}
             </button>
           </div>
         </footer>
       </div>
     </div>
 
-    <ConfirmDialog v-if="dialogState.show" v-bind="dialogState" @confirm="dialogState.onConfirm"
-      @cancel="dialogState.onCancel" @close="dialogState.show = false" />
+    <!-- ============ SECTION 2: LIB TEMPLATE ============ -->
+    <section class="form-section" aria-labelledby="lib-template-heading">
+      <h3 id="lib-template-heading" class="form-section-title">2. Line-Item Budget Template</h3>
+      <p class="section-hint">
+        The blank Line-Item Budget PDF that proponents download from the Create Proposal form.
+        Replacing it changes what future proponents download; proposals already submitted keep the
+        completed LIB file they uploaded.
+      </p>
+
+      <div v-if="libLoading" class="lib-state">Loading the Line-Item Budget template...</div>
+      <div v-else-if="libError" class="lib-state">
+        <p class="error-text">{{ libError }}</p>
+        <button class="retry-btn btn-secondary" @click="loadLibTemplate">Retry</button>
+      </div>
+
+      <!-- Empty state: no active template file exists yet, so the first upload
+           (not a replacement) is offered here. -->
+      <div v-else-if="!libActive" class="lib-card lib-card-empty">
+        <p class="lib-empty-title">{{ TEMPLATE_EMPTY_MESSAGE }}</p>
+        <p class="lib-empty-text">{{ libEmptyInstruction }}</p>
+        <p class="lib-empty-text">
+          Upload the official blank Line-Item Budget PDF. PDF only, up to 10 MB.
+        </p>
+        <div class="lib-actions">
+          <button
+            type="button"
+            class="btn-primary"
+            :disabled="libUploading"
+            @click="chooseLibReplacement"
+          >
+            {{ libUploading ? 'Uploading...' : 'Upload Template' }}
+          </button>
+        </div>
+      </div>
+
+      <div v-else class="lib-card">
+        <!-- Situation C: the active record exists but its stored PDF is gone. The card
+             says so and keeps the replacement action; it never shows a healthy file. -->
+        <div v-if="libFileMissing" class="lib-state">
+          <p class="error-text">
+            The active Line-Item Budget template file is missing from the server. Upload a
+            replacement to restore it.
+          </p>
+          <button class="retry-btn btn-secondary" @click="loadLibTemplate">Retry</button>
+        </div>
+        <div class="lib-meta">
+          <p class="lib-name">
+            {{ libMeta?.templateName || 'Line-Item Budget Template' }}
+            <span v-if="libActive?.systemDefault" class="lib-badge">System default</span>
+          </p>
+          <dl class="lib-fields">
+            <div>
+              <dt>Active file</dt>
+              <dd>{{ libActive?.originalFileName || 'None' }}</dd>
+            </div>
+            <div>
+              <dt>Format</dt>
+              <dd>PDF</dd>
+            </div>
+            <div>
+              <dt>Size</dt>
+              <dd>{{ formatFileSize(libActive?.fileSize) }}</dd>
+            </div>
+            <div>
+              <dt>Last updated</dt>
+              <dd>{{ formatTemplateDate(libActive?.createdAt) || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Version</dt>
+              <dd>v{{ libActive.versionNumber }}</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="lib-actions">
+          <button type="button" class="btn-secondary" @click="showLibTemplate = true">
+            Preview
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            :disabled="libFileMissing"
+            @click="downloadLibTemplate"
+          >
+            Download
+          </button>
+          <button
+            type="button"
+            class="btn-primary"
+            :disabled="libUploading"
+            @click="chooseLibReplacement"
+          >
+            {{ libUploading ? 'Replacing...' : 'Replace Template' }}
+          </button>
+        </div>
+      </div>
+
+      <p v-if="libNotice" class="lib-notice" role="status">{{ libNotice }}</p>
+      <p v-if="libReplaceError" class="lib-notice lib-notice-error" role="alert">
+        {{ libReplaceError }}
+      </p>
+
+      <input
+        ref="libFileInput"
+        class="lib-file-input"
+        type="file"
+        accept="application/pdf,.pdf"
+        @change="onLibFileChosen"
+      />
+    </section>
+
+    <DocumentTemplateModal
+      v-if="showLibTemplate"
+      type="lib"
+      @close="showLibTemplate = false"
+      @replaced="onLibReplaced"
+    />
+
+    <ConfirmDialog
+      v-if="dialogState.show"
+      v-bind="dialogState"
+      @confirm="dialogState.onConfirm"
+      @cancel="dialogState.onCancel"
+      @close="dialogState.show = false"
+    />
   </div>
 </template>
 
@@ -338,6 +524,24 @@ import { ref, computed, nextTick, onMounted } from 'vue'
 import api from '@/utils/api'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import AgendaPicker from '@/components/AgendaPicker.vue'
+import DocumentTemplateModal from '@/components/DocumentTemplateModal.vue'
+import {
+  DOCUMENT_TEMPLATE_TYPE,
+  TEMPLATE_EMPTY_INSTRUCTION,
+  TEMPLATE_EMPTY_MESSAGE,
+  TEMPLATE_REPLACE_NOTICE,
+  TEMPLATE_REPLACE_SUCCESS,
+  TEMPLATE_UPLOAD_NOTICE,
+  TEMPLATE_UPLOAD_SUCCESS,
+  fetchDocumentTemplate,
+  fetchDocumentTemplateBlob,
+  formatFileSize,
+  formatTemplateDate,
+  replaceDocumentTemplate,
+  saveTemplateBlob,
+  templateErrorMessage,
+  validateTemplateFile,
+} from '@/utils/documentTemplates'
 import { useDialog } from '@/composables/useDialog'
 import { agendaCatalogue, agendaPrefill, frameworkKeys } from '@/utils/agendaPicker'
 import { statusTone } from '@/utils/statusTone.js'
@@ -418,9 +622,7 @@ const yearRangeError = computed(() => {
   if (start === '' || start === null || start === undefined) return ''
   if (end === '' || end === null || end === undefined) return ''
   if (!isValidYear(start) || !isValidYear(end)) return ''
-  return Number(end) < Number(start)
-    ? 'End year must not be earlier than the start year.'
-    : ''
+  return Number(end) < Number(start) ? 'End year must not be earlier than the start year.' : ''
 })
 
 /** The live preview: the real form values, or a placeholder before they are typed. */
@@ -430,9 +632,10 @@ const frameworkPreview = computed(() => {
   const end = frameworkForm.value.coverageEndYear
   // An impossible range is never previewed as if it were valid; the red hint below the
   // year fields explains why the years are missing from the badge.
-  const years = isValidYear(start) && isValidYear(end) && Number(end) >= Number(start)
-    ? ` (${Number(start)}–${Number(end)})`
-    : ''
+  const years =
+    isValidYear(start) && isValidYear(end) && Number(end) >= Number(start)
+      ? ` (${Number(start)}–${Number(end)})`
+      : ''
   return name + years
 })
 
@@ -473,7 +676,120 @@ async function loadSets() {
   }
 }
 
-onMounted(loadSets)
+onMounted(() => {
+  loadSets()
+  loadLibTemplate()
+})
+
+// ===== SECTION 2: LINE-ITEM BUDGET TEMPLATE =====
+// The active file is whatever the backend reports; nothing here references a file in
+// public/ or in the application jar. Replacing it uploads a new version, which the
+// service activates while keeping the previous versions downloadable.
+
+const libMeta = ref(null)
+const libLoading = ref(false)
+const libError = ref(null)
+const showLibTemplate = ref(false)
+const libNotice = ref('')
+const libReplaceError = ref('')
+const libUploading = ref(false)
+const libFileInput = ref(null)
+
+const libActive = computed(() => libMeta.value?.activeVersion || null)
+/** The active version exists but its stored PDF is missing (Situation C). */
+const libFileMissing = computed(() => Boolean(libMeta.value?.activeFileMissing))
+const libEmptyInstruction = computed(
+  () =>
+    TEMPLATE_EMPTY_INSTRUCTION[DOCUMENT_TEMPLATE_TYPE.LIB] ||
+    'The RPS Administrator must upload the official blank Line-Item Budget form.',
+)
+
+async function loadLibTemplate() {
+  libLoading.value = true
+  libError.value = null
+  try {
+    libMeta.value = await fetchDocumentTemplate(DOCUMENT_TEMPLATE_TYPE.LIB)
+  } catch (err) {
+    console.error(err)
+    libError.value = templateErrorMessage(err, 'Failed to load the Line-Item Budget template.')
+  } finally {
+    libLoading.value = false
+  }
+}
+
+async function downloadLibTemplate() {
+  libReplaceError.value = ''
+  try {
+    const blob = await fetchDocumentTemplateBlob(DOCUMENT_TEMPLATE_TYPE.LIB, { download: true })
+    saveTemplateBlob(blob, libActive.value?.originalFileName || 'Project-Line-Item-Budget.pdf')
+  } catch (err) {
+    libReplaceError.value = templateErrorMessage(err, 'The template could not be downloaded.')
+  }
+}
+
+function chooseLibReplacement() {
+  libNotice.value = ''
+  libReplaceError.value = ''
+  if (!libFileInput.value) return
+  libFileInput.value.value = ''
+  libFileInput.value.click()
+}
+
+async function onLibFileChosen(event) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file) return
+
+  const problem = validateTemplateFile(file)
+  if (problem) {
+    libReplaceError.value = problem
+    return
+  }
+
+  // No active template yet: this upload becomes the first one. Otherwise it replaces
+  // the active file. The wording (and the success message) follow that distinction.
+  const initialUpload = !libActive.value
+  const confirmed = await showConfirm(
+    initialUpload
+      ? TEMPLATE_UPLOAD_NOTICE[DOCUMENT_TEMPLATE_TYPE.LIB]
+      : TEMPLATE_REPLACE_NOTICE[DOCUMENT_TEMPLATE_TYPE.LIB],
+    {
+      title: initialUpload
+        ? 'Upload Line-Item Budget template?'
+        : 'Replace Line-Item Budget template?',
+      type: 'warning',
+      confirmText: initialUpload ? 'Confirm Upload' : 'Confirm Replacement',
+      cancelText: 'Cancel',
+    },
+  )
+  if (!confirmed) return
+
+  libUploading.value = true
+  libReplaceError.value = ''
+  try {
+    libMeta.value = await replaceDocumentTemplate(DOCUMENT_TEMPLATE_TYPE.LIB, file)
+    libNotice.value = initialUpload
+      ? TEMPLATE_UPLOAD_SUCCESS[DOCUMENT_TEMPLATE_TYPE.LIB]
+      : TEMPLATE_REPLACE_SUCCESS[DOCUMENT_TEMPLATE_TYPE.LIB]
+  } catch (err) {
+    libReplaceError.value = templateErrorMessage(err)
+  } finally {
+    libUploading.value = false
+  }
+}
+
+/** The modal replaced the template; refresh the card from the response it returned. */
+async function onLibReplaced(data) {
+  const wasEmpty = !libActive.value
+  if (data?.activeVersion) {
+    libMeta.value = data
+  } else {
+    await loadLibTemplate()
+  }
+  libNotice.value = wasEmpty
+    ? TEMPLATE_UPLOAD_SUCCESS[DOCUMENT_TEMPLATE_TYPE.LIB]
+    : TEMPLATE_REPLACE_SUCCESS[DOCUMENT_TEMPLATE_TYPE.LIB]
+}
 
 // ===== MODAL STATE =====
 
@@ -625,7 +941,7 @@ async function activateSet(set) {
     `Activate ${set.frameworkName} ${set.coverageStartYear}\u2013${set.coverageEndYear}? ` +
       'The currently active framework will be deactivated. Proposals already submitted keep ' +
       'their historical agenda selection.',
-    { title: 'Activate Framework', type: 'warning', confirmText: 'Activate' }
+    { title: 'Activate Framework', type: 'warning', confirmText: 'Activate' },
   )
   if (!confirmed) return
 
@@ -661,7 +977,7 @@ async function deactivateSet(set) {
       title: 'Deactivate Framework / Program',
       type: 'danger',
       confirmText: 'Deactivate Program',
-    }
+    },
   )
   if (!confirmed) return
 
@@ -670,7 +986,7 @@ async function deactivateSet(set) {
     await loadSets()
     await showAlert(
       `${label} is now inactive. New proposals will show their empty state until a framework is activated.`,
-      { type: 'success', title: 'Framework Deactivated' }
+      { type: 'success', title: 'Framework Deactivated' },
     )
   } catch (err) {
     console.error(err)
@@ -689,7 +1005,7 @@ async function toggleItem(set, item) {
       (nextActive
         ? 'New proposals will be able to select it.'
         : 'It will no longer be offered for new proposals, but existing proposals keep their selection.'),
-    { title: nextActive ? 'Activate Agenda' : 'Deactivate Agenda', type: 'warning' }
+    { title: nextActive ? 'Activate Agenda' : 'Deactivate Agenda', type: 'warning' },
   )
   if (!confirmed) return
 
@@ -733,7 +1049,9 @@ function applyAgendaRecord(record) {
   itemForm.value.description = prefill.description
   itemForm.value.agendaKey = prefill.agendaKey
   pickerHint.value = prefill.keyTaken
-    ? '"' + prefill.name + '" is already an agenda of this framework, so its key is taken. A new key will be derived when you save.'
+    ? '"' +
+      prefill.name +
+      '" is already an agenda of this framework, so its key is taken. A new key will be derived when you save.'
     : 'Reused "' + prefill.name + '". Adjust anything before saving.'
 }
 
@@ -770,6 +1088,182 @@ function useTypedAgendaName(name) {
   color: #6b7280;
   font-size: var(--ui-font-caption);
   line-height: var(--ui-line-body);
+}
+
+/* ===== SECTION HEADINGS ===== */
+.form-section-title {
+  margin: 28px 0 10px;
+  font-size: var(--ui-font-body-lg);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-text-heading);
+}
+
+.section-hint {
+  margin: 0 0 12px;
+  max-width: 720px;
+  color: var(--ui-text-muted);
+  font-size: var(--ui-font-caption);
+  line-height: var(--ui-line-body);
+}
+
+.form-section {
+  margin-top: 8px;
+  /* The section is a containing block for its visually hidden file input
+     (.lib-file-input, position:absolute). Without it the input anchors to the
+     initial containing block, escapes main.app-content's scroll clipping and
+     stretches the document into a second scrollbar. No offsets, so no visual
+     change. */
+  position: relative;
+}
+
+/* ===== LIB TEMPLATE CARD ===== */
+.lib-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 18px 20px;
+  background: var(--ui-surface-card);
+  border: 1px solid var(--ui-border-color);
+  border-radius: 10px;
+}
+
+.lib-meta {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* The empty state: no template has been uploaded yet. It keeps the card's frame so
+   the section looks the same before and after the initial upload. */
+.lib-card-empty {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.lib-empty-title {
+  margin: 0;
+  font-size: var(--ui-font-body);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-text-heading);
+}
+
+.lib-empty-text {
+  margin: 0;
+  max-width: 640px;
+  color: var(--ui-text-muted);
+  font-size: var(--ui-font-body);
+  line-height: var(--ui-line-body);
+}
+
+.lib-card-empty .lib-actions {
+  margin-top: 8px;
+}
+
+.lib-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: var(--ui-font-body);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-text-heading);
+}
+
+.lib-badge {
+  padding: 2px 8px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface-hover);
+  color: var(--ui-text-muted);
+  font-size: var(--ui-font-caption);
+  font-weight: var(--ui-weight-semibold);
+}
+
+.lib-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 18px;
+  margin: 0;
+}
+
+.lib-fields dt {
+  margin: 0 0 2px;
+  font-size: var(--ui-font-caption);
+  color: var(--ui-text-muted);
+}
+
+.lib-fields dd {
+  margin: 0;
+  font-size: var(--ui-font-table-cell);
+  color: var(--ui-text-body);
+  overflow-wrap: anywhere;
+}
+
+.lib-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lib-actions .btn-secondary,
+.lib-actions .btn-primary {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: var(--ui-control-font-md);
+  font-weight: var(--ui-weight-semibold);
+  cursor: pointer;
+}
+
+.lib-state {
+  padding: 16px;
+  border: 1px solid var(--ui-border-color);
+  border-radius: 10px;
+  color: var(--ui-text-muted);
+  font-size: var(--ui-font-body);
+}
+
+.lib-notice {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--ui-surface-selected);
+  color: var(--ui-text-body);
+  font-size: var(--ui-font-body);
+  line-height: var(--ui-line-body);
+}
+
+.lib-notice-error {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+@media (prefers-color-scheme: dark) {
+  .lib-notice-error {
+    background: #450a0a;
+    color: #fecaca;
+  }
+}
+
+.lib-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+}
+
+@media (max-width: 720px) {
+  .lib-card {
+    flex-direction: column;
+  }
+  .lib-actions {
+    width: 100%;
+  }
 }
 
 /* Layout only; the action colours come from assets/actions.css. */
@@ -1164,7 +1658,9 @@ function useTypedAgendaName(name) {
   background: transparent;
   color: #8a8fa3;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .fw-close svg {
@@ -1433,7 +1929,10 @@ function useTypedAgendaName(name) {
   font-size: var(--ui-font-caption);
   font-weight: var(--ui-weight-semibold);
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
 }
 
 .fw-cancel {
@@ -1500,5 +1999,3 @@ function useTypedAgendaName(name) {
   }
 }
 </style>
-
-

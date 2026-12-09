@@ -27,9 +27,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * record) to show the Project Leader and the attached Line-Item Budget. This test proves
  * the JSON actually exposes both fields for a proposal that reached OVCAF: the form's
  * Project Leader is set, the account name differs, the document display name is absent,
- * and the stored path is present. The fixture also carries the OC approval record
- * (SO number + recorded time) that OVCAF now requires, and a separate test proves a
- * proposal without it is not reachable (the shape of records #78 / #80).
+ * and the stored path is present. OVCAF reachability follows OVCRIGE's routing decision
+ * ({@code needsBudget}), not an OC-issued Special Order - OC acts after OVCAF - so the
+ * tests below pin that a proposal outside the budget route is not reachable.
  */
 class OvcafProposalDetailsApiTest {
 
@@ -116,16 +116,29 @@ class OvcafProposalDetailsApiTest {
     }
 
     /**
-     * The exact shape of the historic inconsistent records (#78 / #80): an
-     * OVCAF-visible status with no OC approval and no SO. OVCAF must not be able to
-     * open it, even by knowing its id.
+     * A proposal awaiting OVCAF's budget decision has no Special Order yet - OC issues it
+     * after the budget is validated - so the absence of an SO must not hide it from OVCAF.
      */
     @Test
-    void aProposalWithoutTheOcApprovalAndSoIsNotReachable() throws Exception {
-        Proposal inconsistent = proposal("FOR_OVCAF_APPROVAL");
-        inconsistent.setSoNumber(null);
-        inconsistent.setSoUploadedAt(null);
-        returned(inconsistent);
+    void aProposalAwaitingBudgetValidationIsReachableBeforeTheSpecialOrder() throws Exception {
+        Proposal awaiting = proposal("FOR_OVCAF_APPROVAL");
+        awaiting.setSoNumber(null);
+        awaiting.setSoUploadedAt(null);
+        returned(awaiting);
+
+        mockMvc.perform(get("/api/ovcaf/proposals/{id}", PROPOSAL_ID))
+                .andExpect(status().isOk());
+    }
+
+    /**
+     * OVCRIGE routed this proposal straight to OC ({@code needsBudget} false), so OVCAF
+     * has no budget to validate. It must not be reachable even by guessing the id.
+     */
+    @Test
+    void aProposalRoutedWithoutBudgetValidationIsNotReachable() throws Exception {
+        Proposal withoutBudget = proposal("FOR_OC_APPROVAL");
+        withoutBudget.setNeedsBudget(false);
+        returned(withoutBudget);
 
         mockMvc.perform(get("/api/ovcaf/proposals/{id}", PROPOSAL_ID))
                 .andExpect(status().isNotFound());

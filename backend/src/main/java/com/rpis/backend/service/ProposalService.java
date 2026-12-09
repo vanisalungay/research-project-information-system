@@ -229,8 +229,12 @@ public class ProposalService {
             "A Special Order (SO) number is required to approve this proposal.";
     public static final String SPECIAL_ORDER_NUMBER_TOO_LONG_MESSAGE =
             "The Special Order number must be 100 characters or fewer.";
-    public static final String SPECIAL_ORDER_BUDGET_OPTION_REQUIRED_MESSAGE =
-            "Select whether the proposal requires budget before approving it.";
+    public static final String FORWARD_TO_OVCAF_NOT_ALLOWED_MESSAGE =
+            "Only OVCRIGE can forward a proposal to OVCAF, and only after REC approval. "
+                    + "The proposal must be at REC_APPROVED.";
+    public static final String FORWARD_TO_OC_NOT_ALLOWED_MESSAGE =
+            "Only OVCRIGE, after REC approval, can forward a proposal to the Chancellor's Office. "
+                    + "OVCAF hands the proposal over by approving the budget validation.";
     public static final String SPECIAL_ORDER_FORMAT_MESSAGE =
             "Invalid file format. Please upload the Special Order as a PDF, DOC or DOCX file.";
     public static final String SPECIAL_ORDER_EMPTY_MESSAGE =
@@ -1182,6 +1186,14 @@ public class ProposalService {
             throw new IllegalStateException(
                     "Revision statuses can only be set through the RPS revision workflow.");
         }
+        // READY_FOR_RELEASE is a legacy state for records that predate the corrected
+        // workflow. New proposals reach implementation only through OC's final approval;
+        // OVCAF has no final-approval action, so the generic path must not create it.
+        if ("READY_FOR_RELEASE".equals(upper)) {
+            throw new IllegalStateException(
+                    "READY_FOR_RELEASE is a legacy state and cannot be set through the "
+                            + "generic status route.");
+        }
         // Reject an unknown status before loading or changing the proposal. The legacy
         // SUBMITTED spelling is accepted and stored as FOR REVIEW, exactly like a save.
         String storedStatus = ProposalStatus.requireSupportedStatus(upper);
@@ -1216,6 +1228,118 @@ public class ProposalService {
         return proposal;
     }
 
+    /** Statuses at which OVCRIGE makes the second-stage budget-routing decision. */
+    private static final Set<String> OVCRIGE_ROUTING_STATUSES = Set.of(
+            "REC_APPROVED", "OVC_APPROVED");
+
+    /** The signed-in role as a stored role name (upper case), or null when unauthenticated. */
+    private String currentOffice() {
+        String role = currentUser.getRole();
+        return role == null ? null : role.trim().toUpperCase(Locale.ROOT);
+    }
+
+    /**
+     * OVCRIGE forwards an endorsed proposal to REC for review. The acting office is
+     * recorded in the status history, so the timeline can show the actual office that
+     * made the transition.
+     */
+    @Transactional
+    public Proposal forwardToRec(Long proposalId) {
+        Proposal proposal = proposalRepository.findByIdForUpdate(proposalId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proposal not found."));
+        currentUser.requireAccessTo(proposal);
+        if (!UserRoles.OVCRIGE.equals(currentOffice())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only OVCRIGE can forward a proposal to REC.");
+        }
+        String previousStatus = ProposalStatus.normalize(proposal.getStatus());
+        if ("UNDER_REVIEW".equals(previousStatus)) {
+            // Idempotent: a retried request must not notify REC twice.
+            return proposal;
+        }
+        if (!"ENDORSED".equals(previousStatus)
+                && !"OVCRIGE_COORDINATION".equals(previousStatus)
+                && !ProposalStatus.isForReview(proposal.getStatus())) {
+            throw new IllegalStateException(
+                    "Only an endorsed proposal can be forwarded to REC for review.");
+        }
+        proposal.setStatus("UNDER_REVIEW");
+        recordStatusChange(proposal, previousStatus, "UNDER_REVIEW", null);
+        Proposal saved = proposalRepository.save(proposal);
+        proposalNotificationPolicy.notifyForStatus(saved);
+        return saved;
+    }
+
+    /**
+     * OVCRIGE routes a REC-approved proposal to OVCAF for budget validation (Path A).
+     *
+     * <p>This is the only place the "budget is required" classification is set at the
+     * routing stage; OVCAF then validates the budget and hands the proposal to OC. The
+     * classification is preserved when OVCAF forwards it, so OC always knows which path
+     * the proposal followed.
+     */
+    @Transactional
+    public Proposal forwardToOvcaf(Long proposalId) {
+        Proposal proposal = proposalRepository.findByIdForUpdate(proposalId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proposal not found."));
+        currentUser.requireAccessTo(proposal);
+        if (!UserRoles.OVCRIGE.equals(currentOffice())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    FORWARD_TO_OVCAF_NOT_ALLOWED_MESSAGE);
+        }
+        String previousStatus = ProposalStatus.normalize(proposal.getStatus());
+        if ("FOR_OVCAF_APPROVAL".equals(previousStatus)) {
+            // Idempotent: a retried request must not notify OVCAF twice.
+            return proposal;
+        }
+        if (!OVCRIGE_ROUTING_STATUSES.contains(previousStatus)) {
+            throw new IllegalStateException(FORWARD_TO_OVCAF_NOT_ALLOWED_MESSAGE);
+        }
+        proposal.setNeedsBudget(Boolean.TRUE);
+        proposal.setStatus("FOR_OVCAF_APPROVAL");
+        recordStatusChange(proposal, previousStatus, "FOR_OVCAF_APPROVAL", null);
+        Proposal saved = proposalRepository.save(proposal);
+        proposalNotificationPolicy.notifyForStatus(saved);
+        return saved;
+    }
+
+    /**
+     * Forwards a proposal to the Chancellor's Office for final approval.
+     *
+     * <p>OVCRIGE performs this transition at its second stage, when REC has approved
+     * and the proposal needs no budget validation (Path B); the proposal is marked as
+     * not requiring budget. OVCAF never routes: its hand-off to OC is the
+     * APPROVED_ENDORSED validation decision, which stores the budget decision and moves
+     * the proposal to FOR_OC_APPROVAL in the same audited transaction. In both paths OC
+     * is the final approving authority and records the Special Order.
+     */
+    @Transactional
+    public Proposal forwardToOc(Long proposalId) {
+        Proposal proposal = proposalRepository.findByIdForUpdate(proposalId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proposal not found."));
+        currentUser.requireAccessTo(proposal);
+        String office = currentOffice();
+        String previousStatus = ProposalStatus.normalize(proposal.getStatus());
+        if (!UserRoles.OVCRIGE.equals(office)) {
+            // OVCAF reaches OC only through the APPROVED_ENDORSED validation record;
+            // routing here would hand the proposal to OC with no budget validation.
+            throw new IllegalStateException(FORWARD_TO_OC_NOT_ALLOWED_MESSAGE);
+        }
+        if ("FOR_OC_APPROVAL".equals(previousStatus)) {
+            // Idempotent: a retried request must not notify OC twice.
+            return proposal;
+        }
+        if (!OVCRIGE_ROUTING_STATUSES.contains(previousStatus)) {
+            throw new IllegalStateException(FORWARD_TO_OC_NOT_ALLOWED_MESSAGE);
+        }
+        proposal.setNeedsBudget(Boolean.FALSE);
+        proposal.setStatus("FOR_OC_APPROVAL");
+        recordStatusChange(proposal, previousStatus, "FOR_OC_APPROVAL", null);
+        Proposal saved = proposalRepository.save(proposal);
+        proposalNotificationPolicy.notifyForStatus(saved);
+        return saved;
+    }
+
     /** The roles that make up ORPS itself: they own the final rejection decision. */
     private static final Set<String> ORPS_ROLES = Set.of(
             UserRoles.RPS_ADMIN, UserRoles.RPS_STAFF);
@@ -1236,6 +1360,10 @@ public class ProposalService {
      *       {@code RETURNED_TO_RPS} with {@code return_kind='REJECTION'} and the rejecting
      *       office recorded. Only ORPS is notified; ORPS then forwards the decision
      *       through {@link #finalizeRejection(Long, String)}.</li>
+     *   <li>OC is the last approving authority, so its rejection at
+     *       {@code FOR_OC_APPROVAL} is final: the proposal becomes {@code REJECTED}, the
+     *       decision stays at OC, and the Proponent is notified. It is never handed to
+     *       ORPS.</li>
      * </ul>
      *
      * <p>Remarks are mandatory. They are stored on the proposal, in the audited status
@@ -1252,6 +1380,9 @@ public class ProposalService {
         }
         if (office == null) {
             throw new IllegalStateException("A signed-in reviewing role is required to reject a proposal.");
+        }
+        if (UserRoles.OC.equals(office)) {
+            return rejectAsOc(proposalId, reason);
         }
         return ORPS_ROLES.contains(office)
                 ? rejectAsOrps(proposalId, reason)
@@ -1280,6 +1411,49 @@ public class ProposalService {
 
         proposal.setStatus("REJECTED");
         proposal.setRemarks(reason);
+        recordStatusChange(proposal, previousStatus, "REJECTED", reason);
+
+        Proposal saved = proposalRepository.save(proposal);
+        proposalNotificationPolicy.notifyForStatus(saved);
+        return saved;
+    }
+
+    /**
+     * OC rejects a proposal at its own final-approval stage.
+     *
+     * <p>The Chancellor's Office is the last approving authority, so its rejection is
+     * final: the proposal becomes {@code REJECTED} with the OC decision recorded for the
+     * timeline, and the Proponent is notified directly. Unlike a reviewing office's
+     * rejection, it is not handed off to ORPS.</p>
+     */
+    private Proposal rejectAsOc(Long proposalId, String reason) {
+        Proposal proposal = proposalRepository.findByIdForUpdate(proposalId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proposal not found."));
+        currentUser.requireAccessTo(proposal);
+
+        String previousStatus = ProposalStatus.normalize(proposal.getStatus());
+        if ("REJECTED".equals(previousStatus)) {
+            // Idempotent: a retried request must not notify the Proponent twice.
+            return proposal;
+        }
+        if (!"FOR_OC_APPROVAL".equals(previousStatus)) {
+            throw new IllegalStateException(
+                    "Only a proposal awaiting the Chancellor's final approval can be rejected by OC; its current status is "
+                            + (previousStatus == null ? "unknown" : previousStatus) + ".");
+        }
+
+        Long actorId = currentUser.requireUserId();
+        String actorName = userRepository.findById(actorId).map(User::getName).orElse(null);
+
+        proposal.setStatus("REJECTED");
+        proposal.setRemarks(reason);
+        proposal.setReturnRemarks(reason);
+        proposal.setReturnedByOffice(UserRoles.OC);
+        proposal.setReturnKind("REJECTION");
+        proposal.setReturnedByUserId(actorId);
+        proposal.setReturnedByName(PersonNameFormatter.format(actorName));
+        proposal.setReturnedAt(LocalDateTime.now());
+
         recordStatusChange(proposal, previousStatus, "REJECTED", reason);
 
         Proposal saved = proposalRepository.save(proposal);
@@ -1393,11 +1567,17 @@ public class ProposalService {
     }
 
     /**
-     * Stage 1 of the OC -&gt; OVCAF workflow: the Chancellor's Office records the
-     * Special Order it has actually issued and hands the proposal to the next stage.
+     * The Chancellor's Office records the Special Order it has actually issued and gives
+     * the final approval.
+     *
+     * <p>OC is the final approving authority in both paths of the corrected workflow: the
+     * proposal reached it either directly from OVCRIGE (no budget) or after OVCAF validated
+     * the budget. The budget routing is therefore no longer decided here - it was decided by
+     * OVCRIGE at its second stage - and the classification is only written when the client
+     * explicitly sends one.
      *
      * <p>Everything that can be checked without side effects is checked first (SO
-     * number, budget routing, document size/format). The proposal row is then locked
+     * number, document size/format). The proposal row is then locked
      * for the rest of the transaction and must still be at {@code FOR_OC_APPROVAL};
      * that check is what makes a retried or concurrent request harmless - it can
      * neither overwrite the first recorded SO nor advance a proposal a second time,
@@ -1414,9 +1594,10 @@ public class ProposalService {
      * @param proposalId      the proposal awaiting the Chancellor's final approval
      * @param soNumber        the SO number actually issued (required)
      * @param soFile          the issued SO document (optional)
-     * @param needsBudget     whether OVCAF must still evaluate the budget (required)
+     * @param needsBudget     only accepted for legacy records that were never routed; a
+     *                        classification that contradicts the routed one is refused
      * @param chancellorNotes optional notes recorded with the approval
-     * @return the saved proposal, now at {@code FOR_OVCAF_APPROVAL} or {@code APPROVED}
+     * @return the saved proposal, now at {@code APPROVED}
      */
     @Transactional
     public Proposal approveWithSpecialOrder(Long proposalId, String soNumber, MultipartFile soFile,
@@ -1439,9 +1620,6 @@ public class ProposalService {
         }
         if (normalisedSoNumber.length() > 100) {
             throw new IllegalArgumentException(SPECIAL_ORDER_NUMBER_TOO_LONG_MESSAGE);
-        }
-        if (needsBudget == null) {
-            throw new IllegalArgumentException(SPECIAL_ORDER_BUDGET_OPTION_REQUIRED_MESSAGE);
         }
 
         // Read and validate the document before the row lock is taken, so an invalid
@@ -1491,7 +1669,15 @@ public class ProposalService {
 
         try {
             proposal.setSoNumber(normalisedSoNumber);
-            proposal.setNeedsBudget(needsBudget);
+            // OVCRIGE decided the budget route when it forwarded the proposal. The
+            // Chancellor's Office approves; it never chooses the path, so a conflicting
+            // classification is refused rather than silently re-routing the record past
+            // (or through) OVCAF. A legacy record with no stored classification keeps the
+            // value supplied by the form.
+            requireBudgetRoutingUnchanged(proposal, needsBudget);
+            if (proposal.getNeedsBudget() == null) {
+                proposal.setNeedsBudget(needsBudget);
+            }
             proposal.setSoUploadedAt(LocalDateTime.now());
             if (storedPath != null) {
                 proposal.setSoFileName(specialOrderDisplayName(soFile, soFormat));
@@ -1506,9 +1692,10 @@ public class ProposalService {
             if (normalisedNotes != null) {
                 proposal.setRemarks(normalisedNotes);
             }
-            // The budget routing decision is the Chancellor's: with budget the proposal
-            // waits for OVCAF; without it, it is approved for immediate implementation.
-            String targetStatus = needsBudget ? "FOR_OVCAF_APPROVAL" : "APPROVED";
+            // OC gives the final approval in both paths: after OVCAF budget validation
+            // (Path A) or directly after OVCRIGE routed the proposal (Path B). The SO is
+            // issued, so the proposal is approved for implementation.
+            String targetStatus = "APPROVED";
             proposal.setStatus(targetStatus);
             // The transition is audited in the same transaction as the status change.
             recordStatusChange(proposal, "FOR_OC_APPROVAL", targetStatus, normalisedNotes);
@@ -1536,15 +1723,15 @@ public class ProposalService {
      * sent. Only the fields entered in the form are written, so the form can be
      * reopened later and continue from where it was left.
      *
-     * <p>At least an SO number or an SO document must be present (a budget choice or
+     * <p>At least an SO number or an SO document must be present (a budget value or
      * notes alone cannot be distinguished from an untouched proposal). Because a
-     * draft never sets {@code soUploadedAt}, the OVCAF workflow does not treat it as
-     * a completed OC approval.
+     * draft never sets {@code soUploadedAt} and never changes the status, it is not an
+     * approval, and it cannot move the proposal past the Chancellor's decision.
      *
      * @param proposalId      the proposal awaiting the Chancellor's final approval
      * @param soNumber        the SO number entered so far (optional)
      * @param soFile          an SO document to stage (optional)
-     * @param needsBudget     the budget routing chosen so far (optional)
+     * @param needsBudget     only for a legacy record with no stored classification
      * @param chancellorNotes notes entered so far (optional)
      * @param removeSoFile    whether a previously staged SO document must be removed
      * @return the saved proposal, still at {@code FOR_OC_APPROVAL}
@@ -1586,10 +1773,6 @@ public class ProposalService {
 
         String previousPath = proposal.getSoFilePath();
         String previousFileName = proposal.getSoFileName();
-        String previousSoNumber = proposal.getSoNumber() == null
-                ? null
-                : proposal.getSoNumber().trim();
-        Boolean previousNeedsBudget = proposal.getNeedsBudget();
         boolean keepsStoredFile = previousPath != null && !previousPath.isBlank() && !removeSoFile;
         if (normalisedSoNumber.isEmpty() && soBytes == null && !keepsStoredFile) {
             throw new IllegalArgumentException(SPECIAL_ORDER_DRAFT_EMPTY_MESSAGE);
@@ -1615,9 +1798,9 @@ public class ProposalService {
 
         try {
             String newSoNumber = normalisedSoNumber.isEmpty() ? null : normalisedSoNumber;
-            // An omitted budget classification must not wipe an earlier choice; the SO
-            // draft form may legitimately send only the notes or a file on a later save.
-            Boolean newNeedsBudget = needsBudget != null ? needsBudget : previousNeedsBudget;
+            // The route was fixed by OVCRIGE. A draft can carry a classification only for
+            // a legacy record that has none yet; it can never change a routed one.
+            requireBudgetRoutingUnchanged(proposal, needsBudget);
             String newFileName = previousFileName;
             if (storedPath != null) {
                 newFileName = specialOrderDisplayName(soFile, soFormat);
@@ -1626,13 +1809,10 @@ public class ProposalService {
             }
             String newPath = storedPath != null ? storedPath : (removeSoFile ? null : previousPath);
 
-            boolean numberChanged = !Objects.equals(previousSoNumber, newSoNumber);
-            boolean budgetChanged = !Objects.equals(previousNeedsBudget, newNeedsBudget);
-            boolean fileChanged = storedPath != null
-                    || (removeSoFile && previousPath != null && !previousPath.isBlank());
-
             proposal.setSoNumber(newSoNumber);
-            proposal.setNeedsBudget(newNeedsBudget);
+            if (proposal.getNeedsBudget() == null) {
+                proposal.setNeedsBudget(needsBudget);
+            }
             if (storedPath != null) {
                 proposal.setSoFileName(newFileName);
                 proposal.setSoFilePath(newPath);
@@ -1646,11 +1826,10 @@ public class ProposalService {
                 proposal.setRemarks(null);
             }
             // Deliberately no soUploadedAt and no status change: the draft is not an OC
-            // approval. It may still notify OVCAF that a meaningful draft changed.
+            // approval. OVCAF is not notified: its budget task is already finished before
+            // the proposal reaches the Chancellor's Office, so a draft is OC's own state.
 
             Proposal saved = proposalRepository.save(proposal);
-            notifyOvcafOfMeaningfulDraftChange(saved, numberChanged, budgetChanged, fileChanged,
-                    newNeedsBudget);
             if (previousPath != null && !previousPath.isBlank() && !previousPath.equals(storedPath)
                     && (storedPath != null || removeSoFile)) {
                 deleteStoredSpecialOrderAfterCommit(previousPath);
@@ -1665,44 +1844,21 @@ public class ProposalService {
     }
 
     /**
-     * Tells OVCAF about a Special Order draft only when something that matters changed:
-     * the SO number, the document, or the budget routing. An identical re-save and a
-     * notes-only edit produce nothing. OVCAF is skipped entirely when the proposal is
-     * classified without a budget, because Finance has no action on it.
+     * Refuses a Special Order request that would re-route an already classified
+     * proposal. The budget route (with or without OVCAF) is decided once, by OVCRIGE,
+     * when it forwards the REC-approved proposal; the Chancellor's Office approves the
+     * record and issues the SO, but must not switch the path. A record with no stored
+     * classification (approved before the routing decision existed) accepts the value.
      */
-    private void notifyOvcafOfMeaningfulDraftChange(Proposal saved, boolean numberChanged,
-            boolean budgetChanged, boolean fileChanged, Boolean afterBudget) {
-        if (!numberChanged && !budgetChanged && !fileChanged) {
+    private static void requireBudgetRoutingUnchanged(Proposal proposal, Boolean requested) {
+        if (requested == null || proposal.getNeedsBudget() == null) {
             return;
         }
-        // Only a proposal that is still routed to OVCAF needs the draft update. Switching
-        // to "without budget" removes Finance from the route, so it is not a task for them.
-        if (!Boolean.TRUE.equals(afterBudget)) {
-            return;
+        if (!requested.equals(proposal.getNeedsBudget())) {
+            throw new IllegalStateException(
+                    "The budget route was decided by OVCRIGE when the proposal was forwarded "
+                            + "and cannot be changed at the Chancellor's approval.");
         }
-
-        String soNumber = saved.getSoNumber() == null || saved.getSoNumber().isBlank()
-                ? "not set"
-                : saved.getSoNumber();
-        String routing = Boolean.TRUE.equals(saved.getNeedsBudget())
-                ? "with budget"
-                : Boolean.FALSE.equals(saved.getNeedsBudget())
-                        ? "without budget"
-                        : "budget classification not set";
-        String document = saved.getSoFilePath() != null && !saved.getSoFilePath().isBlank()
-                ? "document attached"
-                : "no document attached";
-
-        String message = "The Chancellor's Office updated the Special Order draft for \""
-                + saved.getProjectTitle() + "\" (SO No. " + soNumber + "; " + routing + "; "
-                + document + "). Final approval is still pending. The proposal becomes "
-                + "available to OVCAF after the Chancellor's Office completes final approval.";
-
-        NotificationEvent event = NotificationEvent.soDraftChanged(
-                numberChanged || budgetChanged, fileChanged);
-        notificationService.notifyRoles(List.of(UserRoles.OVCAF), message,
-                "Special Order Draft Updated", NotificationTypes.SPECIAL_ORDER_DRAFT,
-                saved.getId(), event);
     }
 
     /** Largest accepted Special Order document in bytes. */

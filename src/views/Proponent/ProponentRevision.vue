@@ -353,7 +353,7 @@ onMounted(() => {
   box-sizing: border-box;
   padding: 2rem;
   background: #f3f4f6;
-  min-height: 100vh;
+  min-height: 100%;
   font-family: var(--ui-font-ui);
   color: #1f1f3d;
 }

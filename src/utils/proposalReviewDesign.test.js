@@ -164,7 +164,6 @@ test('every role keeps using the shared proposal-download helper', () => {
   for (const file of [
     '../views/Rps/RpsProposalDetails.vue',
     '../views/Rps/RpsProposalReview.vue',
-    '../views/Ovcaf/OvcafValidate.vue',
     '../views/Proponent/ProponentDetiailedProp.vue',
   ]) {
     assert.ok(
@@ -225,7 +224,6 @@ const DETAIL_PAGES = [
   '../views/Rps/RpsForwardRevision.vue',
   '../views/Ovc/OvcReviewProposal.vue',
   '../views/Ovcaf/OvcafProposalDetails.vue',
-  '../views/Ovcaf/OvcafValidate.vue',
   '../views/Oc/OCFinalApproval.vue',
   '../views/Oc/OcDetailedProposal.vue',
   '../views/Rec/RecDetailedProp.vue',
@@ -266,7 +264,6 @@ test('each detail page takes its id from the route and reacts when it changes', 
     '../views/Rps/RpsForwardRevision.vue',
     '../views/Ovc/OvcReviewProposal.vue',
     '../views/Ovcaf/OvcafProposalDetails.vue',
-    '../views/Ovcaf/OvcafValidate.vue',
     '../views/Rec/RecDetailedProp.vue',
     '../views/Rec/RecReviewForm.vue',
   ]

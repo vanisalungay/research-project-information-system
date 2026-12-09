@@ -165,8 +165,11 @@ public class SecurityConfig {
                         .hasRole(UserRoles.OVCRIGE)
                         .requestMatchers(HttpMethod.PUT, "/api/proposals/*/finalize-rejection")
                         .hasAnyRole(UserRoles.RPS_ADMIN, UserRoles.RPS_STAFF)
+                        // OC is included: its rejection at FOR_OC_APPROVAL is the final
+                        // decision of the last approving authority, not a hand-off.
                         .requestMatchers(HttpMethod.PUT, "/api/proposals/*/reject")
-                        .hasAnyRole(UserRoles.RPS_ADMIN, UserRoles.RPS_STAFF, UserRoles.REC, UserRoles.OVCAF)
+                        .hasAnyRole(UserRoles.RPS_ADMIN, UserRoles.RPS_STAFF, UserRoles.REC,
+                                UserRoles.OVCAF, UserRoles.OC)
 
                         // RPS review actions. Recording the reviewer's accountability and
                         // endorsing the reviewed proposal to OVCRIGE belong to the office
@@ -177,6 +180,19 @@ public class SecurityConfig {
                         .hasAnyRole(UserRoles.RPS_ADMIN, UserRoles.RPS_STAFF)
                         .requestMatchers(HttpMethod.PUT, "/api/proposals/*/endorse")
                         .hasAnyRole(UserRoles.RPS_ADMIN, UserRoles.RPS_STAFF)
+
+                        // Workflow forwarding. OVCRIGE owns the second stage after REC:
+                        // it forwards to REC first, then decides between OVCAF (budget
+                        // validation) and OC (no budget). OVCAF's hand-off to OC is the
+                        // budget-validation decision itself, not this route, so it never
+                        // appears here. The services enforce the acting office and the
+                        // proposal's eligible status as well.
+                        .requestMatchers(HttpMethod.PUT, "/api/proposals/*/forward-to-rec")
+                        .hasRole(UserRoles.OVCRIGE)
+                        .requestMatchers(HttpMethod.PUT, "/api/proposals/*/forward-to-ovcaf")
+                        .hasRole(UserRoles.OVCRIGE)
+                        .requestMatchers(HttpMethod.PUT, "/api/proposals/*/forward-to-oc")
+                        .hasRole(UserRoles.OVCRIGE)
 
                         // Make a Copy of a rejected proposal: proponent-only. The service
                         // additionally enforces that the caller owns the source proposal.
@@ -204,8 +220,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/proposals/*/submitted-by-signature")
                         .hasRole(UserRoles.PROPONENT)
 
-                        // OC final approval + Special Order issuance (Stage 1 of the
-                        // OC -> OVCAF workflow): the Office of the Chancellor only. The
+                        // OC final approval + Special Order issuance: the Office of the
+                        // Chancellor only. OC is the final approving authority in both
+                        // paths; the budget routing was already decided by OVCRIGE. The
                         // service additionally requires the proposal to be at
                         // FOR_OC_APPROVAL, so this route cannot approve a proposal that
                         // is not awaiting the Chancellor's decision.
@@ -228,14 +245,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/proposals/*/return-to-ovcrige")
                         .hasRole(UserRoles.OC)
 
-                        // The generic status route serves only the two transitions its
-                        // callers own: REC's recommendation (REC_APPROVED) and OVCAF's
-                        // release readiness (READY_FOR_RELEASE). ProposalController
-                        // enforces the same allow-list. Every other transition has a
-                        // dedicated endpoint that records its own approval, so this route
-                        // can no longer be used to bypass the OC/SO or OVCAF steps.
+                        // The generic status route serves only REC's recommendation
+                        // (REC_APPROVED). ProposalController enforces the same
+                        // allow-list. Every other transition has a dedicated endpoint
+                        // that records its own approval, so this route can no longer be
+                        // used to bypass the OVCRIGE routing, OVCAF budget validation or
+                        // OC final-approval steps - in particular OVCAF can no longer
+                        // move a proposal to READY_FOR_RELEASE through it.
                         .requestMatchers(HttpMethod.PUT, "/api/proposals/*/status")
-                        .hasAnyRole(UserRoles.REC, UserRoles.OVCAF)
+                        .hasRole(UserRoles.REC)
 
                         // Field-level revision remarks: reviewer roles only. A Proponent must
                         // never be able to write review feedback on their own proposal.
@@ -274,6 +292,22 @@ public class SecurityConfig {
                         // endpoint only renders HTML the caller's own browser built;
                         // it reads no record and exposes no data by itself.
                         .requestMatchers(HttpMethod.POST, "/api/documents/pdf").authenticated()
+
+                        // Dynamically managed document templates. These route limits
+                        // mirror the role checks in DocumentTemplateService, which are
+                        // the real access control: a Dean's endorsement template is
+                        // theirs alone, the Special Order belongs to the Chancellor's
+                        // Office, and only the RPS administrator replaces the LIB form.
+                        // Reading the LIB form stays open to any signed-in account
+                        // because every Proponent downloads it.
+                        .requestMatchers(HttpMethod.PUT, "/api/document-templates/lib")
+                        .hasRole(UserRoles.RPS_ADMIN)
+                        .requestMatchers("/api/document-templates/dean-endorsement",
+                                "/api/document-templates/dean-endorsement/**")
+                        .hasRole(UserRoles.DEAN)
+                        .requestMatchers("/api/document-templates/special-order",
+                                "/api/document-templates/special-order/**")
+                        .hasRole(UserRoles.OC)
 
                         // All other API requests require authentication
                         .anyRequest().authenticated())

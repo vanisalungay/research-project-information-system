@@ -403,3 +403,70 @@
     gap: 12px;
   }
 }
+
+/* ===========================================================================
+   Dark theme
+   ---------------------------------------------------------------------------
+   base.css repaints every broad surface and every span with !important, so the
+   white panels, the pale dividers and the muted labels of the review pages are
+   restated here from the shared ui-* tokens. The navy card heads keep their
+   gradient - they are already dark and still separate the sections.
+   =========================================================================== */
+@media (prefers-color-scheme: dark) {
+  .rv-header,
+  .rv-card,
+  .rv-action-bar,
+  .rv-state {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .rv-title,
+  .rv-row-value {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .rv-id,
+  .rv-empty {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .rv-id-value {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .rv-id-label,
+  .rv-row-label {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .rv-row {
+    border-bottom-color: var(--ui-border-color) !important;
+  }
+
+  .rv-back,
+  .rv-download {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .rv-back:hover,
+  .rv-download:hover:not(:disabled) {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  /* Keep the section head as the darker band it is in light mode. */
+  .rv-card-head {
+    background: linear-gradient(100deg, #1c1a3c 0%, #2f2b63 100%) !important;
+    color: #ffffff !important;
+  }
+
+  .rv-spinner {
+    border-color: var(--ui-border-color) !important;
+    border-top-color: var(--color-primary) !important;
+  }
+}

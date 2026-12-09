@@ -973,3 +973,266 @@
   font-size: var(--ui-control-font-sm);
   border-radius: 7px;
 }
+
+/* ===========================================================================
+   Dark theme
+   ---------------------------------------------------------------------------
+   base.css darkens every broad surface with !important and forces the text of
+   spans, labels and cells to a light colour. These screens paint their own
+   light panels, chips and table bands, so each one repeats the shared ui-*
+   tokens here. Only colours change; the geometry above is untouched. The navy
+   table heads and the navy/yellow active tab are kept in both themes because
+   they already sit on a dark surface and stay legible.
+   =========================================================================== */
+@media (prefers-color-scheme: dark) {
+  /* --- Surfaces --- */
+  .end-card,
+  .end-stat,
+  .end-page--dean .end-card,
+  .end-page--dean .end-stat {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .end-card.is-error {
+    background-color: var(--status-rejected-bg) !important;
+    border-color: var(--status-rejected-border) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .end-card.is-empty {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .end-preview {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  /* --- Typography --- */
+  .end-call-name,
+  .end-page-header h2,
+  .end-section-title,
+  .end-timeline-title,
+  .end-stat-value,
+  .end-version-title,
+  .end-version-number {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .end-value {
+    color: var(--ui-text-body) !important;
+  }
+
+  .end-subtitle,
+  .end-label,
+  .end-field label,
+  .end-field-hint,
+  .end-muted,
+  .end-stat-label,
+  .end-version-superseded,
+  .end-page--dean .end-stat-label,
+  .end-page--dean .end-subtitle {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .end-timeline li {
+    color: var(--ui-text-soft) !important;
+    border-left-color: var(--ui-border-color) !important;
+  }
+
+  .end-timeline li::before {
+    background-color: var(--color-primary) !important;
+  }
+
+  /* The status statistic keeps its meaning colour, brightened for a dark card. */
+  .end-stat.is-pending .end-stat-value {
+    color: var(--status-amber-text) !important;
+  }
+
+  .end-stat.is-approved .end-stat-value {
+    color: #4ade80 !important;
+  }
+
+  .end-stat.is-rejected .end-stat-value {
+    color: var(--status-rejected-text) !important;
+  }
+
+  .end-req,
+  .end-field-error {
+    color: var(--status-rejected-text) !important;
+  }
+
+  .end-field-hint.is-error {
+    color: var(--status-amber-text) !important;
+  }
+
+  /* --- Fields --- */
+  .end-input,
+  .end-select,
+  .end-textarea {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .end-input::placeholder,
+  .end-textarea::placeholder {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .end-input:focus,
+  .end-select:focus,
+  .end-textarea:focus {
+    border-color: var(--color-primary) !important;
+    box-shadow: var(--ui-focus-halo) !important;
+  }
+
+  .end-program-title-new-cancel {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .end-program-title-new-cancel:hover:not(:disabled) {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  /* --- Notes and banners --- */
+  .end-note {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .end-note.is-warning {
+    background-color: var(--status-amber-bg) !important;
+    border-color: var(--status-amber-border) !important;
+    color: var(--status-amber-text) !important;
+  }
+
+  .end-banner.is-success {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+    color: var(--status-teal-text) !important;
+  }
+
+  .end-banner.is-error {
+    background-color: var(--status-rejected-bg) !important;
+    border-color: var(--status-rejected-border) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .end-banner.is-info {
+    background-color: var(--status-blue-bg) !important;
+    border-color: var(--status-blue-border) !important;
+    color: var(--status-blue-text) !important;
+  }
+
+  /* A nested label keeps the banner's tone instead of the blanket light text. */
+  .end-banner * {
+    color: inherit !important;
+  }
+
+  /* --- Tables --- */
+  .end-table th,
+  .end-page--fluid .end-table th {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .end-table td {
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  /* The Dean and Proponent screens paint a navy head band; keep it, because it still
+     separates the columns from the dark card underneath. */
+  .end-page--dean .end-table thead th,
+  .end-page--proponent .end-table thead th {
+    background-color: #3c3b6e !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+  }
+
+  .end-page--proponent .end-card.end-table-scroll {
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .end-page--proponent .end-table tbody td {
+    border-color: var(--ui-border-color) !important;
+  }
+
+  /* Alternating tint first, so the hover rule below still wins on the pointer row. */
+  .end-page--proponent .end-table tbody tr:nth-child(even) td {
+    background-color: var(--ui-surface-sunken) !important;
+  }
+
+  .end-page--dean .end-table tbody tr:hover td,
+  .end-page--proponent .end-table tbody tr:hover td {
+    background-color: var(--ui-surface-hover) !important;
+  }
+
+  /* --- Tabs --- */
+  .end-tab {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .end-tab:hover {
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .end-tab.active {
+    background-color: #25245b !important;
+    border-color: #25245b !important;
+    color: #ffd400 !important;
+  }
+
+  .end-tab-count {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .end-tab.active .end-tab-count {
+    background-color: #ffd400 !important;
+    color: #25245b !important;
+  }
+
+  /* --- Pagination --- */
+  .end-page-btn {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .end-page-btn:hover:not(:disabled) {
+    background-color: var(--ui-surface-hover) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  /* --- Issued letter history --- */
+  .end-version-history {
+    border-top-color: var(--ui-border-color) !important;
+  }
+
+  .end-version-row {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .end-version-row.is-current {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+  }
+
+  .end-version-badge {
+    background-color: var(--status-approved-bg) !important;
+    color: var(--status-approved-text) !important;
+  }
+}

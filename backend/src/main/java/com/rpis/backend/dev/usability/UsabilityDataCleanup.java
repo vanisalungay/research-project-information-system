@@ -18,12 +18,16 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Removes exactly the rows and documents a completed usability seed created.
+ * Resets the synthetic dataset a completed usability seed created.
  *
- * <p>Nothing is discovered by pattern or by "looks synthetic": the seeder registered the
- * primary key of every row it inserted, and this cleanup deletes by those ids alone. Any
- * pre-existing record in {@code rpis_usability} (for example reference data copied from
- * {@code rpis_db}) is left untouched.</p>
+ * <p>{@code rpis_usability} is a disposable copy: the setup script copies only the
+ * catalogue tables, and every operational row in it was written by the seed or by a
+ * tester driving the seeded workflow. The review, endorsement and notification flows
+ * write rows that the seeder did not register, so deleting by registered id alone
+ * leaves children that block their seeded parents on foreign keys without cascade.
+ * The cleanup therefore clears the seed-world tables in foreign-key dependency order.
+ * The catalogue tables (statuses, locations, agencies, and the like) are not in the
+ * list and are preserved.</p>
  *
  * <p>Deletion follows the foreign-key dependency order: the two circular links
  * ({@code proposals.endorsement_request_id} and
@@ -41,20 +45,27 @@ public class UsabilityDataCleanup implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(UsabilityDataCleanup.class);
 
-    /** Child tables with a plain {@code id} primary key, in safe deletion order. */
-    private static final List<String> SIMPLE_TABLES = List.of(
-            "proposal_cooperating_agencies",
+    /**
+     * Seed-world tables in safe deletion order: children before parents, accounts last.
+     * Every table here is written only by the seed or by seeded workflow flows; the
+     * copied catalogue tables are deliberately absent.
+     */
+    private static final List<String> SEED_WORLD_TABLES = List.of(
+            "proposal_section_remarks",
+            "certifications",
+            "endorsement_letter_versions",
+            "endorsement_request_events",
+            "endorsement_requests",
             "notifications",
             "activity_logs",
             "proposal_reviews",
             "ovcaf_validations",
             "quarterly_progress_reports",
-            "certifications",
-            "endorsement_letter_versions",
-            "endorsement_request_events",
-            "endorsement_requests",
+            "project_reports",
+            "proposal_announcement_updates",
             "proposal_versions",
             "proposal_status_history",
+            "proposal_cooperating_agencies",
             "proposals",
             "dean_assignments",
             "proposal_announcements",
@@ -127,31 +138,23 @@ public class UsabilityDataCleanup implements ApplicationRunner {
     private int deleteInTransaction() {
         int deleted = 0;
 
-        // Break the two circular foreign keys before deleting either side.
-        deleted += detach("UPDATE proposals SET endorsement_request_id = NULL WHERE id = ?",
-                store.rowIds("proposals"));
-        deleted += detach("UPDATE endorsement_requests SET certification_id = NULL WHERE id = ?",
-                store.rowIds("endorsement_requests"));
+        // Break the two circular foreign keys before deleting either side. The letter
+        // settings singleton may point at a seeded account, so it is detached too.
+        deleted += jdbcTemplate.update(
+                "UPDATE proposals SET endorsement_request_id = NULL "
+                        + "WHERE endorsement_request_id IS NOT NULL");
+        deleted += jdbcTemplate.update(
+                "UPDATE endorsement_requests SET certification_id = NULL "
+                        + "WHERE certification_id IS NOT NULL");
+        jdbcTemplate.update(
+                "UPDATE endorsement_letter_settings SET updated_by_user_id = NULL "
+                        + "WHERE updated_by_user_id IS NOT NULL");
 
-        for (String table : SIMPLE_TABLES) {
-            List<Long> ids = store.rowIds(table);
-            if (ids.isEmpty()) {
-                continue;
-            }
-            jdbcTemplate.batchUpdate("DELETE FROM " + table + " WHERE id = ?", ids, 500,
-                    (statement, id) -> statement.setLong(1, id));
-            deleted += ids.size();
-            log.info("Deleted {} rows from {}", ids.size(), table);
+        for (String table : SEED_WORLD_TABLES) {
+            int rows = jdbcTemplate.update("DELETE FROM " + table);
+            deleted += rows;
+            log.info("Deleted {} rows from {}", rows, table);
         }
         return deleted;
-    }
-
-    private int detach(String sql, List<Long> ids) {
-        if (ids.isEmpty()) {
-            return 0;
-        }
-        jdbcTemplate.batchUpdate(sql, ids, 500,
-                (statement, id) -> statement.setLong(1, id));
-        return ids.size();
     }
 }

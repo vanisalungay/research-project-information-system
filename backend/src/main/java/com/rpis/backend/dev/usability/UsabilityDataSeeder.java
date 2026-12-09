@@ -488,8 +488,7 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         add(statuses, REC_APPROVED, 10);
         add(statuses, FOR_OC_APPROVAL, 10);
         add(statuses, FOR_OVCAF_APPROVAL, 10);
-        add(statuses, READY_FOR_RELEASE, 8);
-        add(statuses, APPROVED, 20);
+        add(statuses, APPROVED, 28);
         add(statuses, COMPLETED, 14);
         add(statuses, RETURNED_TO_RPS, 6);
         add(statuses, RPS_RETURNED, 4);
@@ -529,7 +528,10 @@ public class UsabilityDataSeeder implements ApplicationRunner {
                 lastActivity = createdAt.plusDays(1);
             }
 
-            List<String> chain = chainFor(status);
+            // Both routing paths are represented: OVCRIGE sends some proposals through
+            // OVCAF for budget validation and others straight to the Chancellor's Office.
+            boolean viaOvcaf = routesViaOvcaf(status, i);
+            List<String> chain = chainFor(status, viaOvcaf);
             LocalDateTime[] times = timeline(createdAt, lastActivity, chain.size());
             LocalDateTime submittedAt = firstTime(chain, times, FOR_REVIEW);
             LocalDateTime endorsedAt = firstTime(chain, times, ENDORSED);
@@ -608,7 +610,10 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             proposal.setReferencesText("Municipal profile and research agenda, partner barangay"
                     + " records, and related studies.");
             proposal.setOtherProjectsNumber("1");
-            proposal.setNeedsBudget(true);
+            // needsBudget records OVCRIGE's routing decision: TRUE when it forwarded the
+            // proposal to OVCAF for budget validation, FALSE when it forwarded it straight
+            // to the Chancellor's Office, and null while routing has not happened yet.
+            proposal.setNeedsBudget(needsBudgetFor(chain));
 
             if (submittedAt != null) {
                 proposal.setSubmittedAt(submittedAt);
@@ -626,7 +631,7 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             applyReturnFields(proposal, status, actors, times[times.length - 1]);
             applyReviewFields(proposal, status, actors);
 
-            if (List.of(READY_FOR_RELEASE, APPROVED, COMPLETED).contains(status)) {
+            if (List.of(APPROVED, COMPLETED).contains(status)) {
                 LocalDate issued = times[times.length - 1].toLocalDate().minusDays(1);
                 String soNumber = String.format("SO No. %02d, s. %d", i + 1,
                         times[times.length - 1].getYear());
@@ -656,11 +661,11 @@ public class UsabilityDataSeeder implements ApplicationRunner {
                 row.setProposal(proposal);
                 row.setFromStatus(step == 0 ? null : chain.get(step - 1));
                 row.setToStatus(chain.get(step));
-                User actor = actorFor(chain.get(step), actors, owner.user(), dean);
+                User actor = actorFor(chain.get(step), actors, owner.user(), dean, viaOvcaf);
                 row.setActorUserId(actor.getId());
                 row.setActorRole(actor.getRole());
                 row.setActorName(actor.getName());
-                row.setRemarks(historyRemarks(chain.get(step)));
+                row.setRemarks(historyRemarks(chain.get(step), viaOvcaf));
                 row.setChangedAt(times[step]);
                 row.setSource(ProposalStatusHistory.SOURCE_APPLICATION);
                 entityManager.persist(row);
@@ -706,32 +711,60 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         return null;
     }
 
-    private static List<String> chainFor(String status) {
+    /**
+     * The status chain a seeded proposal travelled. After REC approval the second
+     * OVCRIGE review decides the route: through OVCAF for budget validation and then to
+     * the Chancellor's Office, or straight to the Chancellor's Office.
+     */
+    private static List<String> chainFor(String status, boolean viaOvcaf) {
         return switch (status) {
             case DRAFT -> List.of(DRAFT);
             case FOR_REVIEW -> List.of(DRAFT, FOR_REVIEW);
             case ENDORSED -> List.of(DRAFT, FOR_REVIEW, ENDORSED);
             case UNDER_REVIEW -> List.of(DRAFT, FOR_REVIEW, ENDORSED, UNDER_REVIEW);
             case REC_APPROVED -> List.of(DRAFT, FOR_REVIEW, ENDORSED, UNDER_REVIEW, REC_APPROVED);
-            case FOR_OC_APPROVAL -> List.of(DRAFT, FOR_REVIEW, ENDORSED, UNDER_REVIEW,
-                    REC_APPROVED, FOR_OC_APPROVAL);
             case FOR_OVCAF_APPROVAL -> List.of(DRAFT, FOR_REVIEW, ENDORSED, UNDER_REVIEW,
-                    REC_APPROVED, FOR_OC_APPROVAL, FOR_OVCAF_APPROVAL);
-            case READY_FOR_RELEASE -> List.of(DRAFT, FOR_REVIEW, ENDORSED, UNDER_REVIEW,
-                    REC_APPROVED, FOR_OC_APPROVAL, FOR_OVCAF_APPROVAL, READY_FOR_RELEASE);
-            case APPROVED -> List.of(DRAFT, FOR_REVIEW, ENDORSED, UNDER_REVIEW, REC_APPROVED,
-                    FOR_OC_APPROVAL, FOR_OVCAF_APPROVAL, READY_FOR_RELEASE, APPROVED);
-            case COMPLETED -> List.of(DRAFT, FOR_REVIEW, ENDORSED, UNDER_REVIEW, REC_APPROVED,
-                    FOR_OC_APPROVAL, FOR_OVCAF_APPROVAL, READY_FOR_RELEASE, APPROVED, COMPLETED);
+                    REC_APPROVED, FOR_OVCAF_APPROVAL);
+            case FOR_OC_APPROVAL -> routedChain(viaOvcaf, FOR_OC_APPROVAL);
+            case APPROVED -> routedChain(viaOvcaf, FOR_OC_APPROVAL, APPROVED);
+            case COMPLETED -> routedChain(viaOvcaf, FOR_OC_APPROVAL, APPROVED, COMPLETED);
             case RETURNED_TO_RPS -> List.of(DRAFT, FOR_REVIEW, ENDORSED, UNDER_REVIEW,
                     RETURNED_TO_RPS);
             case RPS_RETURNED -> List.of(DRAFT, FOR_REVIEW, RPS_RETURNED);
             case REVISION -> List.of(DRAFT, FOR_REVIEW, ENDORSED, UNDER_REVIEW, REVISION);
-            case PENDING_REVISION -> List.of(DRAFT, FOR_REVIEW, ENDORSED, UNDER_REVIEW,
-                    REC_APPROVED, FOR_OC_APPROVAL, PENDING_REVISION);
+            case PENDING_REVISION -> routedChain(viaOvcaf, FOR_OC_APPROVAL, PENDING_REVISION);
             case REJECTED -> List.of(DRAFT, FOR_REVIEW, ENDORSED, UNDER_REVIEW, REJECTED);
             default -> throw new IllegalStateException("Unsupported seed status: " + status);
         };
+    }
+
+    /** The chain through REC approval, OVCAF when routed there, and the given tail. */
+    private static List<String> routedChain(boolean viaOvcaf, String... tail) {
+        List<String> chain = new ArrayList<>(List.of(DRAFT, FOR_REVIEW, ENDORSED,
+                UNDER_REVIEW, REC_APPROVED));
+        if (viaOvcaf) chain.add(FOR_OVCAF_APPROVAL);
+        chain.addAll(List.of(tail));
+        return chain;
+    }
+
+    /**
+     * Whether the seeded record shows OVCRIGE routing through OVCAF. Every proposal that
+     * reached OVCAF must have been routed there, and the later stages alternate so both
+     * paths are represented in the dashboard queues.
+     */
+    private static boolean routesViaOvcaf(String status, int index) {
+        return switch (status) {
+            case FOR_OVCAF_APPROVAL, PENDING_REVISION -> true;
+            case FOR_OC_APPROVAL, APPROVED, COMPLETED -> index % 2 == 0;
+            default -> true;
+        };
+    }
+
+    /** OVCRIGE's recorded routing decision, or null while routing has not happened. */
+    private static Boolean needsBudgetFor(List<String> chain) {
+        if (chain.contains(FOR_OVCAF_APPROVAL)) return Boolean.TRUE;
+        if (chain.contains(FOR_OC_APPROVAL)) return Boolean.FALSE;
+        return null;
     }
 
     private static int ageBase(String status) {
@@ -741,9 +774,8 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             case ENDORSED -> 40;
             case UNDER_REVIEW -> 55;
             case REC_APPROVED -> 70;
-            case FOR_OC_APPROVAL -> 85;
-            case FOR_OVCAF_APPROVAL -> 100;
-            case READY_FOR_RELEASE -> 120;
+            case FOR_OVCAF_APPROVAL -> 85;
+            case FOR_OC_APPROVAL -> 100;
             case APPROVED -> 150;
             case COMPLETED -> 480;
             case RETURNED_TO_RPS -> 60;
@@ -817,7 +849,7 @@ public class UsabilityDataSeeder implements ApplicationRunner {
     }
 
     private static void applyReviewFields(Proposal proposal, String status, SeedActors actors) {
-        if (List.of(REC_APPROVED, FOR_OC_APPROVAL, FOR_OVCAF_APPROVAL, READY_FOR_RELEASE,
+        if (List.of(REC_APPROVED, FOR_OC_APPROVAL, FOR_OVCAF_APPROVAL,
                 APPROVED, COMPLETED, PENDING_REVISION).contains(status)) {
             proposal.setReviewedBy(actors.rec().getName());
             proposal.setReviewedByPosition("Chairperson, Research Ethics Committee");
@@ -919,19 +951,26 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         proposal.setCooperatingAgencies(String.join(", ", names));
     }
 
-    private User actorFor(String chainStatus, SeedActors actors, User owner, User dean) {
+    /**
+     * The office that performed each transition. After the REC approval, the second
+     * OVCRIGE review routes the proposal: to OVCAF when budget validation is needed, or
+     * straight to the Chancellor's Office.
+     */
+    private User actorFor(String chainStatus, SeedActors actors, User owner, User dean,
+            boolean viaOvcaf) {
         return switch (chainStatus) {
             case DRAFT, FOR_REVIEW, COMPLETED -> owner;
             case ENDORSED -> dean;
             case UNDER_REVIEW, RPS_RETURNED -> actors.rpsStaff().get(0);
             case REC_APPROVED, REJECTED, RETURNED_TO_RPS, REVISION -> actors.rec();
-            case FOR_OC_APPROVAL, PENDING_REVISION, APPROVED -> actors.oc();
-            case FOR_OVCAF_APPROVAL, READY_FOR_RELEASE -> actors.ovcaf();
+            case FOR_OVCAF_APPROVAL -> actors.ovcrige();
+            case FOR_OC_APPROVAL -> viaOvcaf ? actors.ovcaf() : actors.ovcrige();
+            case PENDING_REVISION, APPROVED -> actors.oc();
             default -> owner;
         };
     }
 
-    private static String historyRemarks(String chainStatus) {
+    private static String historyRemarks(String chainStatus, boolean viaOvcaf) {
         return switch (chainStatus) {
             case DRAFT -> "Proposal drafted by the proponent.";
             case FOR_REVIEW -> "Proposal submitted to the Office of Research and Publication"
@@ -939,10 +978,11 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             case ENDORSED -> "Endorsed by the college dean.";
             case UNDER_REVIEW -> "Received by ORPS for review.";
             case REC_APPROVED -> "Approved by the Research Ethics Committee.";
-            case FOR_OC_APPROVAL -> "Forwarded to the Office of the Chancellor.";
-            case FOR_OVCAF_APPROVAL -> "Forwarded to the Office of the Vice Chancellor for"
-                    + " Administration and Finance.";
-            case READY_FOR_RELEASE -> "Budget ready for release.";
+            case FOR_OC_APPROVAL -> viaOvcaf
+                    ? "Budget approved by OVCAF; forwarded to the Office of the Chancellor."
+                    : "Routed by OVCRIGE directly to the Office of the Chancellor.";
+            case FOR_OVCAF_APPROVAL -> "Routed by OVCRIGE to the Office of the Vice Chancellor"
+                    + " for Administration and Finance for budget validation.";
             case APPROVED -> "Approved for implementation.";
             case COMPLETED -> "Project marked completed.";
             case RETURNED_TO_RPS -> "Returned to ORPS.";
@@ -1600,10 +1640,16 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             if (forwardedAt == null) {
                 continue;
             }
+            // OVCRIGE routed the proposal either through OVCAF for budget validation or
+            // straight to the Chancellor's Office; the message names the office that sent it.
+            boolean viaOvcaf = chainIncludes(sp.chain(), FOR_OVCAF_APPROVAL);
             Notification notification = new Notification();
             notification.setUser(actors.oc());
-            notification.setMessage("A proposal is ready for your final approval: \""
-                    + sp.proposal().getProjectTitle() + "\"");
+            notification.setMessage(viaOvcaf
+                    ? "OVCAF approved the budget for \"" + sp.proposal().getProjectTitle()
+                            + "\" and forwarded it for your final approval."
+                    : "OVCRIGE forwarded \"" + sp.proposal().getProjectTitle()
+                            + "\" to you for final approval.");
             notification.setTitle("Final Approval Required");
             notification.setType(NotificationTypes.APPROVAL);
             notification.setRecipientRole("OC");
@@ -1616,32 +1662,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             entityManager.persist(notification);
             register("notifications", notification.getId());
             patch("notifications", "created_at", notification.getId(), forwardedAt);
-            state.notifications++;
-        }
-
-        for (SeedProposal sp : proposals) {
-            if (!chainIncludes(sp.chain(), READY_FOR_RELEASE)) {
-                continue;
-            }
-            Notification notification = new Notification();
-            notification.setUser(actors.oc());
-            notification.setMessage("OVCAF approved the budget for proposal \""
-                    + sp.proposal().getProjectTitle()
-                    + "\". It is now ready for fund release.");
-            notification.setTitle("Budget Approved by OVCAF");
-            notification.setType(NotificationTypes.APPROVAL);
-            notification.setRecipientRole("OC");
-            notification.setProposalId(sp.proposal().getId());
-            notification.setProposalDocumentId(sp.proposal().getDocumentId());
-            notification.setLinkedProposalId(sp.proposal().getId());
-            // The budget was endorsed when OVCAF cleared the proposal; only proposals that
-            // have actually reached the release stage expose this as an open item.
-            notification.setIsRead(!READY_FOR_RELEASE.equals(sp.status()));
-            entityManager.persist(notification);
-            register("notifications", notification.getId());
-            // Mirrors the OVCAF validation's validatedAt timestamp seeded above.
-            patch("notifications", "created_at", notification.getId(),
-                    sp.updatedAt().minusDays(2));
             state.notifications++;
         }
 
@@ -1717,7 +1737,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
                     + " Chancellor.";
             case FOR_OVCAF_APPROVAL -> "Your proposal is with the Office of the Vice Chancellor"
                     + " for Administration and Finance.";
-            case READY_FOR_RELEASE -> "Your project budget is ready for release.";
             case APPROVED -> "Your proposal has been approved for implementation.";
             case COMPLETED -> "Your project has been marked completed.";
             case RETURNED_TO_RPS -> "Your proposal was returned to ORPS for consolidation.";

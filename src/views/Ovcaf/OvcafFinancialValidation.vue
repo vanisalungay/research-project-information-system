@@ -190,8 +190,8 @@
                                                         <span class="option-icon" v-html="icons.check"></span>
                                                         {{ ovcafDecisionLabel('APPROVED_ENDORSED') }}</span>
                                                     <span class="option-desc">Budget meets all compliance conditions.
-                                                        Proposal will be endorsed back to RII with OVCAF
-                                                        certification.</span>
+                                                        The proposal is forwarded to the Office of the
+                                                        Chancellor for final approval.</span>
                                                 </div>
                                             </label>
                                             <label class="radio-option"
@@ -246,16 +246,6 @@
                                     <div v-if="formError" class="error-banner">
                                         <span class="banner-icon" v-html="icons.alert"></span>
                                         {{ formError }}
-                                    </div>
-
-                                    <!-- A proposal cannot be approved for implementation until
-                                         the Office of the Chancellor has recorded its Special
-                                         Order. The backend refuses the approval as well. -->
-                                    <div v-if="approvalBlocked && !decisionLocked" class="error-banner">
-                                        <span class="banner-icon" v-html="icons.alert"></span>
-                                        No Special Order (SO) has been issued for this proposal.
-                                        The Office of the Chancellor must record the SO (Final
-                                        Approval) before it can be approved for implementation.
                                     </div>
 
                                     <!-- Actions -->
@@ -492,14 +482,10 @@ const collegeName = computed(() => collegeParts.value.name);
 const collegeAbbreviation = computed(() => collegeParts.value.abbreviation);
 const budgetFileType = computed(() => fileTypeDescription(budgetFileName.value));
 
-// An implementation approval is only valid once OC has issued the Special Order.
-// The backend enforces the same rule; showing it here explains why approval is
-// unavailable instead of letting the reviewer submit and receive an error.
-const hasIssuedSo = computed(() => {
-    const value = fullProposal.value ? fullProposal.value.soNumber : proposal.value?.soNumber;
-    return typeof value === 'string' && value.trim() !== '';
-});
-const approvalBlocked = computed(() => decision.value === 'APPROVED_ENDORSED' && !hasIssuedSo.value);
+// OVCAF validates the budget and hands the proposal to the Office of the
+// Chancellor, which owns the final approval and the Special Order. There is
+// deliberately no implementation approval and no Special Order gate here: at
+// this stage the question is the budget, nothing else.
 
 // View opens an in-page modal with the actual uploaded document; the user stays on
 // this evaluation page (no navigation, no new tab) and nothing is uploaded again.
@@ -548,7 +534,7 @@ const decisionLocked = computed(() =>
  * reason for a return or rejection.
  */
 const canSubmit = computed(() => {
-    if (submitLoading.value || approvalBlocked.value || decisionLocked.value) return false;
+    if (submitLoading.value || decisionLocked.value) return false;
     if (decision.value === 'APPROVED_ENDORSED') return isAllChecked.value;
     return remarks.value.trim() !== '';
 });
@@ -558,7 +544,7 @@ const confirmBtnClass = computed(() => {
     return 'btn-danger';
 });
 const modalMessage = computed(() => {
-    if (decision.value === 'APPROVED_ENDORSED') return `You are about to approve and endorse "${proposal.value?.title}". This certifies financial compliance and the proposal will be approved for implementation with or without funding.`;
+    if (decision.value === 'APPROVED_ENDORSED') return `You are about to approve the budget of "${proposal.value?.title}". OVCAF certifies financial compliance and forwards the proposal to the Office of the Chancellor, which gives the final approval.`;
     if (decision.value === 'RETURNED_FOR_REVISION') return `You are about to return "${proposal.value?.title}" to ORPS for budget revision. ORPS receives your remarks and forwards the revision to the proponent.`;
     return `You are about to reject "${proposal.value?.title}" and return it to ORPS for processing. ORPS records the final rejection and notifies the proponent.`;
 });
@@ -604,10 +590,9 @@ const fetchProposal = async () => {
                 // Section 25 is an uploaded document; it is the budget source OVCAF reviews.
                 beneficiariesFileName: p.beneficiariesFileName || '',
                 beneficiariesFilePath: p.beneficiariesFilePath || '',
-                // The SO must already exist before the proposal can be approved for
-                // implementation. `fullProposal` below is the fallback for records the
-                // OVCAF response did not expose.
-                soNumber: p.soNumber || '',
+                // The budget decision is the whole question at this stage. The
+                // Office of the Chancellor issues the Special Order after its own
+                // final approval, so nothing here waits on an SO.
                 status: p.status,
                 rawStatus: p.status
             };
@@ -651,10 +636,6 @@ const handleSubmit = () => {
         formError.value = 'This proposal is Implementation Approved. The financial evaluation decision is closed.';
         return;
     }
-    if (approvalBlocked.value) {
-        formError.value = 'No Special Order (SO) has been issued for this proposal. The Office of the Chancellor must record the SO before implementation approval.';
-        return;
-    }
     if (decision.value === 'APPROVED_ENDORSED' && !isAllChecked.value) {
         formError.value = `Complete every checklist item before approving. Remaining: ${missingChecklistItems.value.join('; ')}.`;
         return;
@@ -691,8 +672,9 @@ const submitDecision = async () => {
         router.push('/ovcaf/proposals');
     } catch (err) {
         console.error('Error submitting validation:', err);
-        // Surface the backend's domain message (for example the missing-SO rule)
-        // instead of hiding it behind a generic retry prompt.
+        // Surface the backend's domain message (for example a workflow state
+        // that no longer accepts a validation decision) instead of hiding it
+        // behind a generic retry prompt.
         const body = err.response?.data;
         formError.value =
             (body && typeof body === 'object' ? body.error : body) ||

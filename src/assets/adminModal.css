@@ -520,3 +520,157 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ===========================================================================
+   Dark theme
+   ---------------------------------------------------------------------------
+   base.css repaints every broad surface with !important; the dialog keeps its
+   white sheet unless those properties are repeated from the shared tokens.
+   Geometry and the navy header icon are untouched.
+   =========================================================================== */
+@media (prefers-color-scheme: dark) {
+  .adm-overlay {
+    background-color: var(--ui-overlay-backdrop) !important;
+  }
+
+  .adm-modal {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .adm-header,
+  .adm-footer {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .adm-heading h2,
+  .adm-created-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .adm-heading p,
+  .adm-hint,
+  .adm-created-note {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .adm-close {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .adm-close:hover {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-heading) !important;
+  }
+
+  .adm-body::-webkit-scrollbar-thumb {
+    background-color: var(--ui-border-strong) !important;
+  }
+
+  .adm-error {
+    background-color: var(--status-rejected-bg) !important;
+    border-color: var(--status-rejected-border) !important;
+    color: var(--status-rejected-text) !important;
+  }
+
+  .adm-success {
+    background-color: var(--status-teal-bg) !important;
+    border-color: var(--status-teal-border) !important;
+    color: var(--status-teal-text) !important;
+  }
+
+  .adm-error *,
+  .adm-success * {
+    color: inherit !important;
+  }
+
+  .adm-field label,
+  .adm-panel-field > label {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .adm-input,
+  .adm-select {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .adm-input::placeholder,
+  .adm-preview input::placeholder,
+  .adm-preview .adm-preview-muted {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .adm-input:focus,
+  .adm-select:focus,
+  .adm-modal input.adm-input:focus {
+    border-color: var(--color-primary) !important;
+    box-shadow: var(--ui-focus-halo) !important;
+  }
+
+  .adm-input:disabled,
+  .adm-select:disabled {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .adm-panel {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .adm-panel-title {
+    color: var(--status-blue-text) !important;
+  }
+
+  .adm-preview {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .adm-preview svg {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .adm-btn--secondary {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .adm-btn--secondary:hover:not(:disabled) {
+    background-color: var(--ui-surface-hover) !important;
+  }
+
+  .adm-btn--primary {
+    background-color: #315bff !important;
+    border-color: #315bff !important;
+    color: #ffffff !important;
+  }
+
+  .adm-btn--primary:hover:not(:disabled) {
+    background-color: var(--color-primary) !important;
+    border-color: var(--color-primary) !important;
+  }
+
+  .adm-credential-row {
+    background-color: var(--ui-surface-sunken) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .adm-credential-label {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .adm-credential-value {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .adm-copy-message {
+    color: var(--status-teal-text) !important;
+  }
+}

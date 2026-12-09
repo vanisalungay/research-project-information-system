@@ -272,4 +272,67 @@ onBeforeUnmount(() => {
   font-weight: var(--ui-weight-semibold);
   color: #92400e;
 }
+
+/* ===========================================================================
+   Dark theme
+   ---------------------------------------------------------------------------
+   The field is a custom combobox, so the white menu and its chips kept their
+   light palette while base.css forced the option text to near-white. Surfaces,
+   borders and hover states are restated from the shared tokens; the "create"
+   action keeps the application's blue and the deprecation flag its amber.
+   =========================================================================== */
+@media (prefers-color-scheme: dark) {
+  .ap-input {
+    background-color: var(--ui-surface-input) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: var(--ui-text-body) !important;
+  }
+
+  .ap-input::placeholder {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .ap-input:focus {
+    border-color: var(--color-primary) !important;
+    box-shadow: var(--ui-focus-halo) !important;
+  }
+
+  .ap-list {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    box-shadow: 0 12px 28px rgba(2, 6, 23, 0.6) !important;
+  }
+
+  .ap-empty {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .ap-option.is-active {
+    background-color: var(--ui-surface-hover) !important;
+  }
+
+  .ap-name {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .ap-framework {
+    background-color: var(--ui-surface-hover) !important;
+    color: var(--ui-text-soft) !important;
+  }
+
+  .ap-sub {
+    color: var(--ui-text-muted) !important;
+  }
+
+  .ap-option.is-create {
+    background-color: var(--status-indigo-solid) !important;
+    color: #ffffff !important;
+  }
+
+  .ap-option.is-create.is-active,
+  .ap-option.is-create:hover {
+    background-color: var(--color-primary) !important;
+    color: #ffffff !important;
+  }
+}
 </style>

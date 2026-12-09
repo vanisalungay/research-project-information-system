@@ -1013,32 +1013,32 @@ const refreshOnClose = () => {
 
 /* Dark theme: actions.css pins `.btn-view` to the dark palette with !important, which
    would flatten both rows back to the same colour. Keep the pair distinguishable by
-   forcing the same two tones here; the scoped selector is the more specific one. */
+   forcing the same two tones here, darkened so neither button turns into a light block. */
 @media (prefers-color-scheme: dark) {
   .row-actions .btn-view.action-open {
-    background: #DCFCE7 !important;
-    border-color: #BBF7D0 !important;
-    color: #15803D !important;
+    background: #14532d !important;
+    border-color: #166534 !important;
+    color: #bbf7d0 !important;
   }
 
   .row-actions .btn-view.action-open:hover:not(:disabled),
   .row-actions .btn-view.action-open:active:not(:disabled) {
-    background: #BBF7D0 !important;
-    border-color: #BBF7D0 !important;
-    color: #166534 !important;
+    background: #166534 !important;
+    border-color: #15803d !important;
+    color: #dcfce7 !important;
   }
 
   .row-actions .btn-view.action-view {
-    background: #DBEAFE !important;
-    border-color: #BFDBFE !important;
-    color: #1D4ED8 !important;
+    background: #1e3a8a !important;
+    border-color: #1d4ed8 !important;
+    color: #bfdbfe !important;
   }
 
   .row-actions .btn-view.action-view:hover:not(:disabled),
   .row-actions .btn-view.action-view:active:not(:disabled) {
-    background: #BFDBFE !important;
-    border-color: #BFDBFE !important;
-    color: #1E40AF !important;
+    background: #1d4ed8 !important;
+    border-color: #2563eb !important;
+    color: #dbeafe !important;
   }
 }
 

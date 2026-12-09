@@ -658,4 +658,79 @@ onBeforeUnmount(() => {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===========================================================================
+   Dark theme
+   ---------------------------------------------------------------------------
+   base.css repaints broad surfaces with !important, but an <article> (the call
+   card) is not in that list: it keeps its white sheet while the forced light
+   body text turns nearly invisible. The card surfaces are restated here from
+   the shared tokens, and the few colours base.css never reaches (definition
+   values, deadline notices, disabled actions) are set explicitly. Geometry and
+   the status badge tones (assets/status.css) are untouched.
+   =========================================================================== */
+@media (prefers-color-scheme: dark) {
+  .call-title,
+  .call-card-title {
+    color: var(--ui-text-heading) !important;
+  }
+
+  .call-instruction {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .call-card {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+  }
+
+  .call-card:hover {
+    border-color: var(--color-primary) !important;
+    box-shadow: 0 4px 12px rgba(2, 6, 23, 0.5);
+  }
+
+  .call-meta-row dd,
+  .call-opening,
+  .call-deadline {
+    color: var(--ui-text-body) !important;
+  }
+
+  .call-description {
+    color: var(--ui-text-soft) !important;
+  }
+
+  .call-notice {
+    color: var(--status-amber-text) !important;
+  }
+
+  .call-card--scheduled {
+    border-color: var(--status-orange-border) !important;
+  }
+
+  .call-select:disabled,
+  .call-select:disabled:hover {
+    background-color: var(--ui-surface-sunken) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .state-card {
+    background-color: var(--ui-surface-card) !important;
+    border-color: var(--ui-border-color) !important;
+    color: var(--ui-text-muted) !important;
+  }
+
+  .state-error,
+  .state-error p {
+    color: var(--status-rejected-text) !important;
+  }
+
+  .spinner {
+    border-color: var(--ui-border-color) !important;
+    border-top-color: var(--color-primary) !important;
+  }
+
+  .modal-body::-webkit-scrollbar-thumb {
+    background-color: var(--ui-border-strong) !important;
+  }
+}
 </style>

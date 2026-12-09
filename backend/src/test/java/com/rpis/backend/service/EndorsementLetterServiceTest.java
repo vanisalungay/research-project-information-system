@@ -259,9 +259,16 @@ class EndorsementLetterServiceTest {
         String source = Files.readString(Paths.get("src", "main", "java", "com", "rpis",
                 "backend", "service", "EndorsementLetterService.java"));
 
-        assertFalse(source.contains("canvas.rectangle"),
+        // Only the Document Code block is inspected: the body of a replacement template is
+        // cleared with a white rectangle, which must not be mistaken for a box around the code.
+        int start = source.indexOf("private void drawDocumentCode");
+        assertTrue(start >= 0, "the Document Code block must exist");
+        int end = source.indexOf("\n    /**", start);
+        String block = end > start ? source.substring(start, end) : source.substring(start);
+
+        assertFalse(block.contains("rectangle"),
                 "the document code must not be enclosed in a rectangle");
-        assertTrue(source.contains("Element.ALIGN_RIGHT"),
+        assertTrue(block.contains("Element.ALIGN_RIGHT"),
                 "the document code must be right-aligned");
     }
 

@@ -496,7 +496,7 @@ onMounted(async () => {
 .qpr-page {
   padding: 24px;
   background: #f8fafc;
-  min-height: 100vh;
+  min-height: 100%;
 }
 .page-header {
   display: flex;

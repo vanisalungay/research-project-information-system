@@ -94,6 +94,10 @@ watch(
   display: flex;
   flex-direction: column;
   height: 100vh;
+  /* On mobile browsers 100vh is taller than the visible viewport, which let the
+     document scroll as well as .app-content. 100dvh tracks the visible viewport,
+     so the shell is exactly one screen tall and the document never scrolls. */
+  height: 100dvh;
   overflow: hidden;
   background: var(--rpis-content-bg);
 }
@@ -114,6 +118,9 @@ watch(
   background: var(--rpis-sidebar-bg);
   overflow-y: auto;
   overflow-x: hidden;
+  /* The sidebar is its own scroll region: reaching its end must not chain the
+     scroll to the page content behind it. */
+  overscroll-behavior: contain;
   transition: width 0.2s ease;
 }
 
@@ -122,11 +129,14 @@ watch(
 }
 
 /* The page content keeps its own padding and scrolls on its own, never under the
-   header or the sidebar. */
+   header or the sidebar. This is the single primary vertical scroller of the app:
+   pages must grow inside it instead of creating a second scrollbar. */
 .app-content {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
+  /* A page that reaches its end must not pull the (non-scrolling) document. */
+  overscroll-behavior: contain;
   background: var(--rpis-content-bg);
   padding: 32px;
 }

@@ -310,7 +310,7 @@ onMounted(fetchProjects)
 .master-page {
   padding: 24px;
   background: #f8fafc;
-  min-height: 100vh;
+  min-height: 100%;
 }
 .page-header h1 {
   margin: 0;
@@ -418,7 +418,10 @@ onMounted(fetchProjects)
   align-items: flex-start;
   z-index: 200;
   padding: 24px;
-  overflow-y: auto;
+  /* The modal card owns the only scrollbar (the viewer and the Terminal Report
+     document scroll inside it). The overlay never scrolls, so a second scrollbar
+     can never appear beside the card. */
+  overflow-y: hidden;
 }
 .modal {
   background: #fff;

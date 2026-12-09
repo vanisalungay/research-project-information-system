@@ -90,9 +90,8 @@ class ProposalStatusUpdateServiceTest {
                 "REC_APPROVED",          // REC / RPS
                 "OVC_APPROVED",          // OVCRIGE / OVC
                 "FOR_OC_APPROVAL",       // OVC forwarding to OC
-                "FOR_OVCAF_APPROVAL",    // OC with budget
-                "READY_FOR_RELEASE",     // OVCAF
-                "APPROVED",              // OC / OVCAF
+                "FOR_OVCAF_APPROVAL",    // OVCRIGE with budget
+                "APPROVED",              // OC (final approval in both paths)
                 "COMPLETED");            // reporting workflow
 
         for (String status : workflowStatuses) {
@@ -110,6 +109,17 @@ class ProposalStatusUpdateServiceTest {
         assertEquals("DRAFT", proposal.getStatus(), "the proposal is left untouched");
         verify(proposalRepository, never()).save(any(Proposal.class));
         verify(proposalRepository, never()).findById(PROPOSAL_ID);
+    }
+
+    @Test
+    void readyForReleaseCannotBeSetThroughTheGenericPath() {
+        // Legacy state only: OVCAF validates the budget and hands the proposal to OC,
+        // which alone approves it for implementation. No generic write may create it.
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> service.updateProposalStatus(PROPOSAL_ID, "READY_FOR_RELEASE"));
+        assertTrue(error.getMessage().contains("legacy"), error.getMessage());
+        assertEquals("DRAFT", proposal.getStatus());
+        verify(proposalRepository, never()).save(any(Proposal.class));
     }
 
     @Test

@@ -74,18 +74,20 @@ test('each OC section View all opens its own listing route', () => {
   const source = dashboards.OC
   assert.ok(source.includes("path: '/oc/proposals/final-approval'"),
     'the final-approval section must open its own listing')
-  assert.ok(source.includes("path: '/oc/proposals/budget-forwarded'"),
-    'the budget-forwarded section must open its own listing')
+  assert.ok(source.includes("path: '/oc/proposals/approved'"),
+    'the implementation-approved section must open its own listing')
   // The old shared `?view=all` dashboard view showed both categories and is gone.
   assert.ok(!source.includes("query: { view: 'all' }"))
 })
 
 test('OVCAF previews five per section and links to the full Proposals page', () => {
+  // OVCAF has two queues under the corrected workflow: the proposals OVCRIGE routed to it
+  // for budget validation, and the ones it has already forwarded to the Chancellor's Office.
   const source = dashboards.OVCAF
   assert.match(source, /v-for="proposal in forReviewPreview"/)
-  assert.match(source, /v-for="proposal in completedPreview"/)
+  assert.match(source, /v-for="proposal in forwardedPreview"/)
   assert.match(source, /latestProposalSnippets\(forReview\.value, \{ dateField: 'updatedAt' \}\)/)
-  assert.match(source, /latestProposalSnippets\(completed\.value, \{ dateField: 'updatedAt' \}\)/)
+  assert.match(source, /latestProposalSnippets\(forwardedToOc\.value, \{ dateField: 'updatedAt' \}\)/)
   assert.ok(source.includes('to="/ovcaf/proposals"'), 'the full OVCAF listing must remain reachable')
 })
 

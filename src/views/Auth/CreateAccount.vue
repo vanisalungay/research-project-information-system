@@ -160,7 +160,7 @@
     <!-- TERMS & CONDITIONS MODAL -->
     <Transition name="modal">
       <div v-if="showTermsModal" class="modal-overlay" @click.self="showTermsModal = false">
-        <div class="modal-box">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-label="Terms and Conditions">
           <button class="modal-close-btn" @click="showTermsModal = false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 6L6 18" />
@@ -514,13 +514,13 @@ const handleRegister = async () => {
   text-align: center;
 }
 
+/* The modal box is the only scroll region: its content grows to its natural
+   height and the box scrolls when the modal exceeds the viewport. A second,
+   bounded scroll area here produced two competing scrollbars. */
 .modal-content {
-  max-height: 400px;
-  overflow-y: auto;
   line-height: var(--ui-line-body);
   color: var(--color-text, #444);
   text-align: justify;
-  padding-right: 8px;
 }
 
 .modal-content h3 {

@@ -32,7 +32,10 @@ test('Submit is disabled until the selected decision is complete', () => {
   const start = PAGE.indexOf('const canSubmit = computed(() => {')
   assert.ok(start >= 0)
   const source = PAGE.slice(start, PAGE.indexOf('const confirmBtnClass', start))
-  assert.ok(source.includes('submitLoading.value || approvalBlocked.value || decisionLocked.value'))
+  // OVCAF acts before the Chancellor's Office, so the old gate that blocked submission
+  // until an OC approval existed is gone; a submission in flight and an already
+  // Implementation-Approved record are the only things that keep Submit disabled.
+  assert.ok(source.includes('submitLoading.value || decisionLocked.value'))
   assert.ok(source.includes("if (decision.value === 'APPROVED_ENDORSED') return isAllChecked.value"))
   assert.ok(source.includes("return remarks.value.trim() !== ''"))
 })

@@ -208,7 +208,7 @@ export default {
 .page {
   background: #f3f4f6;
   padding: 32px 40px;
-  min-height: 100vh;
+  min-height: 100%;
   font-family: var(--ui-font-ui);
   width: 135%;
 }

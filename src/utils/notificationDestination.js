@@ -56,7 +56,8 @@ export function proposalDestinationForRole(proposalId, role) {
 
   switch (role) {
     case ROLES.PROPONENT:
-      return { name: 'ProponentPropDetails', params: { id } }
+      // The proponent's Detailed Proposal page, which reads the id from `?id=`.
+      return { path: '/detailed-proposal', query: { id } }
     case ROLES.RPS_ADMIN:
     case ROLES.RPS_STAFF:
       return { name: 'ProposalDetails', params: { id } }
@@ -100,6 +101,15 @@ function endorsementDestination(notification, role) {
       : { name: 'DeanEndorsementRequests' }
   }
   if (role === ROLES.PROPONENT) {
+    // `proposalId` on an ENDORSEMENT row is the endorsement request, not the proposal.
+    // When the backend resolved the proposal behind the request, open the Detailed
+    // Proposal page so the Proponent sees the workflow record rather than a request
+    // screen that cannot be matched to a proposal by its own id. A payload without that
+    // resolution still opens the request, as it always has.
+    const linkedProposal = Object.prototype.hasOwnProperty.call(notification, 'linkedProposalId')
+      ? asNotificationId(notification.linkedProposalId)
+      : null
+    if (linkedProposal) return proposalDestinationForRole(linkedProposal, role)
     return requestId
       ? { name: 'ProponentEndorsementDetails', params: { id: requestId } }
       : { name: 'ProponentEndorsements' }
@@ -143,9 +153,10 @@ export function resolveNotificationDestination(notification, role) {
   }
 
   if (type === NOTIFICATION_TYPES.SPECIAL_ORDER_DRAFT) {
-    // OVCAF cannot open a proposal whose OC approval is not finalized: the detail
-    // service requires soUploadedAt, which a draft never sets. Show the honest
-    // "nothing to open yet" message instead of routing to a page that returns 404.
+    // A draft is the Chancellor's Office's own work in progress at FOR_OC_APPROVAL:
+    // it is not an approval, so no other office opens it and OVCAF's budget task is
+    // already finished by then. Show the honest "nothing to open yet" message instead
+    // of routing to a page that returns 404.
     return null
   }
 
@@ -160,20 +171,11 @@ export function resolveNotificationDestination(notification, role) {
     if (proposalId) return { name: 'RpsForwardRevision', params: { id: proposalId } }
   }
 
-  // A Proponent's revision notification opens the revision form directly. Budget
-  // returns use FUNDING, not REVISION, so those still open the proposal details where
-  // the financial feedback is shown.
-  if (
-    role === ROLES.PROPONENT &&
-    (type === NOTIFICATION_TYPES.REVISION ||
-      type === NOTIFICATION_TYPES.REVISION_DEADLINE_REMINDER)
-  ) {
-    const proposalId = notificationProposalId(notification)
-    if (proposalId) return { path: `/submit-revision/${proposalId}` }
-  }
-
-  // Proposal-workflow types, and any older/untyped row that still carries a proposal
-  // reference, open the proposal page the role owns.
+  // Proposal-workflow types - including REVISION and REVISION_DEADLINE_REMINDER, whose
+  // return and remarks are recorded on the proposal - and any older/untyped row that
+  // still carries a proposal reference, open the proposal page the role owns. The
+  // Proponent's DETAILS page shows the return and its remarks, and the revision form
+  // stays reachable from the proposal itself.
   const proposalDestination = proposalDestinationForRole(notificationProposalId(notification), role)
   if (proposalDestination) return proposalDestination
 

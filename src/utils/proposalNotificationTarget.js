@@ -20,7 +20,7 @@ export const OC_PROPOSAL_DETAILS_ROUTE = 'OCFinalApproval'
 export const OVCAF_ROLE = 'OVCAF'
 export const OVCAF_PROPOSAL_DETAILS_PATH = '/ovcaf/proposals'
 export const PROPONENT_ROLE = 'PROPONENT'
-export const PROPONENT_PROPOSAL_DETAILS_ROUTE = 'ProponentPropDetails'
+export const PROPONENT_PROPOSAL_DETAILS_PATH = '/detailed-proposal'
 
 export function proposalIdFromNotification(notification) {
   return notification ? asNotificationId(notification.proposalId) : null

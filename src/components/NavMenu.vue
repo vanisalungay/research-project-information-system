@@ -141,12 +141,13 @@ const allNavItems = [
   },
   {
     iconKey: 'evalCriteria',
-    text: 'Priority Agendas',
+    text: 'Proposal Form Management',
     path: '/priority-agendas',
-    // The Priority Agenda master data belongs to the administrator: the page and the API
-    // behind it were transferred from ORPS Staff, and this is the only role that may open
-    // them. The route guard and the endpoint rules enforce it too, so hiding the item is
-    // never the only protection.
+    // The Proposal Form Management page hosts the Priority Agenda master data (section 05
+    // of the Create Proposal form) and the institutional Line-Item Budget template. Both
+    // belong to the administrator: the page and the APIs behind it are RPS_ADMIN only. The
+    // route guard and the endpoint rules enforce it too, so hiding the item is never the
+    // only protection.
     roles: [UserRole.RPS_ADMIN],
     section: 'main',
   },

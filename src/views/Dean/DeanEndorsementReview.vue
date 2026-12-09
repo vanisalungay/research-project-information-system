@@ -232,6 +232,11 @@
             </div>
 
             <div class="end-actions">
+              <!-- The blank/base template this Dean's letters are generated onto. It can be
+                   viewed and replaced before issuing; issuing still fills it automatically. -->
+              <button class="end-btn is-secondary" @click="showEndorsementTemplate = true">
+                View Endorsement Letter
+              </button>
               <button
                 class="end-btn is-approve"
                 :disabled="busy || Boolean(blockedReason)"
@@ -302,6 +307,13 @@
       </div>
     </template>
 
+    <!-- The endorsement letter template: the same modal the other template screens use. -->
+    <DocumentTemplateModal
+      v-if="showEndorsementTemplate"
+      type="dean-endorsement"
+      @close="showEndorsementTemplate = false"
+    />
+
     <!-- The host of this page's confirm dialogs (approve, reject, reissue). The handlers
          in the script await showConfirm(), which is resolved by this dialog component:
          without it the confirmation never settles and the buttons appear to do nothing. -->
@@ -321,6 +333,7 @@ import { useRoute } from 'vue-router'
 import '@/assets/endorsement.css'
 import BackButton from '@/components/BackButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import DocumentTemplateModal from '@/components/DocumentTemplateModal.vue'
 import PersonNameHint from '@/components/PersonNameHint.vue'
 import { useDialog } from '@/composables/useDialog'
 import { useUserDataStore } from '@/stores/userData'
@@ -365,6 +378,8 @@ const events = ref([])
 const letterVersions = ref([])
 const loading = ref(true)
 const error = ref('')
+/** The endorsement letter template preview/replace modal. */
+const showEndorsementTemplate = ref(false)
 const busy = ref(false)
 const actionMessage = ref('')
 const actionError = ref('')

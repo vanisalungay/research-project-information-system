@@ -39,7 +39,7 @@ const MILESTONES = [
   },
   {
     key: 'forwarded-rec',
-    label: 'Forwarded to REC',
+    label: 'Forwarded to REC by the OVCRIGE',
     targetStatuses: ['UNDER_REVIEW'],
     rank: 3,
     activeLabel: 'In Progress',

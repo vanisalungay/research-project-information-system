@@ -119,6 +119,11 @@ public class EndorsementRequestService {
     private final CurrentUser currentUser;
     private final JdbcTemplate jdbcTemplate;
     private final UploadStorage uploadStorage;
+    /**
+     * Supplies the deciding Dean's active blank endorsement template. The letter is
+     * still generated here - the template only provides the letterhead and the page.
+     */
+    private final DocumentTemplateService documentTemplateService;
 
     /** Guards the one-off "create the sequence if it is missing" step. */
     private volatile boolean sequenceChecked;
@@ -484,11 +489,14 @@ public class EndorsementRequestService {
             documentCode = nextReference();
         }
         // The letter names the PROJECT TITLE: it is the title of the project being
-        // endorsed, never the program title.
+        // endorsed, never the program title. The deciding Dean's active template (if
+        // they replaced the system default) supplies the letterhead; the body and the
+        // signature are still drawn by the generator.
+        byte[] deanTemplate = documentTemplateService.activeDeanTemplate(deanId);
         EndorsementLetterService.GeneratedLetter letter = letterService.generate(
                 new EndorsementLetterService.LetterContext(settings, documentCode, entity.getCollege(),
                         endorsementDate, entity.getProjectTitle(), entity.getProponent().getName(),
-                        entity.getDepartment(), endorserName, designation, signature));
+                        entity.getDepartment(), endorserName, designation, signature, deanTemplate));
 
         StoredFile letterFile = storeFile(letter.content(), "endorsement-letter.pdf");
         StoredFile signatureFile = storeSignatureSnapshot(deanId, signature);
@@ -647,13 +655,18 @@ public class EndorsementRequestService {
 
         // A reissue refreshes the letter but NEVER renumbers it: the code the letter was
         // issued with is reused, so a reissued letter keeps its original document code.
+        // It also keeps using the template of the Dean who issued it - a reissue by an
+        // administrator does not switch the letterhead to someone else's template - and
+        // falls back to the built-in layout when that Dean has no custom template.
         String documentCode = firstNonBlank(trimmed(entity.getLetterDocumentCode()),
                 trimmed(entity.getReferenceNumber()));
+        byte[] deanTemplate = documentTemplateService
+                .activeDeanTemplate(entity.getDecidedByUserId());
         EndorsementLetterService.GeneratedLetter letter = letterService.generate(
                 new EndorsementLetterService.LetterContext(settings, documentCode,
                         entity.getCollege(), endorsementDate, entity.getProjectTitle(),
                         entity.getProponent().getName(), entity.getDepartment(), endorserName,
-                        designation, signature));
+                        designation, signature, deanTemplate));
 
         StoredFile newFile = storeFile(letter.content(), "endorsement-letter.pdf");
         String supersededPath = entity.getLetterFilePath();

@@ -876,7 +876,7 @@ export default {
 
 .proposal-page {
   width: 135%;
-  min-height: 100vh;
+  min-height: 100%;
   padding: 16px;
   background: #f5f6fa;
 }

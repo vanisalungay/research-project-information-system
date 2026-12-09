@@ -320,7 +320,7 @@ const cancelReturn = () => {
 .page-wrapper {
   padding: 25px 32px;
   background: #f6f7fb;
-  min-height: 100vh;
+  min-height: 100%;
 }
 
 /* HEADER */

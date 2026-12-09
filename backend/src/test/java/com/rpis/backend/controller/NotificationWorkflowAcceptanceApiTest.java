@@ -325,28 +325,24 @@ class NotificationWorkflowAcceptanceApiTest {
         assertEquals(1, count(ovcrige, NotificationTypes.APPROVAL, "Proposal Approved by REC"));
         assertEquals(1, count(proponent, NotificationTypes.APPROVAL, "Proposal Approved by REC"));
 
-        mockMvc.perform(put("/api/proposals/{id}/forward-to-oc", proposalId)
+        // OVCRIGE - not the Chancellor's Office - decides whether the budget must be
+        // validated before the proposal reaches OC.
+        mockMvc.perform(put("/api/proposals/{id}/forward-to-ovcaf", proposalId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcrigeToken))
                 .andExpect(status().isOk());
-        assertEquals(1, count(oc, NotificationTypes.APPROVAL, "Final Approval Required"));
-        assertEquals(1, count(proponent, NotificationTypes.APPROVAL,
-                "Proposal Forwarded to the Office of the Chancellor"));
+        assertEquals(1, count(ovcaf, NotificationTypes.FUNDING,
+                "Proposal for OVCAF Budget Validation"));
+        assertEquals(1, count(proponent, NotificationTypes.FUNDING,
+                "Proposal Forwarded for Budget Validation"));
+        assertEquals(0, count(oc, NotificationTypes.APPROVAL, "Final Approval Required"),
+                "the Chancellor's Office is not responsible while the budget is with OVCAF");
 
-        MockMultipartFile file = new MockMultipartFile(
-                "soFile", "E2E-SO.pdf", "application/pdf", PDF);
-        mockMvc.perform(multipart("/api/proposals/{id}/approve-with-so", proposalId)
-                        .file(file)
-                        .param("soNumber", "SO-E2E-001")
-                        .param("needsBudget", "true")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken)
-                        .with(request -> {
-                            request.setMethod("PUT");
-                            return request;
-                        }))
+        // Repeating the same route is a no-op, not a second notification.
+        mockMvc.perform(put("/api/proposals/{id}/forward-to-ovcaf", proposalId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcrigeToken))
                 .andExpect(status().isOk());
-        assertEquals(1, count(ovcaf, NotificationTypes.FUNDING, "Proposal for OVCAF Review"));
-        assertEquals(1, count(proponent, NotificationTypes.APPROVAL,
-                "Proposal Approved by the Chancellor"));
+        assertEquals(1, count(ovcaf, NotificationTypes.FUNDING,
+                "Proposal for OVCAF Budget Validation"));
 
         OvcafValidationRequest validation = new OvcafValidationRequest();
         validation.setValidatedById(ovcaf.getId());
@@ -363,18 +359,29 @@ class NotificationWorkflowAcceptanceApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsBytes(validation)))
                 .andExpect(status().isCreated());
-        assertEquals(1, count(proponent, NotificationTypes.APPROVAL, "Budget Approved"));
-        assertEquals(1, count(rpsStaff, NotificationTypes.PROPOSAL_UPDATE, "Budget Approved"));
-        assertEquals(1, count(oc, NotificationTypes.APPROVAL, "Budget Approved by OVCAF"),
-                "OVCAF approving the budget must notify the Chancellor's Office exactly once");
+        assertEquals(1, count(oc, NotificationTypes.APPROVAL, "Budget Validated by OVCAF"),
+                "OVCAF handing the validated budget to OC must be announced exactly once");
+        assertEquals(1, count(proponent, NotificationTypes.FUNDING, "Budget Validated"));
+        assertEquals(1, count(rpsStaff, NotificationTypes.PROPOSAL_UPDATE, "Budget Validated"));
 
-        mockMvc.perform(put("/api/ovcaf/proposals/{id}/release?releasedById={releasedById}",
-                                proposalId, ovcaf.getId())
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcafToken))
+        // OC issues the Special Order and gives the final approval in both paths.
+        MockMultipartFile file = new MockMultipartFile(
+                "soFile", "E2E-SO.pdf", "application/pdf", PDF);
+        mockMvc.perform(multipart("/api/proposals/{id}/approve-with-so", proposalId)
+                        .file(file)
+                        .param("soNumber", "SO-E2E-001")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken)
+                        .with(request -> {
+                            request.setMethod("PUT");
+                            return request;
+                        }))
                 .andExpect(status().isOk());
         assertEquals(1, count(proponent, NotificationTypes.APPROVAL,
                 "Proposal Approved for Implementation"));
-        assertEquals(1, count(rpsStaff, NotificationTypes.PROPOSAL_UPDATE, "Implementation Monitoring"));
+        assertEquals(1, count(rpsStaff, NotificationTypes.PROPOSAL_UPDATE,
+                "Implementation Monitoring"));
+        assertEquals(0, count(ovcaf, NotificationTypes.FUNDING, "Proposal for OVCAF Review"),
+                "OVCAF never issues the final approval itself");
 
         // Read/unread state and the offset are part of the same persisted contract.
         Notification waiting = notificationRepository

@@ -286,11 +286,14 @@ const routes = [
         props: { category: 'final-approval' },
       },
       {
-        path: 'oc/proposals/budget-forwarded',
-        name: 'OCBudgetForwardedList',
+        path: 'oc/proposals/approved',
+        name: 'OCApprovedList',
         component: OcProposalList,
-        props: { category: 'budget-forwarded' },
+        props: { category: 'approved' },
       },
+      // Old bookmark target: the section never meant "forwarded to OVCAF", so the
+      // link was renamed when the workflow was corrected.
+      { path: 'oc/proposals/budget-forwarded', redirect: (to) => ({ path: '/oc/proposals/approved', query: to.query }) },
       { path: 'oc/final-approval/:id', name: 'OCFinalApproval', component: OCFinalApproval },
 
       // ================= DEAN / DEPARTMENT CHAIR =================

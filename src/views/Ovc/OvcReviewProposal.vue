@@ -94,10 +94,25 @@
               :disabled="actionLoading">
               {{ actionLoading ? 'Processing...' : 'Forward to REC for Evaluation' }}
             </button>
-            <button v-if="proposal.status === 'REC_APPROVED'" class="btn-action btn-primary" @click="forwardToOc"
-              :disabled="actionLoading">
-              {{ actionLoading ? 'Processing...' : 'Forward to Chancellor (OC) for Final Approval' }}
-            </button>
+            <!-- Second OVCRIGE stage: after REC approves, OVCRIGE owns the budget-routing
+                 decision. With budget it goes to OVCAF for validation first; without budget
+                 it goes straight to the Chancellor's Office. OC never makes this choice. -->
+            <template v-if="atOvcrigeRouting">
+              <p class="routing-question">Does this proposal require budget validation?</p>
+              <button class="btn-action btn-primary" @click="forwardToOvcaf" :disabled="actionLoading">
+                {{ actionLoading ? 'Processing...' : 'Forward to OVCAF for Budget Validation' }}
+              </button>
+              <button class="btn-action btn-secondary" @click="forwardToOc" :disabled="actionLoading">
+                {{ actionLoading ? 'Processing...' : 'Forward to OC (No Budget Validation)' }}
+              </button>
+            </template>
+            <p v-else-if="proposal.status === 'FOR_OVCAF_APPROVAL'" class="routing-note">
+              Routed to OVCAF for budget validation. OVCAF hands it to the Chancellor's Office
+              after the budget is validated.
+            </p>
+            <p v-else-if="proposal.status === 'FOR_OC_APPROVAL'" class="routing-note">
+              Routed to the Chancellor's Office, which makes the final approval.
+            </p>
             <button class="btn-action btn-warning" @click="returnForRevision" :disabled="actionLoading">
               {{ actionLoading ? 'Processing...' : 'Return for Revision' }}
             </button>
@@ -216,6 +231,15 @@ const rejectRemarks = ref('')
 
 /** Reject is only offered while the proposal is still in OVCRIGE's review stages. */
 const canReject = computed(() => isOvcrigeRejectable(proposal.value))
+
+/**
+ * After REC approves, the proposal returns to OVCRIGE for the second stage, where the
+ * office decides the budget route: OVCAF first (budget validation) or straight to OC.
+ * These are the only statuses the backend accepts for that routing decision.
+ */
+const atOvcrigeRouting = computed(() =>
+  ['REC_APPROVED', 'OVC_APPROVED'].includes(String(proposal.value.status || '').toUpperCase()),
+)
 
 const hasPriorityAgendas = computed(() => {
   if (!proposal.value.priorityAgendas) return false
@@ -336,6 +360,7 @@ const forwardToRec = async () => {
     successMessage.value = 'Proposal has been forwarded to REC for evaluation.'
     showSuccess.value = true
     proposal.value.status = 'UNDER_REVIEW'
+    await refreshProposal()
   } catch (err) {
     errorMessage.value = 'Failed to forward proposal. Please try again.'
     showError.value = true
@@ -344,23 +369,78 @@ const forwardToRec = async () => {
   }
 }
 
+/**
+ * Re-reads the record after a routing action so the status, the recorded budget route
+ * and the workflow history all come from the server rather than from a guess.
+ */
+const refreshProposal = async () => {
+  try {
+    const res = await api.get(`/api/proposals/${route.params.id}`)
+    proposal.value = res.data
+    await Promise.all([loadStatusHistory(route.params.id), loadFieldRemarks()])
+  } catch (err) {
+    console.error(err)
+  }
+}
+
+/**
+ * Path A: OVCRIGE decides the proposal needs budget validation and sends it to OVCAF.
+ * OVCAF validates the budget and forwards it to OC - OVCRIGE cannot skip that step once
+ * the budget route is chosen.
+ */
+const forwardToOvcaf = async () => {
+  if (actionLoading.value) return
+  const confirmed = await showConfirm(
+    `Forward ${proposalLabel()} to OVCAF for budget validation? OVCRIGE is recording that this ` +
+      'proposal needs a budget review. OVCAF validates the budget and then forwards the proposal ' +
+      "to the Chancellor's Office for final approval.",
+    { title: 'Forward to OVCAF', type: 'warning', confirmText: 'Forward to OVCAF' },
+  )
+  if (!confirmed) return
+  actionLoading.value = true
+  try {
+    const proposalId = route.params.id
+    await api.put(`/api/proposals/${proposalId}/forward-to-ovcaf`)
+    successMessage.value =
+      'Proposal forwarded to OVCAF for budget validation. OC receives it after OVCAF approves the budget.'
+    showSuccess.value = true
+    proposal.value.status = 'FOR_OVCAF_APPROVAL'
+    proposal.value.needsBudget = true
+    await refreshProposal()
+  } catch (err) {
+    errorMessage.value =
+      err?.response?.data?.error || 'Failed to forward proposal. Please try again.'
+    showError.value = true
+  } finally {
+    actionLoading.value = false
+  }
+}
+
+/**
+ * Path B: OVCRIGE decides no budget validation is required, so the proposal goes straight
+ * to the Chancellor's Office and never visits OVCAF.
+ */
 const forwardToOc = async () => {
   if (actionLoading.value) return
   const confirmed = await showConfirm(
-    `Approve REC's recommendation for ${proposalLabel()} and forward it to the Office of the ` +
-      'Chancellor for final approval? The proposal will no longer be awaiting an OVCRIGE decision.',
-    { title: 'Approve & Forward to OC', type: 'warning', confirmText: 'Approve & Forward' },
+    `Forward ${proposalLabel()} straight to the Office of the Chancellor for final approval? ` +
+      'OVCRIGE is recording that this proposal needs no budget validation, so OVCAF is skipped.',
+    { title: 'Forward to OC', type: 'warning', confirmText: 'Forward to OC' },
   )
   if (!confirmed) return
   actionLoading.value = true
   try {
     const proposalId = route.params.id
     await api.put(`/api/proposals/${proposalId}/forward-to-oc`)
-    successMessage.value = 'Proposal has been forwarded to the Chancellor (OC) for final approval.'
+    successMessage.value =
+      "Proposal forwarded to the Chancellor's Office for final approval without budget validation."
     showSuccess.value = true
     proposal.value.status = 'FOR_OC_APPROVAL'
+    proposal.value.needsBudget = false
+    await refreshProposal()
   } catch (err) {
-    errorMessage.value = 'Failed to forward proposal. Please try again.'
+    errorMessage.value =
+      err?.response?.data?.error || 'Failed to forward proposal. Please try again.'
     showError.value = true
   } finally {
     actionLoading.value = false
@@ -1054,6 +1134,21 @@ const formatReviewerPosition = (position) => {
 }
 
 /* The colours for .btn-primary / .btn-warning / .btn-danger come from assets/actions.css. */
+
+/* Second-stage routing: OVCRIGE decides whether the budget is validated by OVCAF. */
+.routing-question {
+  margin: 2px 0;
+  font-size: var(--ui-font-caption);
+  font-weight: var(--ui-weight-semibold);
+  color: #334155;
+}
+
+.routing-note {
+  margin: 0;
+  font-size: var(--ui-font-caption);
+  line-height: var(--ui-line-snug);
+  color: #475569;
+}
 
 /* FILES LIST */
 .files-list {

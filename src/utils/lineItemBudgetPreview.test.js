@@ -30,7 +30,6 @@ const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)
 const MODAL = read('../components/LineItemBudgetPreviewModal.vue')
 const CARD = read('../views/Ovcaf/OvcafFinancialValidation.vue')
 const DETAILS = read('../views/Ovcaf/OvcafProposalDetails.vue')
-const VALIDATE = read('../views/Ovcaf/OvcafValidate.vue')
 const DOCX_UTIL = read('./docxPreview.js')
 
 // ---------------------------------------------------------------------------
@@ -194,7 +193,7 @@ test('the modal closes with ×, Escape and the overlay, and downloads the origin
 })
 
 test('every OVCAF budget View action opens the modal instead of a new tab', () => {
-  for (const [name, source] of Object.entries({ CARD, DETAILS, VALIDATE })) {
+  for (const [name, source] of Object.entries({ CARD, DETAILS })) {
     assert.ok(source.includes('LineItemBudgetPreviewModal'), `${name} imports the modal`)
     assert.ok(source.includes('showBudgetPreview.value = true'), `${name} opens it on View`)
     assert.ok(source.includes(':file-path="budgetDocumentPath('), `${name} passes the stored path`)

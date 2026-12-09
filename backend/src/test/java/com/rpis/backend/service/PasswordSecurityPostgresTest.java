@@ -221,8 +221,11 @@ class PasswordSecurityPostgresTest {
     void aPendingOrRejectedAccountIsReportedOnlyWhenThePasswordIsCorrect() throws Exception {
         requireTestDatabase();
         String raw = "PendingPass1!";
-        String pendingEmail = uniqueEmail("pending");
-        userService.createUser(newUser(pendingEmail, raw, "PROPONENT", "PENDING"));
+        // Self-registration derives the institutional address on the server, so the
+        // login below uses the address the account actually received.
+        User pending = userService.createUser(
+                newUser(uniqueEmail("pending"), raw, "PROPONENT", "PENDING"));
+        String pendingEmail = pending.getEmail();
 
         assertEquals(UserService.LoginStatus.PENDING,
                 userService.login(pendingEmail, raw, "PROPONENT").status());
@@ -230,8 +233,9 @@ class PasswordSecurityPostgresTest {
         assertEquals(UserService.LoginStatus.INVALID_CREDENTIALS,
                 userService.login(pendingEmail, "wrong", "PROPONENT").status());
 
-        String rejectedEmail = uniqueEmail("rejected");
-        User rejected = userService.createUser(newUser(rejectedEmail, raw, "PROPONENT", "PENDING"));
+        User rejected = userService.createUser(
+                newUser(uniqueEmail("rejected"), raw, "PROPONENT", "PENDING"));
+        String rejectedEmail = rejected.getEmail();
         rejected.setStatus("REJECTED");
         userRepository.save(rejected);
 

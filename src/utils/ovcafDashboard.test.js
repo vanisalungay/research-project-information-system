@@ -1,13 +1,21 @@
 /**
  * ovcafDashboard.test.js
  * ---------------------------------------------------------------------------
- * Guards the OVCAF dashboard's structure (src/views/Dashboard/OvcafDashboard.vue) after its
- * restyle to match the other role dashboards.
+ * Guards the OVCAF dashboard's structure (src/views/Dashboard/OvcafDashboard.vue)
+ * under the corrected approval workflow.
  *
- * The page is a Vue component, so nothing type-checks the things a redesign can break: a
- * statistic turned into a hardcoded number, a status filter dropped from the fetch, a table
- * column renamed, or a row action that loses its route. The file is read as text here - the
- * technique the other dashboard tests use - and each check states the mistake it prevents.
+ * OVCRIGE - not OVCAF and not the Chancellor's Office - decides the budget route.
+ * OVCAF validates the budget of a proposal OVCRIGE forwarded to it, then forwards it
+ * to the Chancellor's Office, which makes the final approval. Two mistakes this file
+ * must catch are the ones the old dashboard made: queueing proposals only after an OC
+ * approval and Special Order existed (OVCAF acts before either), and describing the
+ * queue as if the Chancellor had forwarded it.
+ *
+ * The page is a Vue component, so nothing type-checks the things a redesign can break:
+ * a statistic turned into a hardcoded number, a status filter dropped from the fetch, a
+ * table column renamed, or a row action that loses its route. The file is read as text
+ * here - the technique the other dashboard tests use - and each check states the
+ * mistake it prevents.
  *
  * Run with: npm test
  */
@@ -51,13 +59,39 @@ test('the three statistics are bound to real data, never typed in', () => {
   }
 
   for (const [label, binding] of [
-    ['Proposals for Review', '{{ stats.forReview }}'],
-    ['Endorsed to OC', '{{ stats.endorsedToOc }}'],
-    ['Approved / Released', '{{ stats.completed }}'],
+    ['Awaiting Budget Validation', '{{ stats.forReview }}'],
+    ['Forwarded to OC', '{{ stats.forwardedToOc }}'],
+    ['Approved for Implementation', '{{ stats.completed }}'],
   ]) {
     assert.ok(DASHBOARD.includes(label), `the "${label}" card label must be kept`)
     assert.ok(DASHBOARD.includes(binding), `the "${label}" card must use ${binding}`)
   }
+
+  // OVCAF validates the budget and forwards; it never issues the implementation
+  // approval, which is the Chancellor's decision alone.
+  assert.ok(!DASHBOARD.includes('stats.approvedByOvcaf'), 'OVCAF must not claim an approval count')
+  assert.ok(!DASHBOARD.includes('Endorsed to OC'), 'the old endorses-to-OC count is gone')
+})
+
+test('the queue is opened by the budget route, not by an OC approval', () => {
+  // The old dashboard required a recorded OC approval and Special Order before OVCAF
+  // could act. Under the corrected workflow OVCAF acts first; an OC approval exists
+  // only after OVCAF forwards, so such a gate would always empty the queue.
+  assert.ok(!DASHBOARD.includes('hasOcApproval'), 'the OC-approval gate must not come back')
+  assert.ok(!DASHBOARD.includes('soUploadedAt'), 'OVCAF must not wait for the Special Order')
+  assert.ok(!DASHBOARD.includes('soNumber'), 'OVCAF must not wait for the Special Order number')
+
+  // The budget route is decided by OVCRIGE. A proposal it forwarded to OC directly
+  // (needsBudget false) is never OVCAF's.
+  assert.ok(
+    DASHBOARD.includes("['FOR_OVCAF_APPROVAL', 'READY_FOR_RELEASE', 'RELEASED']"),
+    'the budget-route statuses must mirror the backend rule',
+  )
+  assert.ok(
+    DASHBOARD.includes('proposal?.needsBudget !== false'),
+    'a record with no routing decision is treated as the budget route',
+  )
+  assert.match(DASHBOARD, /\.filter\(isBudgetRouteProposal\)/, 'the queue must be filtered by the route')
 })
 
 test('the header wording and the endpoint are unchanged', () => {
@@ -97,12 +131,34 @@ test('the tables keep their columns, cells and actions', () => {
   assert.match(
     DASHBOARD,
     /@click="\$router\.push\(`\/ovcaf\/validate\/\$\{proposal\.id\}`\)"/,
-    'the Review/View action must open the validation page',
+    'the Review action must open the validation page',
+  )
+  assert.match(
+    DASHBOARD,
+    /@click="\$router\.push\(`\/ovcaf\/proposals\/\$\{proposal\.id\}`\)"/,
+    'the forwarded rows open the proposal details',
   )
   assert.ok(ROUTER.includes("path: 'ovcaf/validate/:id?'"), 'the /ovcaf/validate/:id route must exist')
 })
 
+test('the forwarded queue names the Chancellor as the deciding office', () => {
+  assert.ok(
+    DASHBOARD.includes("FORWARDED TO THE CHANCELLOR'S OFFICE"),
+    'the second queue holds the proposals OVCAF forwarded on',
+  )
+  const emptyState = DASHBOARD.match(/<p v-else class="dash-empty">([\s\S]*?)<\/p>/g) || []
+  const forwardedEmpty = emptyState.find((block) => block.includes('Chancellor'))
+  assert.ok(forwardedEmpty, 'the forwarded empty state must explain who decides next')
+  assert.ok(forwardedEmpty.includes('OVCAF forwards'), 'it must say OVCAF does the forwarding')
+  assert.ok(forwardedEmpty.includes('final approval'), 'and that the final approval is the Chancellor\'s')
+  // OVCAF acts on the budget only. It never sits between an approval and its funds.
+  assert.ok(!DASHBOARD.includes('APPROVED PROPOSALS REQUESTING FUNDS'), 'the old funds section is gone')
+})
+
 test('the empty states are the real ones, not placeholder text', () => {
   assert.ok(DASHBOARD.includes('No proposals awaiting OVCAF review.'), 'the review empty state must be kept')
-  assert.ok(DASHBOARD.includes('No approved proposals requesting funding.'), 'the funds empty state must be kept')
+  assert.ok(
+    DASHBOARD.includes('No proposals forwarded to the Chancellor'),
+    'the forwarded empty state must describe the forwarding step',
+  )
 })

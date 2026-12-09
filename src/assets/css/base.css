@@ -256,6 +256,9 @@
 
 body {
   min-height: 100vh;
+  /* See main.css: the visible viewport height on mobile, so the shell never
+     makes the document scroll. */
+  min-height: 100dvh;
   color: var(--color-text);
   background: var(--color-background);
   transition:

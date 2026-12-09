@@ -173,10 +173,14 @@ const CATEGORY_CONFIG = {
     statusesFilterable: false,
     isFinalApproval: true,
   },
-  'budget-forwarded': {
-    title: 'Approved & Budget-Forwarded Proposals',
-    subtitle: 'Proposals approved by OC and forwarded to OVCAF for budget processing.',
-    statuses: ['FOR_OVCAF_APPROVAL', 'APPROVED', 'READY_FOR_RELEASE', 'RELEASED'],
+  approved: {
+    title: 'Implementation Approved Proposals',
+    subtitle: 'Proposals given final approval by the Office of the Chancellor.',
+    // FOR_OVCAF_APPROVAL is deliberately absent: that state belongs to OVCAF's
+    // budget queue, never to the Chancellor's Office. READY_FOR_RELEASE and
+    // RELEASED remain so proposals approved before the workflow correction stay
+    // visible; no new row can enter them once OC approves.
+    statuses: ['APPROVED', 'READY_FOR_RELEASE', 'RELEASED'],
     statusesFilterable: true,
     isFinalApproval: false,
   },

@@ -117,38 +117,27 @@
           </div>
         </div>
 
-        <!-- Budget Determination -->
+        <!-- Budget Route. OVCRIGE decided this when the proposal was forwarded (after REC):
+             with budget it went to OVCAF first, without budget it came straight here. The
+             Chancellor's Office only records the final approval - it never re-routes. -->
         <div class="card">
-          <h3>Budget Requirement</h3>
-          <p class="budget-desc">Determine whether this project requires budget funding.</p>
-          <!-- ONE classification per proposal: both options belong to the same named radio
-               group, so the browser itself clears the other option when one is chosen. The
-               model holds exactly one boolean (true = with budget, false = without budget);
-               it can never hold both. -->
-          <div class="budget-options" role="radiogroup" aria-label="Budget classification">
-            <label class="budget-option" :class="{ selected: needsBudget === true, disabled: !atOc || busy }">
-              <span class="budget-radio">
-                <input type="radio" name="budget-classification" v-model="needsBudget" :value="true"
-                  :disabled="!atOc || busy" @change="chooseBudget(true)" />
-              </span>
-              <span class="budget-content">
-                <span class="budget-title">With Budget</span>
-                <span class="budget-description">Forward to Finance Office / OVCAF for budget endorsement and
-                  release</span>
-              </span>
-              <span v-if="needsBudget === true" class="budget-selected-tag">Selected</span>
-            </label>
-            <label class="budget-option" :class="{ selected: needsBudget === false, disabled: !atOc || busy }">
-              <span class="budget-radio">
-                <input type="radio" name="budget-classification" v-model="needsBudget" :value="false"
-                  :disabled="!atOc || busy" @change="chooseBudget(false)" />
-              </span>
-              <span class="budget-content">
-                <span class="budget-title">Without Budget</span>
-                <span class="budget-description">Proponent proceeds directly with project implementation</span>
-              </span>
-              <span v-if="needsBudget === false" class="budget-selected-tag">Selected</span>
-            </label>
+          <h3>Budget Route</h3>
+          <p class="budget-desc">
+            Decided by OVCRIGE when the proposal was forwarded. The route cannot be changed at final
+            approval.
+          </p>
+          <div class="routing-info" :class="needsBudget === false ? 'no-budget' : 'with-budget'">
+            <p v-if="needsBudget === true">
+              <strong>With Budget:</strong> budget-validated by the Finance Office / OVCAF before it
+              reached the Chancellor's Office.
+            </p>
+            <p v-else-if="needsBudget === false">
+              <strong>Without Budget:</strong> forwarded straight to the Chancellor's Office by OVCRIGE;
+              no budget validation was required.
+            </p>
+            <p v-else>
+              No budget route was recorded for this proposal.
+            </p>
           </div>
         </div>
 
@@ -157,22 +146,21 @@
              buttons that can only do nothing. -->
         <template v-if="atOc">
           <div class="action-buttons">
-            <button type="button" class="btn-approve" :class="{ disabled: needsBudget === null }"
-              :disabled="busy || needsBudget === null" @click="openApproval">
+            <button type="button" class="btn-approve" :disabled="busy" @click="openApproval">
               {{ actionLoading ? 'Processing...' : approvalActionLabel }}
             </button>
             <button type="button" class="btn-return" :disabled="busy" @click="openReturn">
               {{ actionLoading ? 'Processing...' : 'Return to ORPS' }}
             </button>
+            <button type="button" class="btn-reject" :disabled="busy" @click="openReject">
+              {{ actionLoading ? 'Processing...' : 'Reject' }}
+            </button>
           </div>
-          <p v-if="needsBudget === null" class="hint">
-            Select exactly one classification (With Budget or Without Budget) to enable approval.
-          </p>
         </template>
         <p v-else class="hint decision-locked">
           This proposal is <strong>{{ proposalStatusLabel(proposal.status) || proposal.status }}</strong> and is
-          no longer awaiting the Chancellor. The recorded budget classification is shown above; approval and
-          return are not available.
+          no longer awaiting the Chancellor. The recorded budget route is shown above; approval, return
+          and rejection are not available.
         </p>
       </div>
     </div>
@@ -195,6 +183,15 @@
               <input type="text" v-model="soNumber" class="so-input" placeholder="e.g., SO-2026-001" />
             </div>
             <div class="so-field">
+              <!-- The blank/base Special Order template this office prints SOs from - not the
+                   issued attachment below. Viewing or replacing it never issues an SO. -->
+              <button
+                type="button"
+                class="btn-secondary so-template-btn"
+                @click="showSoTemplate = true"
+              >
+                View SO Template
+              </button>
               <label class="so-label" for="soFileInput">Special Order Attachment</label>
               <p class="so-field-help">
                 Upload the issued Special Order (SO) document or its supporting attachment.
@@ -246,15 +243,21 @@
             </div>
           </div>
 
-          <!-- Budget Routing Info: the destination is stated before anything is sent. -->
-          <div class="routing-info" :class="needsBudget ? 'with-budget' : 'no-budget'">
-            <p v-if="needsBudget">
-              <strong>With Budget:</strong> This proposal will be forwarded to the Finance Office / OVCAF for budget
-              endorsement and release. Its status becomes <strong>FOR_OVCAF_APPROVAL</strong>.
+          <!-- The budget route is stated before anything is sent, but it is OVCRIGE's
+               decision: this approval always moves the proposal to APPROVED. -->
+          <div class="routing-info" :class="needsBudget === false ? 'no-budget' : 'with-budget'">
+            <p v-if="needsBudget === true">
+              <strong>With Budget:</strong> OVCAF already validated this budget. Approving issues the Special
+              Order and moves the proposal to <strong>APPROVED</strong> (Implementation Approved).
+            </p>
+            <p v-else-if="needsBudget === false">
+              <strong>Without Budget:</strong> OVCRIGE sent this proposal straight to the Chancellor. Approving
+              issues the Special Order and moves the proposal to <strong>APPROVED</strong> (Implementation
+              Approved).
             </p>
             <p v-else>
-              <strong>Without Budget:</strong> This proposal will be approved for immediate implementation. Its status
-              becomes <strong>APPROVED</strong> and it skips the OVCAF step.
+              Approving issues the Special Order and moves the proposal to <strong>APPROVED</strong>
+              (Implementation Approved).
             </p>
           </div>
 
@@ -316,6 +319,49 @@
       </div>
     </div>
 
+    <!-- REJECTION CONFIRMATION MODAL -->
+    <div v-if="showRejectConfirm" class="modal-overlay" @click.self="closeReject">
+      <div class="modal">
+        <div class="modal-header">
+          <span>Reject Proposal</span>
+          <span class="close" @click="closeReject">&times;</span>
+        </div>
+        <div class="modal-body">
+          <div class="check-icon reject-icon">&#10005;</div>
+          <h4>Reject This Proposal?</h4>
+          <p class="return-desc">
+            The proposal is rejected at the Chancellor's Office (<strong>REJECTED</strong>). This is the
+            final decision: no Special Order is issued, and the Proponent is notified with your remarks.
+          </p>
+          <div class="so-field">
+            <label class="so-label" for="ocRejectRemarks">
+              Reason for rejection <span class="required">*</span>
+            </label>
+            <textarea
+              id="ocRejectRemarks"
+              v-model="rejectRemarks"
+              class="reject-remarks"
+              rows="4"
+              placeholder="State why the proposal is rejected. The Proponent receives these remarks."
+            ></textarea>
+          </div>
+          <!-- A failed rejection is a real failure: it is reported here and never shown as success. -->
+          <p v-if="rejectError" class="modal-error" role="alert">{{ rejectError }}</p>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" :disabled="busy" @click="closeReject">Cancel</button>
+          <button
+            type="button"
+            class="btn-confirm btn-reject"
+            :disabled="!rejectRemarks.trim() || busy"
+            @click="rejectAtOc"
+          >
+            {{ actionLoading ? 'Rejecting...' : 'Reject Proposal' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- SUCCESS MODAL -->
     <div v-if="showSuccess" class="modal-overlay" @click.self="handleSuccessClose">
       <div class="modal success-modal">
@@ -328,6 +374,13 @@
         </div>
       </div>
     </div>
+
+    <!-- The Special Order template preview/replace modal (institutional, OC-managed). -->
+    <DocumentTemplateModal
+      v-if="showSoTemplate"
+      type="special-order"
+      @close="showSoTemplate = false"
+    />
 
     <!-- UNSAVED CHANGES: closing the SO form would lose the entered values. -->
     <ConfirmDialog v-if="showDiscardConfirm" type="warning" variant="confirm" title="Discard unsaved changes?"
@@ -342,6 +395,7 @@ import api from '@/utils/api'
 import BackButton from '@/components/BackButton.vue'
 import ProposalFieldSection from '@/components/ProposalFieldSection.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import DocumentTemplateModal from '@/components/DocumentTemplateModal.vue'
 import { PROPOSAL_FIELD_SECTIONS, buildFieldRemarkIndex } from '@/utils/proposalFields'
 import { statusTone } from '@/utils/statusTone.js'
 import { proposalStatusLabel } from '@/utils/proposalStatus.js'
@@ -370,48 +424,23 @@ const SO_MEDIA_TYPES = new Set([
 const SO_FORMAT_MESSAGE = 'Unsupported file format. Please upload a PDF, DOC, or DOCX file.'
 const SO_SIZE_MESSAGE = `File exceeds the ${SO_MAX_MB} MB limit. Please select a smaller file.`
 
-// An in-progress budget classification, remembered per proposal and per browser tab so a page
-// refresh does not lose the Chancellor's selection. It is only a convenience: the classification
-// becomes part of the record when the approval (or a draft) is saved, and the saved value always
-// wins when the page is reopened. The value is a single boolean - "with" and "without" can never
-// both be remembered.
-const BUDGET_CHOICE_PREFIX = 'rpis.oc.budget-classification.'
-
-function readRememberedBudget(proposalId) {
-  if (!proposalId) return null
-  try {
-    const raw = sessionStorage.getItem(BUDGET_CHOICE_PREFIX + proposalId)
-    if (raw === 'true') return true
-    if (raw === 'false') return false
-  } catch (e) {
-    /* storage can be unavailable (private mode); the selection simply is not remembered */
-  }
-  return null
-}
-
-function rememberBudget(proposalId, value) {
-  if (!proposalId) return
-  try {
-    if (value === true || value === false) {
-      sessionStorage.setItem(BUDGET_CHOICE_PREFIX + proposalId, String(value))
-    } else {
-      sessionStorage.removeItem(BUDGET_CHOICE_PREFIX + proposalId)
-    }
-  } catch (e) {
-    /* see above */
-  }
-}
+// The budget route (with/without budget) is OVCRIGE's decision, recorded when the
+// proposal was forwarded after REC review. The Chancellor's Office reads it from the
+// proposal itself - there is nothing to choose here and nothing to remember in the tab.
 
 export default {
   name: 'FinalApproval',
-  components: { ProposalFieldSection, ConfirmDialog },
+  components: { ProposalFieldSection, ConfirmDialog, DocumentTemplateModal },
   data() {
     return {
       proposal: {},
       loading: true,
       error: null,
       showConfirm: false,
+      /** The Special Order template preview/replace modal. */
+      showSoTemplate: false,
       showReturnConfirm: false,
+      showRejectConfirm: false,
       showSuccess: false,
       successMessage: '',
       actionLoading: false,
@@ -423,6 +452,8 @@ export default {
       soUploading: false,
       approvalError: '',
       returnError: '',
+      rejectRemarks: '',
+      rejectError: '',
       // Audited status transitions for the Approval Trail, newest first from the API.
       statusHistory: [],
       historyError: '',
@@ -472,7 +503,6 @@ export default {
     formSnapshotValue() {
       return draftSnapshot({
         soNumber: this.soNumber,
-        needsBudget: this.needsBudget,
         chancellorNotes: this.chancellorNotes,
         fileName: this.currentSoFileName,
       })
@@ -484,12 +514,13 @@ export default {
       return this.draftSaving || this.soUploading || this.actionLoading
     },
     /**
-     * The approval is one workflow action with two destinations. The label names the
-     * destination of the selected classification so "Approve" never claims the proposal
-     * is implemented when it is actually being forwarded to OVCAF for funding.
+     * The approval is a single workflow action in both routes: it records the Special
+     * Order and moves the proposal to Implementation Approved. The budget route was
+     * already decided by OVCRIGE, so the label never promises a forwarding that the
+     * Chancellor's Office does not perform.
      */
     approvalActionLabel() {
-      return this.needsBudget === true ? 'Approve & Forward to OVCAF' : 'Approve for Implementation'
+      return 'Approve & Issue Special Order'
     },
     /** Mirrors the server's draft rule: an SO number or an SO document is required. */
     canSaveDraft() {
@@ -611,21 +642,15 @@ export default {
      * being reopened) owns `remarks`: on an untouched proposal that field may hold
      * the REC reviewer's comment and must never appear as the Chancellor's notes.
      *
-     * The budget classification is a stored property of the record (needs_budget),
-     * so a saved value is always restored - a reopened proposal and a refresh show
-     * the same single selection. Only when the record has no saved classification
-     * does the page fall back to the choice remembered for this tab.
+     * The budget route is a stored property of the record (needs_budget) decided by
+     * OVCRIGE when it forwarded the proposal. The page only displays it; an unrecorded
+     * route (legacy record) is simply shown as such.
      */
     applyProposalPrefill() {
       const draft = isSoDraft(this.proposal)
       this.soNumber = draft ? this.proposal.soNumber || '' : ''
-      const storedClassification = this.proposal.needsBudget
-      this.needsBudget =
-        storedClassification === true || storedClassification === false
-          ? storedClassification
-          : this.atOc
-            ? readRememberedBudget(this.proposal.id)
-            : null
+      const storedRoute = this.proposal.needsBudget
+      this.needsBudget = storedRoute === true || storedRoute === false ? storedRoute : null
       this.chancellorNotes = draft ? this.proposal.remarks || '' : ''
       this.soFile = null
       this.soFileError = ''
@@ -749,9 +774,6 @@ export default {
         const proposalId = this.proposal.id || this.$route.params.id
         const formData = new FormData()
         formData.append('soNumber', String(this.soNumber || '').trim())
-        if (this.needsBudget === true || this.needsBudget === false) {
-          formData.append('needsBudget', String(this.needsBudget))
-        }
         if (this.chancellorNotes && this.chancellorNotes.trim()) {
           formData.append('chancellorNotes', this.chancellorNotes.trim())
         }
@@ -776,11 +798,6 @@ export default {
             needsBudget: saved.needsBudget,
             remarks: saved.remarks,
           }
-          // The draft now stores the classification, so the tab copy follows the server.
-          rememberBudget(
-            proposalId,
-            saved.needsBudget === true || saved.needsBudget === false ? saved.needsBudget : null,
-          )
         }
         this.soFile = null
         this.removeSavedSoFile = false
@@ -828,25 +845,11 @@ export default {
       }
     },
     /**
-     * Selecting a classification is exclusive by construction: the two radios form one
-     * native group, and the model holds a single boolean. This handler only records the
-     * choice (so it survives a refresh) - it never sends a request and never opens the
-     * confirmation, which belongs to the explicit Approve action.
+     * "Approve & Issue Special Order" opens the confirmation. The budget route was
+     * already decided by OVCRIGE, so there is nothing to select first.
      */
-    chooseBudget(value) {
-      if (this.busy || !this.atOc) return
-      // Only a real boolean can be selected; anything else clears the selection rather
-      // than storing an ambiguous value.
-      this.needsBudget = value === true ? true : value === false ? false : null
-      rememberBudget(this.proposal.id, this.needsBudget)
-      this.approvalError = ''
-      this.draftError = ''
-      this.draftMessage = ''
-    },
-    /** "Approve for Implementation" opens the same confirmation for the chosen routing. */
     openApproval() {
       if (this.busy || !this.atOc) return
-      if (this.needsBudget !== true && this.needsBudget !== false) return
       this.approvalError = ''
       this.draftError = ''
       this.draftMessage = ''
@@ -861,6 +864,16 @@ export default {
       if (this.busy) return
       this.showReturnConfirm = false
       this.returnError = ''
+    },
+    openReject() {
+      if (this.busy || !this.atOc) return
+      this.rejectError = ''
+      this.showRejectConfirm = true
+    },
+    closeReject() {
+      if (this.busy) return
+      this.showRejectConfirm = false
+      this.rejectError = ''
     },
     /**
      * Re-read the proposal after an action so the page shows the status the server
@@ -892,13 +905,8 @@ export default {
       if (this.busy) {
         return
       }
-      // Exactly one classification must be selected. The API accepts a single boolean and
-      // rejects anything else, but the form refuses to send an ambiguous request at all.
-      if (this.needsBudget !== true && this.needsBudget !== false) {
-        this.approvalError =
-          'Select exactly one budget classification (With Budget or Without Budget) before approving.'
-        return
-      }
+      // The route is OVCRIGE's decision and the server keeps it; the approval itself
+      // only needs the Special Order and the current OC stage.
       if (!this.atOc) {
         this.approvalError = 'This proposal is no longer awaiting the Chancellor\'s final approval.'
         return
@@ -916,7 +924,6 @@ export default {
         // the boundary and makes the request unreadable to the server.
         const formData = new FormData()
         formData.append('soNumber', this.soNumber.trim())
-        formData.append('needsBudget', this.needsBudget)
         if (this.chancellorNotes && this.chancellorNotes.trim()) {
           formData.append('chancellorNotes', this.chancellorNotes.trim())
         }
@@ -935,12 +942,9 @@ export default {
 
         // The server confirms the whole operation; only now does the form close and
         // the success state appear. The page is refreshed first so the status shown
-        // (FOR_OVCAF_APPROVAL or APPROVED) is the one the server actually stored.
+        // is the one the server actually stored.
         this.showConfirm = false
         await this.refreshProposalState()
-        // The classification is now stored on the proposal; the tentative tab copy is no
-        // longer needed and must not be re-applied to a later decision.
-        rememberBudget(proposalId, null)
         this.successMessage = res.data?.message || 'Proposal approved with Special Order.'
         this.showSuccess = true
       } catch (err) {
@@ -985,7 +989,6 @@ export default {
         })
         this.showReturnConfirm = false
         await this.refreshProposalState()
-        rememberBudget(proposalId, null)
         this.successMessage =
           res.data?.message || 'Proposal returned to ORPS for review and forwarding.'
         this.showSuccess = true
@@ -1012,6 +1015,49 @@ export default {
       this.showSuccess = false
       this.$router.push('/oc-dashboard')
     },
+    /**
+     * Reject the proposal at the Chancellor's Office. OC is the final approving
+     * authority, so this is a terminal decision (FOR_OC_APPROVAL -> REJECTED), not a
+     * hand-off: the remarks are mandatory and the Proponent is notified.
+     */
+    async rejectAtOc() {
+      if (this.busy) return
+      const remarks = String(this.rejectRemarks || '').trim()
+      if (!remarks) {
+        this.rejectError = 'Rejection remarks are required.'
+        return
+      }
+      if (!this.atOc) {
+        this.rejectError =
+          'Only a proposal awaiting the Chancellor\'s final approval can be rejected.'
+        return
+      }
+      this.rejectError = ''
+      this.actionLoading = true
+      try {
+        const proposalId = this.proposal.id || this.$route.params.id
+        const res = await api.put(`/api/proposals/${proposalId}/reject`, { remarks })
+        this.showRejectConfirm = false
+        await this.refreshProposalState()
+        this.successMessage = res.data?.message || 'Proposal rejected. The Proponent has been notified.'
+        this.showSuccess = true
+      } catch (err) {
+        console.error('Rejection failed:', err)
+        const status = err.response?.status
+        const errorMsg =
+          err.response?.data?.error ||
+          err.response?.data?.message ||
+          (status === 409
+            ? 'This proposal is no longer awaiting the Chancellor\'s final approval.'
+            : '') ||
+          err.message ||
+          'The proposal could not be rejected.'
+        this.rejectError = `Rejection failed: ${errorMsg}`
+        if (status === 409) await this.refreshProposalState()
+      } finally {
+        this.actionLoading = false
+      }
+    },
   },
 }
 </script>
@@ -1024,7 +1070,7 @@ export default {
 .page {
   padding: 24px;
   background: #f1f5f9;
-  min-height: 100vh;
+  min-height: 100%;
   font-family: var(--ui-font-ui);
 }
 
@@ -1251,65 +1297,11 @@ textarea:focus {
   color: #b45309 !important;
 }
 
-/* Budget Options */
+/* Budget Route (read-only: OVCRIGE decided it before the proposal arrived) */
 .budget-desc {
   font-size: var(--ui-font-caption);
   color: var(--ui-text-muted);
   margin: 0 0 14px 0;
-}
-
-.budget-options {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.budget-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 16px 18px;
-  border: 2px solid #e2e8f0;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.budget-option:hover {
-  border-color: #93c5fd;
-  background: #f8fafc;
-}
-
-.budget-option.selected {
-  border-color: #3b82f6;
-  background: #eff6ff;
-}
-
-/* A record that is no longer awaiting the Chancellor cannot be routed. */
-.budget-option.disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.budget-option.disabled:hover {
-  border-color: #e2e8f0;
-  background: transparent;
-}
-
-.budget-radio {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.budget-radio input[type="radio"] {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: #3b82f6;
-  cursor: pointer;
 }
 
 .budget-content {
@@ -1389,6 +1381,21 @@ textarea:focus {
 }
 
 .btn-return:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Layout only; .btn-reject supplies the red (assets/actions.css). */
+.btn-reject {
+  padding: 14px 28px;
+  border-radius: 12px;
+  font-size: var(--ui-control-font-lg);
+  font-weight: var(--ui-weight-semibold);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-reject:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -1483,6 +1490,13 @@ textarea:focus {
   color: #16a34a;
 }
 
+/* The rejection confirmation reuses the modal icon as a red cross, so the action
+   is distinguishable before the remarks are read. */
+.check-icon.reject-icon {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
 .modal-body h4 {
   margin: 0 0 8px 0;
   font-size: var(--ui-font-body-lg);
@@ -1555,6 +1569,12 @@ textarea:focus {
 
 .so-label .required {
   color: #dc2626;
+}
+
+/* The template action sits above the attachment label, so it reads as a property of the
+   form rather than as a third option next to the attachment itself. */
+.so-template-btn {
+  margin-bottom: 12px;
 }
 
 /* What the attachment is, then the rules - both visible before a file is chosen. */

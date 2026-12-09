@@ -5,7 +5,6 @@ import com.rpis.backend.repository.ProposalRepository;
 import com.rpis.backend.repository.UserRepository;
 import com.rpis.backend.security.CurrentUser;
 import com.rpis.backend.storage.UploadStorage;
-import com.rpis.backend.util.NotificationEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
@@ -30,9 +29,10 @@ import static org.mockito.Mockito.when;
 /**
  * The SO draft rules, at the service boundary. A draft records what OC has entered
  * so far, but it is not an OC approval: it must leave the status and
- * {@code soUploadedAt} untouched (OVCAF treats both as proof the approval
- * completed), notify OVCAF only when a meaningful draft field changed, and never
- * stage a file it cannot reference or leave an orphaned upload behind.
+ * {@code soUploadedAt} untouched, notify nobody (OVCAF has already finished its
+ * budget task before the proposal reaches OC), never change the budget route that
+ * OVCRIGE decided, and never stage a file it cannot reference or leave an orphaned
+ * upload behind.
  */
 class ProposalServiceSoDraftTest {
 
@@ -89,10 +89,8 @@ class ProposalServiceSoDraftTest {
         assertEquals(STORED_PATH, saved.getSoFilePath());
         assertEquals("Working notes.", saved.getRemarks());
         verify(proposalRepository, times(1)).save(proposal);
-        verify(notificationService).notifyRoles(
-                eq(java.util.List.of("OVCAF")), anyString(),
-                eq("Special Order Draft Updated"), eq("SPECIAL_ORDER_DRAFT"),
-                eq(PROPOSAL_ID), any(NotificationEvent.class));
+        verify(notificationService, never()).notifyRoles(
+                any(), anyString(), anyString(), anyString(), any(), any());
     }
 
     @Test
@@ -192,27 +190,43 @@ class ProposalServiceSoDraftTest {
         service.saveSpecialOrderDraft(PROPOSAL_ID, "SO-2026-105", null, true, "First", false);
 
         Proposal saved = service.saveSpecialOrderDraft(
-                PROPOSAL_ID, "SO-2026-106", null, false, "Second", false);
+                PROPOSAL_ID, "SO-2026-106", null, true, "Second", false);
 
         assertEquals("SO-2026-106", saved.getSoNumber());
-        assertEquals(Boolean.FALSE, saved.getNeedsBudget());
+        assertEquals(Boolean.TRUE, saved.getNeedsBudget(),
+                "both saves agree with the route, so it stays as first recorded");
         assertEquals("Second", saved.getRemarks());
         assertNull(saved.getSoUploadedAt());
         assertEquals("FOR_OC_APPROVAL", saved.getStatus());
         verify(proposalRepository, times(2)).save(proposal);
-        // The first save (budget=true) is meaningful; switching to without-budget removes
-        // OVCAF from the route, so the second save is not a task for that office.
-        verify(notificationService, times(1)).notifyRoles(
+        verify(notificationService, never()).notifyRoles(
                 any(), anyString(), anyString(), anyString(), any(), any());
     }
 
     @Test
-    void savingTheSameDraftAgainDoesNotNotifyOvcafTwice() {
+    void aDraftCannotSwitchTheBudgetRouteDecidedByOvcrige() {
+        proposal.setNeedsBudget(Boolean.TRUE);
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> service.saveSpecialOrderDraft(
+                        PROPOSAL_ID, "SO-2026-120", null, false, null, false));
+
+        assertEquals(
+                "The budget route was decided by OVCRIGE when the proposal was forwarded "
+                        + "and cannot be changed at the Chancellor's approval.",
+                error.getMessage());
+        assertEquals(Boolean.TRUE, proposal.getNeedsBudget(),
+                "the refused request must leave the route untouched");
+        verify(proposalRepository, never()).save(any(Proposal.class));
+    }
+
+    @Test
+    void savingTheSameDraftAgainSendsNoNotification() {
         service.saveSpecialOrderDraft(PROPOSAL_ID, "SO-2026-111", null, true, "Notes", false);
 
         service.saveSpecialOrderDraft(PROPOSAL_ID, "SO-2026-111", null, true, "Notes", false);
 
-        verify(notificationService, times(1)).notifyRoles(
+        verify(notificationService, never()).notifyRoles(
                 any(), anyString(), anyString(), anyString(), any(), any());
     }
 
@@ -237,7 +251,7 @@ class ProposalServiceSoDraftTest {
 
         assertEquals(Boolean.TRUE, saved.getNeedsBudget(),
                 "omitting the field must not silently change the budget route");
-        verify(notificationService, times(1)).notifyRoles(
+        verify(notificationService, never()).notifyRoles(
                 any(), anyString(), anyString(), anyString(), any(), any());
     }
 

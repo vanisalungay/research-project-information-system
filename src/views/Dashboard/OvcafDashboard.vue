@@ -2,11 +2,12 @@
   <!--
     The OVCAF (Office of the Vice Chancellor for Admin and Finance) dashboard.
 
-    Only the presentation changed: the three counts and the two proposal lists are the same
-    records, filtered from the same endpoint by the same statuses and bound to the same
-    fields. The page reuses the shared design layer (assets/dashboard.css and
-    assets/endorsement.css) - the same banner, cards, tables and pills the other role
-    dashboards use - so every dashboard belongs to one design system.
+    OVCAF's responsibility under the corrected workflow is budget validation only:
+    OVCRIGE decides whether a proposal carries a budget and forwards it here, OVCAF
+    validates or returns it, and then forwards it to the Chancellor's Office. OVCAF
+    never issues the implementation approval and never chooses the route, so the page
+    shows only the budget-route proposals and names the Chancellor's Office as the
+    office that owns the next step.
   -->
   <div class="end-page end-page--fluid dash-page">
     <!-- ===================== HEADER ===================== -->
@@ -23,7 +24,7 @@
       <div class="dash-stat dash-stat--amber">
         <div class="dash-stat-head">
           <span class="dash-stat-icon" v-html="icons.clock"></span>
-          <span class="dash-stat-label">Proposals for Review</span>
+          <span class="dash-stat-label">Awaiting Budget Validation</span>
         </div>
         <div class="dash-stat-value">{{ stats.forReview }}</div>
       </div>
@@ -31,15 +32,15 @@
       <div class="dash-stat dash-stat--blue">
         <div class="dash-stat-head">
           <span class="dash-stat-icon" v-html="icons.send"></span>
-          <span class="dash-stat-label">Endorsed to OC</span>
+          <span class="dash-stat-label">Forwarded to OC</span>
         </div>
-        <div class="dash-stat-value">{{ stats.endorsedToOc }}</div>
+        <div class="dash-stat-value">{{ stats.forwardedToOc }}</div>
       </div>
 
       <div class="dash-stat dash-stat--green">
         <div class="dash-stat-head">
           <span class="dash-stat-icon" v-html="icons.check"></span>
-          <span class="dash-stat-label">Approved / Released</span>
+          <span class="dash-stat-label">Approved for Implementation</span>
         </div>
         <div class="dash-stat-value">{{ stats.completed }}</div>
       </div>
@@ -92,17 +93,17 @@
       <p v-else class="dash-empty">No proposals awaiting OVCAF review.</p>
     </section>
 
-    <!-- ===================== APPROVED PROPOSALS REQUESTING FUNDS ===================== -->
+    <!-- ===================== FORWARDED TO THE CHANCELLOR'S OFFICE ===================== -->
     <section class="dash-section">
       <header class="dash-section-head">
         <span class="dash-section-icon" v-html="icons.funds"></span>
-        <h3 class="dash-section-title">APPROVED PROPOSALS REQUESTING FUNDS</h3>
+        <h3 class="dash-section-title">FORWARDED TO THE CHANCELLOR'S OFFICE</h3>
         <div class="dash-section-actions">
           <router-link class="end-btn is-link" to="/ovcaf/proposals">View all</router-link>
         </div>
       </header>
 
-      <div v-if="completed.length > 0" class="end-table-scroll">
+      <div v-if="forwardedToOc.length > 0" class="end-table-scroll">
         <table class="end-table ovcaf-table">
           <thead>
             <tr>
@@ -113,7 +114,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="proposal in completedPreview" :key="proposal.id">
+            <tr v-for="proposal in forwardedPreview" :key="proposal.id">
               <td class="cell-title">{{ proposal.title }}</td>
               <td>{{ proposal.proponent }}</td>
               <td>
@@ -131,7 +132,10 @@
         </table>
       </div>
 
-      <p v-else class="dash-empty">No approved proposals requesting funding.</p>
+      <p v-else class="dash-empty">
+        No proposals forwarded to the Chancellor's Office. OVCAF forwards a proposal there only
+        after validating its budget; the Chancellor's Office makes the final approval.
+      </p>
     </section>
 
     <NotificationPreview
@@ -186,10 +190,10 @@ const icons = {
  */
 
 const forReview = ref([])
-const completed = ref([])
+const forwardedToOc = ref([])
 const stats = ref({
   forReview: 0,
-  endorsedToOc: 0,
+  forwardedToOc: 0,
   completed: 0
 })
 const isLoading = ref(true)
@@ -199,66 +203,62 @@ const isLoading = ref(true)
 const forReviewPreview = computed(() =>
   latestProposalSnippets(forReview.value, { dateField: 'updatedAt' }),
 )
-const completedPreview = computed(() =>
-  latestProposalSnippets(completed.value, { dateField: 'updatedAt' }),
+const forwardedPreview = computed(() =>
+  latestProposalSnippets(forwardedToOc.value, { dateField: 'updatedAt' }),
 )
 
 /**
- * A proposal is OVCAF's only after the Office of the Chancellor recorded its final
- * approval and the issued Special Order. The status alone is not evidence (a record
- * can carry an APPROVED-looking status without any OC decision); the SO number and
- * the time it was recorded are written together by the OC final-approval
- * transaction, and the backend applies the same rule to the /api/ovcaf endpoints.
+ * OVCAF only ever handles the budget route. OVCRIGE decides that route at its second
+ * stage and forwards the proposal here; a needsBudget of FALSE went straight to the
+ * Chancellor's Office and is never OVCAF's. A null flag is a record created before the
+ * routing decision existed, and is treated as the budget route the way the backend's
+ * OvcafService.isBudgetRouteProposal does.
+ *
+ * The three statuses below are the ones that already carry the budget decision. They
+ * are checked first so a budget-route proposal stays OVCAF's after the flag changes.
  */
-const hasOcApproval = (proposal) =>
-  typeof proposal?.soNumber === 'string' &&
-  proposal.soNumber.trim() !== '' &&
-  proposal.soUploadedAt != null
+const BUDGET_ROUTE_STATUSES = ['FOR_OVCAF_APPROVAL', 'READY_FOR_RELEASE', 'RELEASED']
+const isBudgetRouteProposal = (proposal) =>
+  BUDGET_ROUTE_STATUSES.includes(proposal?.status) || proposal?.needsBudget !== false
+
+const toSnippet = (p) => ({
+  id: p.id,
+  title: p.projectTitle || 'Untitled Project',
+  proponent: p.projectLeader || 'Unknown Proponent',
+  status: p.status,
+  updatedAt: p.updatedAt,
+  createdAt: p.createdAt
+})
 
 const loadDashboard = async () => {
   try {
     isLoading.value = true
     const response = await api.get('/api/proposals')
-    const data = (response.data || []).filter(hasOcApproval)
+    const data = (response.data || []).filter(isBudgetRouteProposal)
 
-    // Proposals awaiting OVCAF budget evaluation (OC has approved and forwarded them).
+    // Proposals OVCRIGE routed here and OVCAF has not yet acted on.
     stats.value.forReview = data.filter(p => p.status === 'FOR_OVCAF_APPROVAL').length
 
-    // Proposals OVCAF has returned to OC / are awaiting the Chancellor's next step.
-    stats.value.endorsedToOc = data.filter(p => p.status === 'FOR_OC_APPROVAL').length
+    // Proposals OVCAF has validated and forwarded to the Chancellor's Office for the
+    // final approval. OVCAF does not approve implementation itself.
+    stats.value.forwardedToOc = data.filter(p => p.status === 'FOR_OC_APPROVAL').length
 
-    // Completed (approved, released)
+    // Implementation approved - by the Chancellor's Office, after OVCAF's budget
+    // validation and its own Special Order.
     stats.value.completed = data.filter(
       p => p.status === 'APPROVED' || p.status === 'READY_FOR_RELEASE' || p.status === 'RELEASED'
     ).length
 
-    // Only proposals with a completed OC approval + SO that still await OVCAF's
-    // budget decision can be reviewed. Earlier-stage records (REC_APPROVED,
-    // FOR_OC_APPROVAL) are not yet OVCAF's to act on.
     // Keep the raw timestamps so the preview and the Inbox view read newest first.
-    forReview.value = sortProposalsNewestFirst(data
-      .filter(p => p.status === 'FOR_OVCAF_APPROVAL')
-      .map(p => ({
-        id: p.id,
-        title: p.projectTitle || 'Untitled Project',
-        proponent: p.projectLeader || 'Unknown Proponent',
-        status: p.status,
-        updatedAt: p.updatedAt,
-        createdAt: p.createdAt
-      })), { dateField: 'updatedAt' })
+    forReview.value = sortProposalsNewestFirst(
+      data.filter(p => p.status === 'FOR_OVCAF_APPROVAL').map(toSnippet),
+      { dateField: 'updatedAt' },
+    )
 
-    // Approved/funding proposals
-    completed.value = sortProposalsNewestFirst(data
-      .filter(p => p.status === 'APPROVED' || p.status === 'READY_FOR_RELEASE' || p.status === 'RELEASED')
-      .map(p => ({
-        id: p.id,
-        title: p.projectTitle || 'Untitled Project',
-        proponent: p.projectLeader || 'Unknown Proponent',
-        status: p.status,
-        updatedAt: p.updatedAt,
-        createdAt: p.createdAt
-      })), { dateField: 'updatedAt' })
-
+    forwardedToOc.value = sortProposalsNewestFirst(
+      data.filter(p => p.status === 'FOR_OC_APPROVAL').map(toSnippet),
+      { dateField: 'updatedAt' },
+    )
   } catch (error) {
     console.error('Failed to load OVCAF metrics:', error)
   } finally {

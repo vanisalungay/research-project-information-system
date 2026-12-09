@@ -285,7 +285,7 @@ const closeSuccess = () => {
 .page {
   font-family: var(--ui-font-ui);
   background: #f4f6fb;
-  min-height: 100vh;
+  min-height: 100%;
   width: 500%;
   max-width: 135%;
 }

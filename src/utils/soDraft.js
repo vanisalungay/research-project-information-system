@@ -9,8 +9,9 @@
  * dashboard read the state through these helpers, so the two views can never
  * disagree about whether a draft exists.
  *
- * `needsBudget` is intentionally not part of the test: legacy/seeded records can
- * carry a budget choice without any OC form ever being saved.
+ * `needsBudget` is intentionally not part of the draft form or the test: the budget
+ * route is OVCRIGE's routing decision, read from the proposal and never chosen at
+ * the Chancellor's Office.
  */
 
 const text = (value) => (value == null ? '' : String(value).trim())
@@ -45,15 +46,14 @@ export function soDraftFileLabel(proposal) {
 /**
  * A stable representation of the SO form's values, used to decide whether the
  * form has unsaved changes. Values are normalized so whitespace alone never
- * counts as an edit.
+ * counts as an edit. The budget route is not a form value: OVCRIGE decided it.
  *
- * @param {{soNumber?: string, needsBudget?: boolean|null, chancellorNotes?: string, fileName?: string}} form
+ * @param {{soNumber?: string, chancellorNotes?: string, fileName?: string}} form
  * @returns {string}
  */
-export function draftSnapshot({ soNumber, needsBudget, chancellorNotes, fileName } = {}) {
+export function draftSnapshot({ soNumber, chancellorNotes, fileName } = {}) {
   return JSON.stringify({
     soNumber: text(soNumber),
-    needsBudget: needsBudget === true ? 'true' : needsBudget === false ? 'false' : '',
     chancellorNotes: text(chancellorNotes),
     fileName: text(fileName),
   })

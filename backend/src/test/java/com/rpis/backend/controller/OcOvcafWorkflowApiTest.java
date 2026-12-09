@@ -39,17 +39,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * End-to-end HTTP verification of the corrected OC -&gt; OVCAF workflow against the
- * isolated {@code rpis_test} database and the real Spring Security filter chain.
+ * End-to-end HTTP verification of the corrected OVCRIGE -&gt; OVCAF -&gt; OC approval
+ * workflow against the isolated {@code rpis_test} database and the real Spring
+ * Security filter chain.
  *
  * <p>This is the acceptance test that a unit test cannot replace: it asserts the
- * actual database transition and the actual API responses of
+ * actual database transitions and the actual API responses of
  * <ol>
- *   <li>the Chancellor's Office recording an SO (and the file it stores);</li>
- *   <li>OVCAF seeing the proposal only after that record exists;</li>
- *   <li>OVCAF's own approval being recorded separately and advancing the proposal;</li>
+ *   <li>OVCRIGE alone choosing the route: OVCAF for budget validation or OC directly;</li>
+ *   <li>OVCAF validating the budget of an OVCRIGE-routed proposal and handing it to
+ *       OC without ever issuing the final approval itself;</li>
+ *   <li>the Chancellor's Office recording an SO and issuing the final approval in
+ *       both routes;</li>
  *   <li>the proposal becoming eligible for quarterly reporting only after the full
- *       chain, and a failed OC approval leaving everything unchanged.</li>
+ *       chain, and a failed or unauthorised action leaving everything unchanged.</li>
  * </ol>
  *
  * <p>Deliberately <em>not</em> {@code @Transactional}: each request must commit its own
@@ -75,9 +78,11 @@ class OcOvcafWorkflowApiTest {
 
     private String ocToken;
     private String ovcafToken;
+    private String ovcrigeToken;
     private String proponentToken;
     private User proponent;
     private User ovcaf;
+    private User ovcrige;
     private User oc;
 
     @BeforeEach
@@ -88,11 +93,13 @@ class OcOvcafWorkflowApiTest {
         proponent = user("Maria Proponent", "maria.oc.workflow@msunaawan.edu.ph", "PROPONENT");
         oc = user("Chancellor", "chancellor.oc.workflow@msunaawan.edu.ph", "OC");
         ovcaf = user("OVCAF Reviewer", "ovcaf.oc.workflow@msunaawan.edu.ph", "OVCAF");
+        ovcrige = user("OVCRIGE Director", "ovcrige.oc.workflow@msunaawan.edu.ph", "OVCRIGE");
         user("ORPS Staff", "rps.oc.workflow@msunaawan.edu.ph", "RPS_STAFF");
 
         proponentToken = tokenService.generateToken(proponent.getId(), "PROPONENT");
         ocToken = tokenService.generateToken(oc.getId(), "OC");
         ovcafToken = tokenService.generateToken(ovcaf.getId(), "OVCAF");
+        ovcrigeToken = tokenService.generateToken(ovcrige.getId(), "OVCRIGE");
     }
 
     private User user(String name, String email, String role) {
@@ -162,6 +169,16 @@ class OcOvcafWorkflowApiTest {
         return builder;
     }
 
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+            forwardToOvcaf(Long id) {
+        return put("/api/proposals/{id}/forward-to-ovcaf", id);
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+            forwardToOc(Long id) {
+        return put("/api/proposals/{id}/forward-to-oc", id);
+    }
+
     /**
      * A draft is staged for the record but never counts as the OC approval: the
      * status stays FOR_OC_APPROVAL, no SO date is written and OVCAF cannot see the
@@ -169,10 +186,13 @@ class OcOvcafWorkflowApiTest {
      */
     @Test
     void aDraftIsPersistedWithoutCompletingTheOcApprovalAndCanThenBeFinalized() throws Exception {
+        // Path B: OVCRIGE already decided no budget validation is required.
         Proposal proposal = proposal("FOR_OC_APPROVAL");
+        proposal.setNeedsBudget(Boolean.FALSE);
+        proposalRepository.saveAndFlush(proposal);
         MockMultipartFile file = new MockMultipartFile("soFile", "Draft SO.pdf", "application/pdf", PDF);
 
-        mockMvc.perform(draftRequest(proposal.getId(), file, "SO-DRAFT-1", "true", "draft notes")
+        mockMvc.perform(draftRequest(proposal.getId(), file, "SO-DRAFT-1", null, "draft notes")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.proposal.status").value("FOR_OC_APPROVAL"))
@@ -186,25 +206,24 @@ class OcOvcafWorkflowApiTest {
         assertEquals("SO-DRAFT-1", row.get("so_number"));
         assertNull(row.get("so_uploaded_at"), "a draft must never record an issued date");
         assertEquals("Draft SO.pdf", row.get("so_file_name"));
-        assertEquals(Boolean.TRUE, row.get("needs_budget"));
+        assertEquals(Boolean.FALSE, row.get("needs_budget"),
+                "the draft form cannot change OVCRIGE's routing decision");
         assertEquals("draft notes", row.get("remarks"));
         String draftPath = (String) row.get("so_file_path");
         assertNotNull(draftPath);
         assertTrue(uploadStorage.exists(draftPath), "the staged document must exist on disk");
 
-        long draftNotifications = ovcafNotifications(NotificationTypes.SPECIAL_ORDER_DRAFT).size();
-        assertEquals(1, draftNotifications,
-                "a meaningful draft change that routes to OVCAF must notify that office once");
+        assertEquals(0, ovcafNotifications(NotificationTypes.SPECIAL_ORDER_DRAFT).size(),
+                "an unsent OC draft is internal and must not notify any office");
 
         // Re-saving exactly the same values is not a new event.
-        mockMvc.perform(draftRequest(proposal.getId(), null, "SO-DRAFT-1", "true", "draft notes")
+        mockMvc.perform(draftRequest(proposal.getId(), null, "SO-DRAFT-1", null, "draft notes")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
                 .andExpect(status().isOk());
-        assertEquals(draftNotifications,
-                ovcafNotifications(NotificationTypes.SPECIAL_ORDER_DRAFT).size(),
-                "an identical re-save must not create a second draft notification");
+        assertEquals(0, ovcafNotifications(NotificationTypes.SPECIAL_ORDER_DRAFT).size(),
+                "an identical re-save must not create a notification");
 
-        // The draft satisfies none of OVCAF's gates.
+        // The without-budget route never reaches OVCAF, draft or not.
         mockMvc.perform(get("/api/ovcaf/proposals")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcafToken))
                 .andExpect(status().isOk())
@@ -215,23 +234,24 @@ class OcOvcafWorkflowApiTest {
                 .andExpect(status().isNotFound());
 
         // Finalizing issues the staged SO and keeps its document.
-        mockMvc.perform(approveRequest(proposal.getId(), null, "SO-DRAFT-1", "true")
+        mockMvc.perform(approveRequest(proposal.getId(), null, "SO-DRAFT-1", null)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.proposal.status").value("FOR_OVCAF_APPROVAL"));
+                .andExpect(jsonPath("$.proposal.status").value("APPROVED"));
 
         proposalRepository.flush();
         Map<String, Object> finalized = jdbcTemplate.queryForMap(
-                "SELECT status, so_number, so_uploaded_at, so_file_path FROM proposals WHERE id = ?",
+                "SELECT status, so_number, so_uploaded_at, so_file_path, needs_budget FROM proposals WHERE id = ?",
                 proposal.getId());
-        assertEquals("FOR_OVCAF_APPROVAL", finalized.get("status"));
+        assertEquals("APPROVED", finalized.get("status"));
         assertEquals("SO-DRAFT-1", finalized.get("so_number"));
         assertNotNull(finalized.get("so_uploaded_at"), "final approval records the issued date");
         assertEquals(draftPath, finalized.get("so_file_path"),
                 "final approval must keep the staged document");
+        assertEquals(Boolean.FALSE, finalized.get("needs_budget"));
         assertTrue(uploadStorage.exists(draftPath));
-        assertEquals(1, ovcafNotifications(NotificationTypes.FUNDING).size(),
-                "final approval must keep its existing OVCAF notification");
+        assertEquals(0, ovcafNotifications(NotificationTypes.FUNDING).size(),
+                "the without-budget route never asks OVCAF to validate a budget");
     }
 
     private java.util.List<Notification> ovcafNotifications(String type) {
@@ -254,30 +274,27 @@ class OcOvcafWorkflowApiTest {
     }
 
     @Test
-    void theFullOcToOvcafToReportingChainIsPersisted() throws Exception {
-        Proposal proposal = proposal("FOR_OC_APPROVAL");
+    void theFullOvcrigeToOvcafToOcReportingChainIsPersisted() throws Exception {
+        Proposal proposal = proposal("REC_APPROVED");
         MockMultipartFile file = new MockMultipartFile("soFile", "SO No. 42.pdf", "application/pdf", PDF);
 
-        mockMvc.perform(approveRequest(proposal.getId(), file, "SO-2026-042", "true")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
+        // OVCRIGE alone chooses the budget route at its second stage.
+        mockMvc.perform(forwardToOvcaf(proposal.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcrigeToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.proposal.status").value("FOR_OVCAF_APPROVAL"))
-                .andExpect(jsonPath("$.proposal.soNumber").value("SO-2026-042"));
+                .andExpect(jsonPath("$.status").value("FOR_OVCAF_APPROVAL"));
 
         proposalRepository.flush();
-        Map<String, Object> row = jdbcTemplate.queryForMap(
-                "SELECT status, so_number, so_uploaded_at, so_file_name, so_file_path, needs_budget "
-                        + "FROM proposals WHERE id = ?", proposal.getId());
-        assertEquals("FOR_OVCAF_APPROVAL", row.get("status"));
-        assertEquals("SO-2026-042", row.get("so_number"));
-        assertNotNull(row.get("so_uploaded_at"), "the OC approval time must be persisted");
-        assertEquals("SO No. 42.pdf", row.get("so_file_name"));
-        assertEquals(Boolean.TRUE, row.get("needs_budget"));
-        String storedPath = (String) row.get("so_file_path");
-        assertNotNull(storedPath);
-        assertTrue(uploadStorage.exists(storedPath), "the issued SO document must exist on disk");
+        Map<String, Object> routed = jdbcTemplate.queryForMap(
+                "SELECT status, needs_budget, so_number, so_uploaded_at FROM proposals WHERE id = ?",
+                proposal.getId());
+        assertEquals("FOR_OVCAF_APPROVAL", routed.get("status"));
+        assertEquals(Boolean.TRUE, routed.get("needs_budget"),
+                "OVCRIGE's routing decision is the recorded budget classification");
+        assertNull(routed.get("so_number"), "no SO can exist before the Chancellor approves");
+        assertNull(routed.get("so_uploaded_at"));
 
-        // OVCAF can see it only now.
+        // OVCAF is the office that now sees the proposal.
         mockMvc.perform(get("/api/ovcaf/proposals")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcafToken))
                 .andExpect(status().isOk())
@@ -285,10 +302,9 @@ class OcOvcafWorkflowApiTest {
         mockMvc.perform(get("/api/ovcaf/proposals/{id}", proposal.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcafToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.soNumber").value("SO-2026-042"))
                 .andExpect(jsonPath("$.beneficiariesFilePath").value("budget-files/test_line-item-budget.docx"));
 
-        // OVCAF records its own decision, which advances the proposal.
+        // OVCAF records its budget decision, which hands the proposal to OC.
         String body = "{\"decision\":\"APPROVED_ENDORSED\",\"budgetComplete\":true,"
                 + "\"budgetComputationCorrect\":true,\"supportingDocsComplete\":true,"
                 + "\"expensesReasonable\":true,\"fundingSourceIdentified\":true,"
@@ -301,34 +317,39 @@ class OcOvcafWorkflowApiTest {
                 .andExpect(jsonPath("$.decision").value("APPROVED_ENDORSED"));
 
         proposalRepository.flush();
-        Map<String, Object> after = jdbcTemplate.queryForMap(
-                "SELECT status FROM proposals WHERE id = ?", proposal.getId());
-        assertEquals("READY_FOR_RELEASE", after.get("status"),
-                "budget approval alone must not mark the proposal Implementation Approved");
+        assertEquals("FOR_OC_APPROVAL", jdbcTemplate.queryForObject(
+                "SELECT status FROM proposals WHERE id = ?", String.class, proposal.getId()));
         assertTrue(validationRepository.findTopByProposalIdOrderByCreatedAtDesc(proposal.getId())
                         .orElseThrow().getBudgetEndorsed(),
                 "OVCAF's own approval record must be persisted");
+        assertEquals(1, ocNotifications("Budget Validated by OVCAF"),
+                "OVCAF's validation must hand the proposal to the Chancellor");
 
-        // The release is still outstanding, so the project cannot report yet.
+        // The budget is validated but not yet approved, so the project cannot report.
         mockMvc.perform(get("/api/quarterly-reports/next-stage/{id}", proposal.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + proponentToken))
                 .andExpect(status().isForbidden());
 
-        // OVCAF records the required budget release: only now is the proposal approved
-        // for implementation.
-        mockMvc.perform(put("/api/ovcaf/proposals/{id}/release", proposal.getId())
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcafToken))
+        // Only the Chancellor issues the final approval and the SO.
+        mockMvc.perform(approveRequest(proposal.getId(), file, "SO-2026-042", null)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("APPROVED"));
+                .andExpect(jsonPath("$.proposal.status").value("APPROVED"))
+                .andExpect(jsonPath("$.proposal.soNumber").value("SO-2026-042"));
 
         proposalRepository.flush();
-        assertEquals("APPROVED", jdbcTemplate.queryForObject(
-                "SELECT status FROM proposals WHERE id = ?", String.class, proposal.getId()));
-        assertEquals(Boolean.TRUE, jdbcTemplate.queryForObject(
-                "SELECT funds_released FROM ovcaf_validations WHERE proposal_id = ? "
-                        + "ORDER BY created_at DESC LIMIT 1",
-                Boolean.class, proposal.getId()),
-                "the release itself is recorded, not inferred from the status");
+        Map<String, Object> approved = jdbcTemplate.queryForMap(
+                "SELECT status, so_number, so_uploaded_at, so_file_name, so_file_path, needs_budget "
+                        + "FROM proposals WHERE id = ?", proposal.getId());
+        assertEquals("APPROVED", approved.get("status"));
+        assertEquals("SO-2026-042", approved.get("so_number"));
+        assertNotNull(approved.get("so_uploaded_at"), "the OC approval time must be persisted");
+        assertEquals("SO No. 42.pdf", approved.get("so_file_name"));
+        assertEquals(Boolean.TRUE, approved.get("needs_budget"),
+                "the Chancellor's approval must not rewrite OVCRIGE's routing decision");
+        String storedPath = (String) approved.get("so_file_path");
+        assertNotNull(storedPath);
+        assertTrue(uploadStorage.exists(storedPath), "the issued SO document must exist on disk");
 
         // Only the complete chain makes quarterly reporting available.
         mockMvc.perform(get("/api/quarterly-reports/next-stage/{id}", proposal.getId())
@@ -383,9 +404,11 @@ class OcOvcafWorkflowApiTest {
     @Test
     void aFailedOcApprovalChangesNothingAndDoesNotExposeTheProposal() throws Exception {
         Proposal proposal = proposal("FOR_OC_APPROVAL");
+        proposal.setNeedsBudget(Boolean.FALSE);
+        proposalRepository.saveAndFlush(proposal);
         MockMultipartFile file = new MockMultipartFile("soFile", "SO.pdf", "application/pdf", PDF);
 
-        mockMvc.perform(approveRequest(proposal.getId(), file, "   ", "true")
+        mockMvc.perform(approveRequest(proposal.getId(), file, "   ", null)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").exists());
@@ -445,22 +468,28 @@ class OcOvcafWorkflowApiTest {
                 "SELECT status FROM proposals WHERE id = ?", String.class, proposal.getId()));
     }
 
-    /** Approval cannot run without a classification at all (checked on both layers). */
+    /**
+     * OVCRIGE already decided the route, so the Chancellor's form no longer chooses it.
+     * An approval without a classification is legal and keeps the stored decision.
+     */
     @Test
-    void approvalWithoutABudgetClassificationIsRejected() throws Exception {
+    void anApprovalWithoutAClassificationKeepsTheOvcrigeRoutingDecision() throws Exception {
         Proposal proposal = proposal("FOR_OC_APPROVAL");
+        proposal.setNeedsBudget(Boolean.FALSE);
+        proposalRepository.saveAndFlush(proposal);
 
         mockMvc.perform(approveRequest(proposal.getId(), null, "SO-2026-072", null)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").exists());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.proposal.status").value("APPROVED"));
 
         proposalRepository.flush();
         Map<String, Object> row = jdbcTemplate.queryForMap(
                 "SELECT status, needs_budget, so_number FROM proposals WHERE id = ?", proposal.getId());
-        assertEquals("FOR_OC_APPROVAL", row.get("status"));
-        assertNull(row.get("needs_budget"));
-        assertNull(row.get("so_number"));
+        assertEquals("APPROVED", row.get("status"));
+        assertEquals(Boolean.FALSE, row.get("needs_budget"),
+                "the approval must not rewrite OVCRIGE's routing decision");
+        assertEquals("SO-2026-072", row.get("so_number"));
     }
 
     /** The same two guards apply to the draft endpoint, which can store the classification. */
@@ -482,25 +511,44 @@ class OcOvcafWorkflowApiTest {
         assertNull(row.get("so_number"));
     }
 
+    /**
+     * OVCAF validates a budget only when OVCRIGE routed the proposal to it, and only
+     * while that validation is the outstanding step. It cannot act on a proposal that
+     * is already with the Chancellor, and it cannot invent a budget for one OVCRIGE
+     * approved without budget validation.
+     */
     @Test
-    void ovcafCannotApproveAProposalWithoutTheOcApprovalAndSo() throws Exception {
-        Proposal proposal = proposal("FOR_OVCAF_APPROVAL");
-        proposal.setSoNumber(null);
-        proposal.setSoUploadedAt(null);
-        proposalRepository.saveAndFlush(proposal);
+    void ovcafCanOnlyValidateAProposalThatOvcrigeRoutedToIt() throws Exception {
+        Proposal atOc = proposal("FOR_OC_APPROVAL");
+        atOc.setNeedsBudget(Boolean.TRUE);
+        proposalRepository.saveAndFlush(atOc);
 
-        mockMvc.perform(post("/api/ovcaf/proposals/{id}/validate", proposal.getId())
+        mockMvc.perform(post("/api/ovcaf/proposals/{id}/validate", atOc.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcafToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"decision\":\"APPROVED_ENDORSED\"}"))
+                        .content(validationBody("APPROVED_ENDORSED", null, true)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").exists());
 
-        proposalRepository.flush();
-        assertEquals("FOR_OVCAF_APPROVAL", jdbcTemplate.queryForObject(
-                "SELECT status FROM proposals WHERE id = ?", String.class, proposal.getId()));
-        assertTrue(validationRepository.findByProposalId(proposal.getId()).isEmpty(),
+        assertEquals("FOR_OC_APPROVAL", jdbcTemplate.queryForObject(
+                "SELECT status FROM proposals WHERE id = ?", String.class, atOc.getId()));
+        assertTrue(validationRepository.findByProposalId(atOc.getId()).isEmpty(),
                 "a refused OVCAF approval must not create a validation record");
+
+        Proposal withoutBudget = proposal("FOR_OVCAF_APPROVAL");
+        withoutBudget.setNeedsBudget(Boolean.FALSE);
+        proposalRepository.saveAndFlush(withoutBudget);
+
+        mockMvc.perform(post("/api/ovcaf/proposals/{id}/validate", withoutBudget.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcafToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validationBody("APPROVED_ENDORSED", null, true)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error", containsString("forwarded by OVCRIGE")));
+
+        assertEquals("FOR_OVCAF_APPROVAL", jdbcTemplate.queryForObject(
+                "SELECT status FROM proposals WHERE id = ?", String.class, withoutBudget.getId()));
+        assertTrue(validationRepository.findByProposalId(withoutBudget.getId()).isEmpty());
     }
 
     @Test
@@ -538,13 +586,16 @@ class OcOvcafWorkflowApiTest {
     @Test
     void aDuplicateApprovalIsRefusedAndDoesNotOverwriteTheRecordedSo() throws Exception {
         Proposal proposal = proposal("FOR_OC_APPROVAL");
+        proposal.setNeedsBudget(Boolean.TRUE);
+        proposalRepository.saveAndFlush(proposal);
         MockMultipartFile file = new MockMultipartFile("soFile", "SO.pdf", "application/pdf", PDF);
 
-        mockMvc.perform(approveRequest(proposal.getId(), file, "SO-2026-100", "true")
+        mockMvc.perform(approveRequest(proposal.getId(), file, "SO-2026-100", null)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(approveRequest(proposal.getId(), file, "SO-DIFFERENT", "true")
+        // The proposal is no longer awaiting the Chancellor, so a second approval is refused.
+        mockMvc.perform(approveRequest(proposal.getId(), file, "SO-DIFFERENT", null)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").exists());
@@ -553,7 +604,7 @@ class OcOvcafWorkflowApiTest {
         Map<String, Object> row = jdbcTemplate.queryForMap(
                 "SELECT so_number, status FROM proposals WHERE id = ?", proposal.getId());
         assertEquals("SO-2026-100", row.get("so_number"));
-        assertEquals("FOR_OVCAF_APPROVAL", row.get("status"));
+        assertEquals("APPROVED", row.get("status"));
     }
 
     /**
@@ -647,17 +698,16 @@ class OcOvcafWorkflowApiTest {
                 "SELECT from_status, to_status, actor_role, actor_name "
                         + "FROM proposal_status_history WHERE proposal_id = ?", proposal.getId());
         assertEquals("FOR_OC_APPROVAL", history.get("from_status"));
-        assertEquals("FOR_OVCAF_APPROVAL", history.get("to_status"));
+        assertEquals("APPROVED", history.get("to_status"));
         assertEquals("OC", history.get("actor_role"));
         assertEquals("Chancellor", history.get("actor_name"));
         assertEquals(1, historyCount(proposal.getId()));
     }
 
-    /** A proposal OVCAF may evaluate: OC approval and SO are already recorded. */
+    /** A proposal OVCRIGE routed to OVCAF for budget validation. */
     private Proposal ovcafProposal() {
         Proposal proposal = proposal("FOR_OVCAF_APPROVAL");
-        proposal.setSoNumber("SO-2026-OVCAF-" + System.nanoTime());
-        proposal.setSoUploadedAt(java.time.LocalDateTime.now());
+        proposal.setNeedsBudget(Boolean.TRUE);
         return proposalRepository.saveAndFlush(proposal);
     }
 
@@ -699,13 +749,15 @@ class OcOvcafWorkflowApiTest {
                 .andExpect(status().isCreated());
 
         proposalRepository.flush();
-        assertEquals("READY_FOR_RELEASE", jdbcTemplate.queryForObject(
+        assertEquals("FOR_OC_APPROVAL", jdbcTemplate.queryForObject(
                 "SELECT status FROM proposals WHERE id = ?", String.class, proposal.getId()));
-        assertEquals(1, ocNotifications("Budget Approved by OVCAF"),
+        assertEquals(1, ocNotifications("Budget Validated by OVCAF"),
                 "OVCAF approving the budget must tell the Chancellor's Office exactly once");
+        assertEquals(0, ocNotifications("Proposal Approved for Implementation"),
+                "OVCAF must never issue the final approval itself");
         assertEquals(1, jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM proposal_status_history WHERE proposal_id = ? "
-                        + "AND from_status = 'FOR_OVCAF_APPROVAL' AND to_status = 'READY_FOR_RELEASE'",
+                        + "AND from_status = 'FOR_OVCAF_APPROVAL' AND to_status = 'FOR_OC_APPROVAL'",
                 Integer.class, proposal.getId()),
                 "the OVCAF transition must be audited");
 
@@ -715,7 +767,7 @@ class OcOvcafWorkflowApiTest {
                         .content(validationBody("APPROVED_ENDORSED", null, true))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcafToken))
                 .andExpect(status().isConflict());
-        assertEquals(1, ocNotifications("Budget Approved by OVCAF"));
+        assertEquals(1, ocNotifications("Budget Validated by OVCAF"));
     }
 
     @Test
@@ -822,6 +874,137 @@ class OcOvcafWorkflowApiTest {
                 "SELECT count(*) FROM ovcaf_validations WHERE proposal_id = ?",
                 Integer.class, proposal.getId()),
                 "an incomplete approval must not create a validation record");
+    }
+
+    private int ovcafNotificationCount(String title) {
+        return jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM notifications WHERE user_id = ? AND title = ?",
+                Integer.class, ovcaf.getId(), title);
+    }
+
+    /**
+     * The routing decision belongs to OVCRIGE alone. Neither the Chancellor's Office,
+     * which receives the proposal later, nor the proponent may choose the budget route.
+     */
+    @Test
+    void onlyOvcrigeCanChooseTheBudgetRoute() throws Exception {
+        Proposal proposal = proposal("REC_APPROVED");
+
+        mockMvc.perform(forwardToOvcaf(proposal.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(forwardToOc(proposal.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(forwardToOvcaf(proposal.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + proponentToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(forwardToOc(proposal.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + proponentToken))
+                .andExpect(status().isForbidden());
+
+        assertEquals("REC_APPROVED", jdbcTemplate.queryForObject(
+                "SELECT status FROM proposals WHERE id = ?", String.class, proposal.getId()));
+        assertNull(jdbcTemplate.queryForObject(
+                "SELECT needs_budget FROM proposals WHERE id = ?", Boolean.class, proposal.getId()));
+        assertEquals(0, historyCount(proposal.getId()), "a refused action records nothing");
+        assertEquals(0, ocNotifications("Final Approval Required"),
+                "the Chancellor's Office must not be alerted by a refused route");
+    }
+
+    /**
+     * A proposal can be routed only from OVCRIGE's second stage. Once the proposal has
+     * moved on, re-routing it is refused rather than silently rewriting the decision.
+     */
+    @Test
+    void aProposalCannotBeRoutedOutsideOvcrigesSecondStage() throws Exception {
+        Proposal atOc = proposal("FOR_OC_APPROVAL");
+        proposalRepository.saveAndFlush(atOc);
+
+        mockMvc.perform(forwardToOvcaf(atOc.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcrigeToken))
+                .andExpect(status().isForbidden());
+
+        assertEquals("FOR_OC_APPROVAL", jdbcTemplate.queryForObject(
+                "SELECT status FROM proposals WHERE id = ?", String.class, atOc.getId()));
+
+        // At FOR_OC_APPROVAL an OVCRIGE forward-to-oc is a no-op; once approved the
+        // proposal is final, so the same call is refused.
+        Proposal approved = proposal("APPROVED");
+        proposalRepository.saveAndFlush(approved);
+
+        mockMvc.perform(forwardToOc(approved.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcrigeToken))
+                .andExpect(status().isForbidden());
+
+        assertEquals("APPROVED", jdbcTemplate.queryForObject(
+                "SELECT status FROM proposals WHERE id = ?", String.class, approved.getId()));
+    }
+
+    /** Path A: OVCRIGE routes to OVCAF, and only OVCAF is asked to act. */
+    @Test
+    void ovcrigeRoutesAProposalToOvcafAndOnlyOvcafIsAlerted() throws Exception {
+        Proposal proposal = proposal("REC_APPROVED");
+
+        mockMvc.perform(forwardToOvcaf(proposal.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcrigeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FOR_OVCAF_APPROVAL"));
+
+        proposalRepository.flush();
+        assertEquals("FOR_OVCAF_APPROVAL", jdbcTemplate.queryForObject(
+                "SELECT status FROM proposals WHERE id = ?", String.class, proposal.getId()));
+        assertEquals(Boolean.TRUE, jdbcTemplate.queryForObject(
+                "SELECT needs_budget FROM proposals WHERE id = ?", Boolean.class, proposal.getId()),
+                "the route itself records that the budget must be validated");
+        assertEquals(1, ovcafNotificationCount("Proposal for OVCAF Budget Validation"),
+                "OVCAF is notified of the proposal routed to it");
+        assertEquals(0, ocNotifications("Final Approval Required"),
+                "the Chancellor's Office is not responsible yet");
+
+        Map<String, Object> history = jdbcTemplate.queryForMap(
+                "SELECT from_status, to_status, actor_role, actor_name "
+                        + "FROM proposal_status_history WHERE proposal_id = ?", proposal.getId());
+        assertEquals("REC_APPROVED", history.get("from_status"));
+        assertEquals("FOR_OVCAF_APPROVAL", history.get("to_status"));
+        assertEquals("OVCRIGE", history.get("actor_role"), "the office that routed is recorded");
+        assertEquals("OVCRIGE Director", history.get("actor_name"));
+    }
+
+    /** Path B: OVCRIGE routes straight to OC and OVCAF is never involved. */
+    @Test
+    void ovcrigeRoutesAProposalStraightToOcWithoutBudgetValidation() throws Exception {
+        Proposal proposal = proposal("REC_APPROVED");
+
+        mockMvc.perform(forwardToOc(proposal.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcrigeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FOR_OC_APPROVAL"));
+
+        proposalRepository.flush();
+        assertEquals("FOR_OC_APPROVAL", jdbcTemplate.queryForObject(
+                "SELECT status FROM proposals WHERE id = ?", String.class, proposal.getId()));
+        assertEquals(Boolean.FALSE, jdbcTemplate.queryForObject(
+                "SELECT needs_budget FROM proposals WHERE id = ?", Boolean.class, proposal.getId()),
+                "the route itself records that no budget validation is required");
+        assertEquals(1, ocNotifications("Final Approval Required"),
+                "the Chancellor's Office is notified of the proposal routed to it");
+        assertEquals(0, ovcafNotifications(NotificationTypes.FUNDING).size(),
+                "OVCAF is never asked to validate a budget it was not routed");
+
+        mockMvc.perform(get("/api/ovcaf/proposals")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcafToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id",
+                        org.hamcrest.Matchers.not(hasItem(proposal.getId().intValue()))));
+        mockMvc.perform(get("/api/ovcaf/proposals/{id}", proposal.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcafToken))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(approveRequest(proposal.getId(), null, "SO-2026-400", null)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.proposal.status").value("APPROVED"));
     }
 
     @Test

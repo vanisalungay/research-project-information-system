@@ -41,7 +41,7 @@ test('milestones and real transitions are ordered newest first by raw timestamp'
     [
       'Forwarded to Chancellor',
       'REC Approved',
-      'Forwarded to REC',
+      'Forwarded to REC by the OVCRIGE',
       'RPS Endorsed',
       'Proposal Submitted',
     ],
@@ -75,7 +75,7 @@ test('the current stage stays first even without a history timestamp', () => {
     endorsedAt: '2026-11-02T10:00:00',
   }
   const timeline = buildProposalTimeline(proposal, [])
-  assert.equal(timeline[0].label, 'Forwarded to REC')
+  assert.equal(timeline[0].label, 'Forwarded to REC by the OVCRIGE')
   assert.equal(timeline[0].state, 'active')
 })
 
@@ -125,7 +125,7 @@ test('undated intermediate milestones still sort in workflow order', () => {
     [
       'Forwarded to Chancellor',
       'REC Approved',
-      'Forwarded to REC',
+      'Forwarded to REC by the OVCRIGE',
       'RPS Endorsed',
       'Proposal Submitted',
     ],
@@ -149,7 +149,7 @@ test('the six milestone labels are preserved', () => {
   for (const label of [
     'Proposal Submitted',
     'RPS Endorsed',
-    'Forwarded to REC',
+    'Forwarded to REC by the OVCRIGE',
     'REC Approved',
     'Forwarded to Chancellor',
     'Final Approval',

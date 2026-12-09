@@ -7,8 +7,8 @@
  * implementation (APPROVED, RELEASED or IMPLEMENTATION - see
  * IMPLEMENTATION_STATUSES) AND carry the Office of the Chancellor's recorded
  * Special Order (SO number + recorded time). The backend additionally requires the
- * persisted OVCAF budget approval when the Chancellor routed the proposal through
- * budget evaluation. The frontend only uses this to decide which actions to offer;
+ * persisted OVCAF budget approval when OVCRIGE routed the proposal through OVCAF
+ * for budget validation. The frontend only uses this to decide which actions to offer;
  * every quarterly report request is still validated by the backend.
  */
 
@@ -74,9 +74,10 @@ export function isReportableProject(proposal) {
  * True when the project may create quarterly progress reports: approved for
  * implementation with a recorded Office of the Chancellor SO. Approval alone is
  * never enough, and a status containing "APPROVED" is not treated as the approval
- * record. When the Chancellor required budget evaluation, the backend additionally
- * requires the persisted OVCAF approval; the proposal list does not carry that
- * record, so the backend remains authoritative for that part of the chain.
+ * record. When OVCRIGE routed the proposal through OVCAF for budget validation, the
+ * backend additionally requires the persisted OVCAF approval; the proposal list does
+ * not carry that record, so the backend remains authoritative for that part of the
+ * chain.
  */
 export function isQuarterlyReportEligible(proposal) {
   return isApprovedForImplementation(proposal) && hasRecordedOcApproval(proposal)

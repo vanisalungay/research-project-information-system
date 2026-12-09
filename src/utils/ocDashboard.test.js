@@ -44,9 +44,9 @@ test('the dashboard reuses the shared design layer', () => {
   assert.ok(DASHBOARD.includes('end-table'), 'the shared table must be used')
 })
 
-test('the three statistics are bound to real data, never typed in', () => {
+test('the two statistics are bound to real data, never typed in', () => {
   const values = [...DASHBOARD.matchAll(/dash-stat-value">\s*([^\n<]+)/g)].map((m) => m[1].trim())
-  assert.equal(values.length, 3, 'the dashboard must render its three statistics')
+  assert.equal(values.length, 2, 'the dashboard must render its two statistics')
   for (const value of values) {
     assert.ok(value.startsWith('{{'), `a statistic is hardcoded instead of counted: "${value}"`)
   }
@@ -54,19 +54,26 @@ test('the three statistics are bound to real data, never typed in', () => {
   for (const [label, binding] of [
     ['Pending Final Approval', '{{ stats.pending }}'],
     ['Approved / Released', '{{ stats.approved }}'],
-    ['Sent to OVCAF (Budget)', '{{ stats.sentToOvcaf }}'],
   ]) {
     assert.ok(DASHBOARD.includes(label), `the "${label}" card label must be kept`)
     assert.ok(DASHBOARD.includes(binding), `the "${label}" card must use ${binding}`)
   }
+
+  // OC no longer decides the budget route, so it no longer counts proposals forwarded to
+  // OVCAF: that queue belongs to OVCAF from the moment OVCRIGE routes it there.
+  assert.ok(!DASHBOARD.includes('Sent to OVCAF'), 'the OVCAF budget card is not the Chancellor\'s')
+  assert.ok(!DASHBOARD.includes('sentToOvcaf'), 'and no dead binding is left behind')
 })
 
 test('the title, subtitle and both endpoints are unchanged', () => {
   assert.match(DASHBOARD, /class="dash-banner-title">CHANCELLOR DASHBOARD</, 'the title must be kept')
+  // The Chancellor makes the final approval and issues the Special Order - never the budget
+  // determination, which is OVCAF's responsibility.
   assert.ok(
-    DASHBOARD.includes('Office of the Chancellor — Final Approval, Budget Determination &amp; Special Orders (SO)'),
-    'the subtitle must be kept',
+    DASHBOARD.includes('Office of the Chancellor — Final Approval &amp; Special Orders (SO)'),
+    'the subtitle must describe the Chancellor\'s own responsibility',
   )
+  assert.ok(!DASHBOARD.includes('Budget Determination'), 'the budget responsibility is not the Chancellor\'s')
 
   assert.ok(
     DASHBOARD.includes("api.get('/api/proposals?statusIn=FOR_OC_APPROVAL&sort=submittedAt')"),
@@ -74,9 +81,19 @@ test('the title, subtitle and both endpoints are unchanged', () => {
   )
   assert.ok(
     DASHBOARD.includes(
-      "api.get('/api/proposals?statusIn=FOR_OVCAF_APPROVAL&statusIn=APPROVED&statusIn=READY_FOR_RELEASE&statusIn=RELEASED&sort=submittedAt')",
+      "api.get('/api/proposals?statusIn=APPROVED&statusIn=READY_FOR_RELEASE&statusIn=RELEASED&sort=submittedAt')",
     ),
-    'the approved fetch must keep its status filters and sort by submission',
+    'the approved fetch keeps the legacy approved statuses and sorts by submission',
+  )
+  // FOR_OVCAF_APPROVAL belongs to OVCAF's budget queue. OC can never act on it, so it must
+  // not appear on the Chancellor's dashboard at all.
+  assert.ok(
+    !DASHBOARD.includes('statusIn=FOR_OVCAF_APPROVAL'),
+    'the OVCAF budget queue must not be pulled into the Chancellor\'s lists',
+  )
+  assert.ok(
+    !DASHBOARD.includes('statusIn=REC_APPROVED') && !DASHBOARD.includes('statusIn=OVC_APPROVED'),
+    'the OVCRIGE routing statuses belong to OVCRIGE',
   )
 })
 
@@ -122,8 +139,8 @@ test('the empty states are the real ones, not placeholder text', () => {
     'the final-approval empty state must be kept',
   )
   assert.ok(
-    DASHBOARD.includes('Approved proposals and those forwarded to Finance/OVCAF for budget processing will appear here.'),
-    'the approved empty state must be kept',
+    DASHBOARD.includes('Proposals the Office of the Chancellor has approved for implementation will appear here.'),
+    'the approved empty state must describe the Chancellor\'s own decision',
   )
 })
 

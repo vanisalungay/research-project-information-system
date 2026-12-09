@@ -314,12 +314,19 @@ test('the administrator sees Dashboard, account management, master data and the 
   const items = navItems().filter((item) => item.roles.includes('RPS_ADMIN'))
   const main = items.filter((item) => item.section === 'main')
 
-  // The administrator manages accounts, Dean assignments, the Priority Agenda master data
+  // The administrator manages accounts, Dean assignments, the Proposal Form Management
+  // page (Priority Agenda master data and the institutional Line-Item Budget template)
   // and reads the audit log. The ORPS staff surfaces - the Call for Proposals, the
   // quarterly reports and the review queues - belong to RPS Staff.
   assert.deepEqual(
     main.map((item) => item.text),
-    ['Dashboard', 'User Accounts', 'Dean Role Management', 'Priority Agendas', 'Activity Log'],
+    [
+      'Dashboard',
+      'User Accounts',
+      'Dean Role Management',
+      'Proposal Form Management',
+      'Activity Log',
+    ],
     'the administrator main navigation must be exactly these five items',
   )
   assert.deepEqual(
@@ -388,7 +395,13 @@ test('the sidebar the administrator actually sees is the administrator items', (
 
   assert.deepEqual(
     admin.main,
-    ['Dashboard', 'User Accounts', 'Dean Role Management', 'Priority Agendas', 'Activity Log'],
+    [
+      'Dashboard',
+      'User Accounts',
+      'Dean Role Management',
+      'Proposal Form Management',
+      'Activity Log',
+    ],
     'the rendered administrator sidebar must be exactly these items',
   )
   assert.deepEqual(

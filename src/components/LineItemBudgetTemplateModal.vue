@@ -11,10 +11,16 @@
         <header class="budget-template-header">
           <div class="budget-template-heading">
             <h2 id="line-item-budget-template-title">{{ title }}</h2>
-            <p class="budget-template-file">{{ fileName }}</p>
+            <p class="budget-template-file">{{ loading ? 'Loading…' : fileLine }}</p>
           </div>
           <div class="budget-template-header-actions">
-            <a class="btn-download" :href="url" :download="fileName">
+            <button
+              class="btn-download"
+              :disabled="
+                loading || downloading || Boolean(loadError) || !activeVersion || activeFileMissing
+              "
+              @click="downloadTemplate"
+            >
               <svg
                 width="16"
                 height="16"
@@ -27,8 +33,8 @@
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              Download
-            </a>
+              {{ downloading ? 'Downloading…' : 'Download' }}
+            </button>
             <button
               ref="closeIconRef"
               class="close-btn"
@@ -40,24 +46,47 @@
           </div>
         </header>
 
-        <!-- BODY: the official template itself, rendered in place -->
-        <div class="budget-template-body">
-          <p v-if="previewKind === PREVIEW_PDF" class="budget-template-hint">
-            Scroll inside the frame to read the whole template. If it does not appear, use Download
-            to open it in your PDF viewer.
-          </p>
-          <p v-if="previewKind === PREVIEW_UNSUPPORTED" class="budget-template-state">
-            In-browser preview is not available for {{ typeLabel }} files. Use Download to open the
-            template in its own application.
-          </p>
-          <iframe
-            v-else-if="previewKind === PREVIEW_PDF"
-            class="budget-template-frame"
-            :src="url"
-            :title="title"
-          ></iframe>
-          <img v-else class="budget-template-image" :src="url" :alt="title" />
+        <!-- BODY: the active template itself, fetched from the backend and rendered in
+             place. This is the modal's only scroll area; with a PDF the viewer inside
+             the frame scrolls instead. -->
+        <div
+          class="budget-template-body"
+          :class="{ 'is-preview': showPreview, 'is-text': !showPreview }"
+        >
+          <p v-if="loading" class="budget-template-state">Loading the Line-Item Budget template…</p>
+          <div v-else-if="loadError" class="budget-template-state">
+            <p role="alert">{{ loadError }}</p>
+            <button class="btn-secondary" @click="loadTemplate">Retry</button>
+          </div>
+          <div v-else-if="!activeVersion" class="budget-template-state">
+            <p class="budget-template-empty-title">{{ TEMPLATE_EMPTY_MESSAGE }}</p>
+            <p>{{ emptyInstruction }}</p>
+            <p>
+              Once the RPS Administrator uploads the official blank form, it appears here and can be
+              downloaded.
+            </p>
+          </div>
+          <template v-else>
+            <iframe
+              v-if="previewUrl"
+              class="budget-template-frame"
+              :src="previewUrl"
+              :title="title"
+            ></iframe>
+            <div v-else class="budget-template-state">
+              <p class="budget-template-preview-error" role="alert">
+                {{ previewError || 'The template preview could not be loaded.' }}
+              </p>
+              <p v-if="activeFileMissing">
+                The official blank form is still recorded as active, but its stored file is
+                missing from the server. Contact the RPS Administrator so it can be uploaded again.
+              </p>
+              <p v-else>Use Download to open the active template in your PDF viewer.</p>
+              <button class="btn-secondary" @click="loadPreview">Retry preview</button>
+            </div>
+          </template>
         </div>
+        <p v-if="actionError" class="budget-template-error" role="alert">{{ actionError }}</p>
 
         <!-- FOOTER: an always visible Close action besides the header icon -->
         <footer class="budget-template-footer">
@@ -71,27 +100,28 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
-  PREVIEW_PDF,
-  PREVIEW_UNSUPPORTED,
-  fileTypeLabel,
-  previewKindOf,
-} from '@/utils/documentPreview'
+  DOCUMENT_TEMPLATE_TYPE,
+  TEMPLATE_EMPTY_INSTRUCTION,
+  TEMPLATE_EMPTY_MESSAGE,
+  fetchDocumentTemplate,
+  fetchDocumentTemplateBlob,
+  formatTemplateDate,
+  saveTemplateBlob,
+  templateErrorMessage,
+} from '@/utils/documentTemplates'
 import {
-  LINE_ITEM_BUDGET_TEMPLATE_FILE_NAME,
+  LINE_ITEM_BUDGET_TEMPLATE_FALLBACK_FILE_NAME,
   LINE_ITEM_BUDGET_TEMPLATE_TITLE,
-  LINE_ITEM_BUDGET_TEMPLATE_URL,
 } from '@/utils/budgetTemplate'
 
 /**
- * Read-only viewer for the official Line-Item Budget template of the Create
+ * Read-only viewer for the active Line-Item Budget template of the Create
  * Proposal form (section 25).
  *
- * It displays the actual shipped template file - a PDF rendered by the browser's
- * own viewer inside an iframe (which scrolls internally, so a multi-page template
- * never moves the modal header), an image in an <img> (contained, never stretched
- * or cropped), and a readable message for formats the browser cannot display
- * in-app. The proponent therefore reads the template's format without downloading
- * it; Download stays available from the header.
+ * The template is not a file shipped with the frontend any more: the modal asks the
+ * backend for the template that is active right now and renders those bytes in an
+ * iframe, so a replacement made by the administrator is visible immediately, with no
+ * rebuild or redeploy. Download uses the same authenticated endpoint.
  *
  * The modal is teleported to <body> so it is never clipped by the Create Proposal
  * modal it is opened from, and Escape closes it like the other modals of the app.
@@ -100,35 +130,137 @@ import {
 const props = defineProps({
   /** Modal title. */
   title: { type: String, default: LINE_ITEM_BUDGET_TEMPLATE_TITLE },
-  /** Stored template file name, used for the viewer decision and Download. */
-  fileName: { type: String, default: LINE_ITEM_BUDGET_TEMPLATE_FILE_NAME },
-  /** URL of the template (a static asset from public/templates). */
-  url: { type: String, default: LINE_ITEM_BUDGET_TEMPLATE_URL },
 })
 
 const emit = defineEmits(['close'])
 
-/** How the shipped template is displayed: 'pdf', 'image' or 'unsupported'. */
-const previewKind = computed(() => previewKindOf(props.fileName))
-/** Short file-type label shown in the fallback message ("PDF", "DOCX", ...). */
-const typeLabel = computed(() => fileTypeLabel(props.fileName))
+const loading = ref(true)
+const loadError = ref('')
+const actionError = ref('')
+const downloading = ref(false)
+/** Metadata of the active LIB template; null activeVersion means none was uploaded. */
+const meta = ref(null)
+const previewError = ref('')
+/** Original file name of the active version, shown in the header. */
+const fileName = ref(LINE_ITEM_BUDGET_TEMPLATE_FALLBACK_FILE_NAME)
+/** Object URL of the downloaded bytes, never a server path. */
+const previewUrl = ref('')
 
 const closeIconRef = ref(null)
+
+const activeVersion = computed(() => meta.value?.activeVersion || null)
+/**
+ * The active version exists but its stored PDF is gone. This is a retrieval error,
+ * not the empty state: the proponent cannot upload a template, so the modal names
+ * the missing file and points to the RPS Administrator.
+ */
+const activeFileMissing = computed(() => Boolean(meta.value?.activeFileMissing))
+const showPreview = computed(() => Boolean(previewUrl.value) && !loading.value && !loadError.value)
+const emptyInstruction = computed(
+  () =>
+    TEMPLATE_EMPTY_INSTRUCTION[DOCUMENT_TEMPLATE_TYPE.LIB] ||
+    'The RPS Administrator must upload the official blank Line-Item Budget form.',
+)
+const fileLine = computed(() => {
+  const version = activeVersion.value
+  if (!version) return TEMPLATE_EMPTY_MESSAGE
+  const updated = formatTemplateDate(version.createdAt)
+  return [
+    `Filename: ${version.originalFileName || fileName.value}`,
+    updated ? `Last Updated: ${updated}` : '',
+    activeFileMissing.value ? 'File missing on server' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+})
+
+function releasePreview() {
+  if (previewUrl.value) {
+    URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = ''
+  }
+}
+
+/** Fetch the metadata first; only an active template has bytes to preview. */
+async function loadTemplate() {
+  releasePreview()
+  loading.value = true
+  loadError.value = ''
+  previewError.value = ''
+  try {
+    meta.value = await fetchDocumentTemplate(DOCUMENT_TEMPLATE_TYPE.LIB)
+  } catch (error) {
+    loadError.value = templateErrorMessage(
+      error,
+      'The Line-Item Budget template could not be loaded. Try again.',
+    )
+    loading.value = false
+    return
+  }
+  fileName.value =
+    activeVersion.value?.originalFileName || LINE_ITEM_BUDGET_TEMPLATE_FALLBACK_FILE_NAME
+  loading.value = false
+  if (activeVersion.value) {
+    await loadPreview()
+  }
+}
+
+async function loadPreview() {
+  releasePreview()
+  previewError.value = ''
+  try {
+    const blob = await fetchDocumentTemplateBlob(DOCUMENT_TEMPLATE_TYPE.LIB)
+    previewUrl.value = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }))
+  } catch (error) {
+    previewError.value = templateErrorMessage(
+      error,
+      'The Line-Item Budget template preview could not be loaded. Try again.',
+    )
+  }
+}
+
+async function downloadTemplate() {
+  downloading.value = true
+  actionError.value = ''
+  try {
+    const blob = await fetchDocumentTemplateBlob(DOCUMENT_TEMPLATE_TYPE.LIB, { download: true })
+    saveTemplateBlob(blob, fileName.value)
+  } catch (error) {
+    actionError.value = templateErrorMessage(
+      error,
+      'The Line-Item Budget template could not be downloaded. Try again.',
+    )
+  } finally {
+    downloading.value = false
+  }
+}
 
 // Escape closes the modal, like the other modals in the application.
 function onKeydown(e) {
   if (e.key === 'Escape') emit('close')
 }
 
+/**
+ * While the modal is open the page behind it does not scroll: only the modal's own
+ * area (or the PDF viewer inside the frame) scrolls, so there is never a second,
+ * competing scrollbar. The previous value is restored verbatim on close.
+ */
+let previousBodyOverflow = ''
+
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
+  previousBodyOverflow = document.body.style.overflow
+  document.body.style.overflow = 'hidden'
   // Move the focus into the dialog so the keyboard (and Escape) reaches it.
   await nextTick()
   closeIconRef.value?.focus?.()
+  await loadTemplate()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
+  document.body.style.overflow = previousBodyOverflow
+  releasePreview()
 })
 </script>
 
@@ -255,23 +387,25 @@ onBeforeUnmount(() => {
    The template fills the modal body: the PDF is rendered by the browser's own
    viewer inside the iframe (it scrolls internally), while an image or the
    fallback message can scroll in this area on a short screen. */
+/* Exactly one scroll region at a time: with a PDF the browser's viewer inside the
+   frame scrolls and this area clips; while loading, empty, failed or listing the
+   version history there is no frame, so this area scrolls instead. Both states
+   keep the header and footer in place. */
 .budget-template-body {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: auto;
   background: #f8fafc;
 }
 
-.budget-template-hint {
-  flex-shrink: 0;
-  margin: 0;
-  padding: 8px 24px;
-  background: #fff;
-  border-bottom: 1px solid #e2e8f0;
-  font-size: var(--ui-font-caption);
-  color: var(--ui-text-muted);
+.budget-template-body.is-preview {
+  overflow: hidden;
+}
+
+.budget-template-body.is-text {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .budget-template-frame {
@@ -282,22 +416,56 @@ onBeforeUnmount(() => {
   background: #fff;
 }
 
-.budget-template-image {
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 0;
-  padding: 16px;
-  box-sizing: border-box;
-  object-fit: contain; /* keeps the aspect ratio, never stretched or cropped */
-}
-
 .budget-template-state {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   margin: 0;
   padding: 32px 24px;
   text-align: center;
   font-size: var(--ui-font-body);
   line-height: var(--ui-line-body);
   color: var(--ui-text-muted);
+}
+
+.budget-template-state p {
+  margin: 0;
+  max-width: 56ch;
+}
+
+.budget-template-empty-title {
+  font-size: var(--ui-font-card-title);
+  font-weight: var(--ui-weight-semibold);
+  color: #0f172a;
+}
+
+.budget-template-preview-error {
+  color: #991b1b;
+}
+
+.budget-template-state .btn-secondary {
+  margin-top: 4px;
+}
+
+/* A failed Download is reported in place and never replaces the visible template. */
+.budget-template-error {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 10px 24px;
+  background: #fef2f2;
+  border-top: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: var(--ui-font-caption);
+}
+
+@media (prefers-color-scheme: dark) {
+  .budget-template-error {
+    background: #450a0a;
+    border-top-color: #7f1d1d;
+    color: #fecaca;
+  }
 }
 
 /* ===== FOOTER ===== */

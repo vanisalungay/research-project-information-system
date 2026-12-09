@@ -129,7 +129,7 @@ export default {
     padding: 25px;
     font-family: var(--ui-font-ui);
     background: #f5f7fb;
-    min-height: 100vh;
+    min-height: 100%;
     width: 136%;
 }
 

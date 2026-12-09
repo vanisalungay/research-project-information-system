@@ -38,9 +38,16 @@ public class OvcafService {
      */
     private static final Set<String> OVCAF_DETAIL_STATUSES = CurrentUser.OVCAF_VISIBLE_STATUSES;
 
-    /** The statuses the proposals page lists, in workflow order. */
+    /**
+     * The statuses the proposals page lists, in workflow order. OVCAF receives a
+     * proposal only when OVCRIGE routes it to budget validation (Path A): it validates
+     * the budget at FOR_OVCAF_APPROVAL and then forwards the proposal to the
+     * Chancellor's Office (FOR_OC_APPROVAL). READY_FOR_RELEASE and RELEASED are the
+     * legacy post-OC fund-release states and are still listed so old records keep
+     * their history.
+     */
     private static final List<String> OVCAF_LIST_STATUSES = List.of(
-            "FOR_OVCAF_APPROVAL", "READY_FOR_RELEASE", "APPROVED", "RELEASED");
+            "FOR_OVCAF_APPROVAL", "FOR_OC_APPROVAL", "READY_FOR_RELEASE", "APPROVED", "RELEASED");
 
     /** The six financial-validation checklist items and the label shown to the reviewer. */
     private static final Map<String, String> CHECKLIST_LABELS;
@@ -89,7 +96,10 @@ public class OvcafService {
      */
     public List<OvcafProposalResponse> getPendingValidationProposals() {
         List<Proposal> proposals = proposalRepository.findByStatus("FOR_OVCAF_APPROVAL").stream()
-                .filter(OvcafService::hasCompletedOcApproval)
+                // Only OVCRIGE creates this status, by routing a REC-approved proposal
+                // to OVCAF. A record that carries it without that classification is a
+                // legacy leftover and is not presented as newly received.
+                .filter(OvcafService::isBudgetRouteProposal)
                 .collect(Collectors.toCollection(ArrayList::new));
         Map<Long, LocalDateTime> receipts = receiptDates(proposals);
         proposals.sort(receivedAtComparator(receipts, true)
@@ -151,11 +161,10 @@ public class OvcafService {
     /** The OVCAF-visible proposals, newest receipt first. */
     private List<Proposal> loadOvcafVisibleProposals() {
         return proposalRepository.findByStatusIn(OVCAF_LIST_STATUSES).stream()
-                // A proposal only becomes OVCAF's concern after the Office of the
-                // Chancellor has recorded its final approval and Special Order. A record
-                // that merely carries an OVCAF-adjacent status (for example one advanced
-                // by hand while its OC approval failed) must not appear as received.
-                .filter(OvcafService::hasCompletedOcApproval)
+                // OVCAF only sees the budget route (Path A). A proposal OVCRIGE sent
+                // straight to OC has needs_budget=false and must never appear as
+                // OVCAF's, even though both paths pass through FOR_OC_APPROVAL.
+                .filter(OvcafService::isBudgetRouteProposal)
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
@@ -177,22 +186,22 @@ public class OvcafService {
         return receipts;
     }
 
-    /** The actual moment OVCAF received the proposal; SO upload is the recorded fallback. */
+    /** The actual moment OVCAF received the proposal; its last update is the fallback. */
     private static LocalDateTime receivedAtOf(Proposal proposal, Map<Long, LocalDateTime> receipts) {
         LocalDateTime event = proposal.getId() == null ? null : receipts.get(proposal.getId());
-        return event != null ? event : proposal.getSoUploadedAt();
+        return event != null ? event : proposal.getUpdatedAt();
     }
 
     private LocalDateTime receivedAtFor(Proposal proposal) {
         if (proposal == null || proposal.getId() == null) {
-            return proposal == null ? null : proposal.getSoUploadedAt();
+            return proposal == null ? null : proposal.getUpdatedAt();
         }
         List<ProposalStatusHistory> rows =
                 statusHistoryRepository.findOvcafReceiptEvents(List.of(proposal.getId()));
         if (!rows.isEmpty()) {
             return rows.get(0).getChangedAt();
         }
-        return proposal.getSoUploadedAt();
+        return proposal.getUpdatedAt();
     }
 
     private static Comparator<Proposal> receivedAtComparator(Map<Long, LocalDateTime> receipts,
@@ -275,11 +284,11 @@ public class OvcafService {
     public OvcafProposalResponse getProposalDetails(Long proposalId) {
         Proposal proposal = proposalRepository.findById(proposalId)
                 .orElseThrow(() -> new IllegalArgumentException("Proposal not found: " + proposalId));
-        // Same visibility rule as the listing: a draft or a proposal that has not reached
-        // OVCAF is reported as not found, so its content is never exposed through this route.
+        // Same visibility rule as the listing: a draft or a proposal that is not on the
+        // budget route is reported as not found, so its content is never exposed here.
         if (proposal.getStatus() == null
                 || !OVCAF_DETAIL_STATUSES.contains(proposal.getStatus().toUpperCase(Locale.ROOT))
-                || !hasCompletedOcApproval(proposal)) {
+                || !isBudgetRouteProposal(proposal)) {
             throw new IllegalArgumentException("Proposal not found: " + proposalId);
         }
         return mapToResponse(proposal, receivedAtFor(proposal));
@@ -293,12 +302,15 @@ public class OvcafService {
         Proposal proposal = proposalRepository.findById(proposalId)
                 .orElseThrow(() -> new IllegalArgumentException("Proposal not found: " + proposalId));
 
-        // OVCAF's decision is a separate institutional act from the Chancellor's. It is
-        // only valid for a proposal whose OC final approval and SO have been recorded,
-        // and only while the proposal is actually awaiting budget evaluation - so a
-        // repeated or stale request can never overwrite an earlier OVCAF record or
-        // advance a proposal that has already moved on.
-        requireCompletedOcApproval(proposal);
+        // OVCAF's validation is a separate institutional act from the Chancellor's. It
+        // is only valid for a proposal OVCRIGE routed to budget validation, and only
+        // while the proposal is actually awaiting budget evaluation - so a repeated or
+        // stale request can never overwrite an earlier OVCAF record or advance a
+        // proposal that has already moved on.
+        if (Boolean.FALSE.equals(proposal.getNeedsBudget())) {
+            throw new IllegalStateException(
+                    "OVCAF only validates budgets for proposals forwarded by OVCRIGE for budget validation.");
+        }
         requireAwaitingBudgetEvaluation(proposal);
 
         String decision = request.getDecision();
@@ -316,7 +328,6 @@ public class OvcafService {
         // written reason instead. The backend enforces both rules independently of the
         // form.
         if ("APPROVED_ENDORSED".equals(decision)) {
-            requireIssuedSpecialOrder(proposal);
             requireCompleteChecklist(request);
         } else {
             requireRemarks(remarks);
@@ -349,13 +360,15 @@ public class OvcafService {
         // Update proposal status based on decision
         switch (decision) {
             case "APPROVED_ENDORSED":
-                // The budget is approved, but the project is not yet approved for
-                // implementation: the budget release it requires has not been recorded.
-                // READY_FOR_RELEASE is the existing intermediate state between the two,
-                // and only releaseFunds() performs the final transition to APPROVED.
+                // The budget is validated. OC is the final approving authority in both
+                // paths, so the proposal is handed to the Chancellor's Office - OVCAF
+                // never approves a proposal for implementation itself. needs_budget is
+                // pinned true so the record is never reclassified onto the no-budget
+                // path after budget validation.
                 validation.setBudgetEndorsed(true);
                 validation.setBudgetEndorsedAt(LocalDateTime.now());
-                proposal.setStatus("READY_FOR_RELEASE");
+                proposal.setNeedsBudget(Boolean.TRUE);
+                proposal.setStatus("FOR_OC_APPROVAL");
                 break;
             case "RETURNED_FOR_REVISION":
                 // The reviewing office returns the proposal to ORPS, which owns the
@@ -487,17 +500,20 @@ public class OvcafService {
     }
 
     /**
-     * Endorse budget - record OVCAF's budget approval and make the proposal ready for
-     * the budget release that must precede implementation approval.
+     * Endorse budget - record OVCAF's budget approval and hand the proposal to the
+     * Chancellor's Office for final approval (the SO is issued by OC, after OVCAF).
      */
     @Transactional
     public Proposal endorseBudget(Long proposalId, Long endorsedById) {
         Proposal proposal = proposalRepository.findById(proposalId)
                 .orElseThrow(() -> new IllegalArgumentException("Proposal not found: " + proposalId));
 
-        // Same rules as submitValidation: OVCAF may only act on a proposal whose OC
-        // approval and SO are recorded, and only while it awaits budget evaluation.
-        requireCompletedOcApproval(proposal);
+        // Same rules as submitValidation: OVCAF may only act on a proposal OVCRIGE
+        // routed to budget validation, and only while it awaits budget evaluation.
+        if (Boolean.FALSE.equals(proposal.getNeedsBudget())) {
+            throw new IllegalStateException(
+                    "OVCAF only validates budgets for proposals forwarded by OVCRIGE for budget validation.");
+        }
         requireAwaitingBudgetEvaluation(proposal);
 
         String fromStatus = normaliseStatus(proposal.getStatus());
@@ -527,14 +543,14 @@ public class OvcafService {
         }
         validationRepository.save(validation);
 
-        // The budget is approved, not yet released: READY_FOR_RELEASE is the state the
-        // proposal must be in before releaseFunds() records the release and moves it to
-        // APPROVED (Implementation Approved).
-        proposal.setStatus("READY_FOR_RELEASE");
+        // The budget is validated: the proposal now awaits OC's final approval, which
+        // also issues the Special Order. OVCAF never approves it for implementation.
+        proposal.setNeedsBudget(Boolean.TRUE);
+        proposal.setStatus("FOR_OC_APPROVAL");
         Proposal saved = proposalRepository.save(proposal);
 
-        if (!"READY_FOR_RELEASE".equals(fromStatus)) {
-            recordStatusChange(saved, fromStatus, "READY_FOR_RELEASE", validation.getRemarks(),
+        if (!"FOR_OC_APPROVAL".equals(fromStatus)) {
+            recordStatusChange(saved, fromStatus, "FOR_OC_APPROVAL", validation.getRemarks(),
                     endorser, endorsedById);
         }
 
@@ -546,13 +562,15 @@ public class OvcafService {
     }
 
     /**
-     * Authorize budget release
+     * Authorize budget release (legacy post-OC step kept for records already at
+     * READY_FOR_RELEASE). New proposals never enter that state: OVCAF validates the
+     * budget before OC, and OC's approval is the final one.
      */
     @Transactional
     public Proposal authorizeBudget(Long proposalId, Long authorizedById) {
         Proposal proposal = proposalRepository.findById(proposalId)
                 .orElseThrow(() -> new IllegalArgumentException("Proposal not found: " + proposalId));
-        requireCompletedOcApproval(proposal);
+        requireIssuedSpecialOrder(proposal);
 
         // Authorization only applies to a proposal that is actually awaiting the
         // release. It must never move an Implementation Approved (APPROVED) project
@@ -588,18 +606,20 @@ public class OvcafService {
     }
 
     /**
-     * Release project funds.
+     * Release project funds (legacy post-OC step kept for records already at
+     * READY_FOR_RELEASE).
      *
-     * <p>This is the final step of the budget route: it may only be recorded after
-     * OVCAF has approved the budget, and it is what moves the proposal to
-     * {@code APPROVED} (Implementation Approved). Merely approving the budget never
-     * does that on its own.</p>
+     * <p>In the corrected workflow OVCAF never reaches this state: it validates the
+     * budget before the Chancellor's Office and forwards the proposal to OC, which
+     * issues the SO and approves it for implementation. The route survives so a
+     * historical READY_FOR_RELEASE record can still be completed, and it is gated on
+     * the OC-issued SO so it can never approve a proposal OC has not approved.</p>
      */
     @Transactional
     public Proposal releaseFunds(Long proposalId, Long releasedById) {
         Proposal proposal = proposalRepository.findById(proposalId)
                 .orElseThrow(() -> new IllegalArgumentException("Proposal not found: " + proposalId));
-        requireCompletedOcApproval(proposal);
+        requireIssuedSpecialOrder(proposal);
 
         OvcafValidation validation = validationRepository
                 .findTopByProposalIdOrderByCreatedAtDesc(proposalId)
@@ -685,10 +705,11 @@ public class OvcafService {
                 "RETURNED_TO_RPS",
                 "RETURNED",
                 "REJECTED");
-        // Only proposals with a completed OC approval + SO are OVCAF's to report on;
-        // a record advanced without them is not counted as received from OC.
+        // Only proposals on the budget route are OVCAF's to report on; a proposal
+        // OVCRIGE sent straight to OC was never OVCAF's, even though both paths pass
+        // through FOR_OC_APPROVAL.
         List<Proposal> proposals = proposalRepository.findByStatusIn(ovcafStatuses).stream()
-                .filter(OvcafService::hasCompletedOcApproval)
+                .filter(OvcafService::isBudgetRouteProposal)
                 .toList();
 
         // Calculate totals
@@ -754,17 +775,25 @@ public class OvcafService {
     // ========== Helper Methods ==========
 
     /**
-     * True when the Office of the Chancellor has recorded its final approval and the
-     * Special Order it issued on the proposal itself: an SO number and the time it
-     * was recorded. Both are written in the same transaction as the OC approval, so
-     * either one missing means the OC step did not complete. The workflow status is
-     * deliberately not used as evidence - a proposal can carry an OVCAF-visible
-     * status and still have no OC record (the historic inconsistent records).
+     * True when the proposal is on OVCAF's route: OVCRIGE routed a REC-approved
+     * proposal to budget validation. {@code FOR_OVCAF_APPROVAL} is created only by
+     * that routing, and {@code READY_FOR_RELEASE}/{@code RELEASED} are the legacy
+     * post-OC states of the old flow. {@code FOR_OC_APPROVAL} and {@code APPROVED} are
+     * shared by both paths (OC after OVCAF, or OC straight from OVCRIGE), so only the
+     * budget classification separates them; a null classification is a record that
+     * predates the routing decision and is kept visible.
      */
-    static boolean hasCompletedOcApproval(Proposal proposal) {
-        return proposal != null
-                && trimToNull(proposal.getSoNumber()) != null
-                && proposal.getSoUploadedAt() != null;
+    static boolean isBudgetRouteProposal(Proposal proposal) {
+        if (proposal == null) {
+            return false;
+        }
+        String status = normaliseStatus(proposal.getStatus());
+        if ("FOR_OVCAF_APPROVAL".equals(status)
+                || "READY_FOR_RELEASE".equals(status)
+                || "RELEASED".equals(status)) {
+            return true;
+        }
+        return !Boolean.FALSE.equals(proposal.getNeedsBudget());
     }
 
     /**
@@ -778,19 +807,6 @@ public class OvcafService {
             throw new IllegalStateException(
                     "This proposal is not awaiting OVCAF budget evaluation "
                             + "(current status: " + (status.isEmpty() ? "none" : status) + ").");
-        }
-    }
-
-    /**
-     * Refuses any OVCAF action on a proposal whose OC final approval and SO issuance
-     * are not complete. OVCAF approval is never a substitute for the Chancellor's.
-     */
-    private void requireCompletedOcApproval(Proposal proposal) {
-        if (!hasCompletedOcApproval(proposal)) {
-            throw new IllegalStateException(
-                    "This proposal has no completed Office of the Chancellor final approval and "
-                            + "Special Order (SO). It cannot be evaluated by OVCAF until the SO number "
-                            + "and issuance are recorded by the Chancellor's Office.");
         }
     }
 
@@ -840,8 +856,8 @@ public class OvcafService {
         response.setRemarks(proposal.getRemarks());
         response.setCreatedAt(proposal.getCreatedAt());
         response.setUpdatedAt(proposal.getUpdatedAt());
-        // The actual OVCAF receipt event (history), falling back to the OC SO timestamp.
-        // It is never the draft's creation date.
+        // The actual OVCAF receipt event (history), falling back to the record's last
+        // update. It is never the draft's creation date.
         response.setReceivedAt(receivedAt);
 
         // Proponent info. The card and the details view must name the person typed into the

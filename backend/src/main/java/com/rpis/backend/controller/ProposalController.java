@@ -202,13 +202,17 @@ public class ProposalController {
     }
 
     /**
-     * The only statuses a reviewer may set through this generic route. Every other
-     * transition is owned by its workflow endpoint (OC approval + SO, OVCAF budget
-     * validation, revisions), so the generic route cannot be used to bypass them -
-     * in particular it can no longer move a proposal straight to APPROVED or
-     * FOR_OVCAF_APPROVAL without the OC approval/SO record.
+     * The only status the generic route may set. Every other transition is owned by its
+     * workflow endpoint (OVCRIGE routing, OVCAF budget validation, OC approval + SO,
+     * revisions), so the generic route cannot be used to bypass them.
+     *
+     * <p>READY_FOR_RELEASE was removed from this list: under the corrected workflow no
+     * office issues that state. OVCAF validates the budget and hands the proposal to OC;
+     * OC alone approves it for implementation. Historical READY_FOR_RELEASE records can
+     * still be completed through the fund-release action, which is gated on the
+     * OC-issued Special Order.</p>
      */
-    private static final Set<String> SELF_SERVICE_STATUSES = Set.of("REC_APPROVED", "READY_FOR_RELEASE");
+    private static final Set<String> SELF_SERVICE_STATUSES = Set.of("REC_APPROVED");
 
     @PutMapping("/{id}/status")
     public ResponseEntity<Proposal> updateProposalStatus(
@@ -240,20 +244,38 @@ public class ProposalController {
 
     @PutMapping("/{id}/forward-to-rec")
     public ResponseEntity<Proposal> forwardToRec(@PathVariable Long id) {
-        Proposal updated = proposalService.updateProposalStatus(id, "UNDER_REVIEW");
-        return ResponseEntity.ok(updated);
-    }
-
-    @PutMapping("/{id}/forward-to-oc")
-    public ResponseEntity<Proposal> forwardToOc(@PathVariable Long id) {
-        Proposal updated = proposalService.updateProposalStatus(id, "FOR_OC_APPROVAL");
+        // OVCRIGE owns this transition; the service enforces the acting office and the
+        // proposal's eligibility, and audits the status change.
+        Proposal updated = proposalService.forwardToRec(id);
         return ResponseEntity.ok(updated);
     }
 
     /**
-     * Stage 1 of the OC -&gt; OVCAF workflow: the Chancellor's Office records the
-     * issued Special Order (SO) and routes the proposal to budget evaluation (or to
-     * implementation when no budget is required).
+     * OVCRIGE routes a REC-approved proposal to OVCAF for budget validation (Path A).
+     * This transition - including the "budget is required" classification, the status
+     * history row and the OVCAF notification - is owned by the service.
+     */
+    @PutMapping("/{id}/forward-to-ovcaf")
+    public ResponseEntity<Proposal> forwardToOvcaf(@PathVariable Long id) {
+        Proposal updated = proposalService.forwardToOvcaf(id);
+        return ResponseEntity.ok(updated);
+    }
+
+    /**
+     * Forwards a proposal to the Chancellor's Office for final approval. OVCRIGE uses it
+     * at its second stage to skip OVCAF (Path B, no budget). OVCAF's hand-off to OC is
+     * its budget-validation decision; OC never decides the routing.
+     */
+    @PutMapping("/{id}/forward-to-oc")
+    public ResponseEntity<Proposal> forwardToOc(@PathVariable Long id) {
+        Proposal updated = proposalService.forwardToOc(id);
+        return ResponseEntity.ok(updated);
+    }
+
+    /**
+     * OC records the issued Special Order and gives the final approval in either path of
+     * the corrected workflow. The budget routing is not decided here: OVCRIGE already
+     * chose between OVCAF and OC at its second stage.
      *
      * <p>The whole decision - validation, SO persistence, status transition and
      * notification - happens in one service transaction. A failure leaves the
@@ -278,9 +300,8 @@ public class ProposalController {
 
             Map<String, Object> response = new HashMap<>();
             response.put("proposal", saved);
-            response.put("message", Boolean.TRUE.equals(saved.getNeedsBudget())
-                    ? "Proposal approved with SO. Forwarded to Finance Office / OVCAF for budget endorsement."
-                    : "Proposal approved with SO for immediate implementation.");
+            response.put("message",
+                    "Proposal approved with SO and approved for implementation.");
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()

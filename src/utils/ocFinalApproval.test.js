@@ -109,70 +109,55 @@ test('the proposal details download uses the shared document and its current rec
 
   const start = PAGE.indexOf('async downloadDetails()')
   assert.ok(start >= 0)
-  const source = PAGE.slice(start, PAGE.indexOf('chooseBudget(', start))
+  const source = PAGE.slice(start, PAGE.indexOf('openApproval() {', start))
   assert.ok(source.includes('proposalId,'), 'the proposal must be re-read by id inside the shared builder')
   assert.ok(source.includes('remarks: this.remarksResponse'), 'the field remarks must be printed')
 })
 
-test('the budget options are one exclusive radio group, never two selections', () => {
-  assert.equal((PAGE.match(/name="budget-classification"/g) || []).length, 2,
-    'both options must belong to the same native radio group')
-  assert.equal((PAGE.match(/v-model="needsBudget"/g) || []).length, 2,
-    'both options must write the one classification model')
-  assert.equal((PAGE.match(/:value="true"/g) || []).length, 1,
-    'With Budget must set the model to true')
-  assert.equal((PAGE.match(/:value="false"/g) || []).length, 1,
-    'Without Budget must set the model to false')
-  assert.ok(!PAGE.includes('@click="chooseBudget'),
-    'a card click must not run its own independent toggle; the radio group owns exclusivity')
-  assert.ok(PAGE.includes('@change="chooseBudget(true)"') && PAGE.includes('@change="chooseBudget(false)"'),
-    'each change must record the one chosen classification')
+test('the budget route is OVCRIGE\'s decision, shown read-only at the Chancellor\'s Office', () => {
+  assert.ok(!PAGE.includes('name="budget-classification"'),
+    'OC must not offer a budget-routing radio group')
+  assert.ok(!PAGE.includes('v-model="needsBudget"'),
+    'OC must not write the budget route')
+  assert.ok(!PAGE.includes('@change="chooseBudget'), 'no routing choice handler may exist')
+  assert.ok(!PAGE.includes('formData.append(\'needsBudget\''),
+    'the approval must not send a budget classification')
+
+  const start = PAGE.indexOf('applyProposalPrefill() {')
+  const source = PAGE.slice(start, PAGE.indexOf('async saveDraft()', start))
+  assert.ok(source.includes('const storedRoute = this.proposal.needsBudget'),
+    'the route recorded by OVCRIGE is read from the proposal')
+  assert.ok(source.includes('storedRoute === true || storedRoute === false ? storedRoute : null'),
+    'only a real stored route is displayed; nothing is invented')
 })
 
-test('selecting a classification records it only; the explicit Approve action confirms', () => {
-  const start = PAGE.indexOf('chooseBudget(value) {')
-  assert.ok(start >= 0, 'the chooseBudget handler must exist')
-  const end = PAGE.indexOf('openApproval() {', start)
-  const source = PAGE.slice(start, end)
-  assert.ok(!source.includes('api.put'), 'choosing a classification must not send a request')
-  assert.ok(!source.includes('this.showConfirm = true'), 'choosing must not execute the decision')
-  assert.ok(source.includes('rememberBudget('), 'the in-progress choice is remembered for a refresh')
-})
-
-test('the saved classification is restored when the proposal is reopened or refreshed', () => {
-  assert.ok(PAGE.includes('const storedClassification = this.proposal.needsBudget'),
-    'the stored needs_budget value is read')
-  assert.ok(PAGE.includes('storedClassification === true || storedClassification === false'),
-    'only a real saved boolean is restored')
-  assert.ok(PAGE.includes('readRememberedBudget(this.proposal.id)'),
-    'an unsaved selection survives a refresh')
-})
-
-test('Approve for Implementation is enabled by a chosen classification and opens the confirmation', () => {
+test('Approve is enabled by the current OC stage alone and opens the confirmation', () => {
   assert.ok(PAGE.includes('@click="openApproval"'), 'Approve must be attached to its handler')
-  assert.ok(PAGE.includes(':disabled="busy || needsBudget === null"'),
-    'it is disabled only while busy or before a classification is chosen')
-  assert.ok(PAGE.includes('approvalActionLabel'), 'the label names the selected routing')
+  assert.ok(PAGE.includes(':disabled="busy"'),
+    'it is disabled only while an action is in flight - the route is not an OC choice')
+  assert.ok(PAGE.includes('approvalActionLabel'), 'the label is derived, not tied to a selection')
 
   const start = PAGE.indexOf('openApproval() {')
   const source = PAGE.slice(start, PAGE.indexOf('openReturn()', start))
-  assert.ok(source.includes('this.needsBudget !== true && this.needsBudget !== false'),
-    'no confirmation may open without one valid classification')
+  assert.ok(source.includes('this.atOc'),
+    'a confirmation may open only while the proposal is awaiting the Chancellor')
   assert.ok(source.includes('this.showConfirm = true'), 'the confirmation dialog is the execution point')
   assert.ok(!source.includes('api.put'), 'the button must not send the approval directly')
 
   const confirm = PAGE.slice(PAGE.indexOf('async confirmApproval()'), PAGE.indexOf('async returnToOrps()'))
-  assert.ok(confirm.includes('this.needsBudget !== true && this.needsBudget !== false'),
-    'an ambiguous request is refused on the client as well')
-  assert.ok(confirm.includes('formData.append(\'needsBudget\', this.needsBudget)'),
-    'exactly one classification is sent')
+  assert.ok(confirm.includes('if (!this.atOc)'),
+    'a stale page cannot approve a proposal that has moved on')
+  assert.ok(!confirm.includes('needsBudget'),
+    'the confirmation never re-routes the proposal')
 })
 
-test('the confirmation states where each routing sends the proposal', () => {
-  assert.ok(PAGE.includes('FOR_OVCAF_APPROVAL'), 'the with-budget destination must be named')
-  assert.ok(PAGE.includes('<strong>APPROVED</strong>'), 'the without-budget destination must be named')
-  assert.ok(PAGE.includes('This proposal will be forwarded to the Finance Office / OVCAF'),
-    'the with-budget explanation must be kept')
+test('the confirmation describes the OVCRIGE route and the one OC outcome', () => {
+  assert.ok(PAGE.includes('With Budget:'), 'the with-budget route must be named')
+  assert.ok(PAGE.includes('Without Budget:'), 'the without-budget route must be named')
+  assert.ok(PAGE.includes('Decided by OVCRIGE when the proposal was forwarded'),
+    'the page must state that the route was OVCRIGE\'s decision')
+  assert.ok(PAGE.includes('<strong>APPROVED</strong>'),
+    'the Chancellor\'s approval must be shown to end at Implementation Approved in both routes')
 })
 
 test('Return to ORPS uses its own endpoint and never fakes success', () => {
