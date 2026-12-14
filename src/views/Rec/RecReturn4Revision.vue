@@ -1,15 +1,12 @@
 <template>
   <div class="page-wrapper">
-    <!-- HEADER -->
     <div class="page-header">
       <h2>Return Proposal for Revision</h2>
       <p class="subtitle">Review proposal details, provide feedback, and set a revision deadline</p>
     </div>
 
     <div class="layout">
-      <!-- LEFT SIDE -->
       <div class="left" v-if="!error">
-        <!-- PROPOSAL INFORMATION -->
         <section class="card">
           <h3>Proposal Information</h3>
 
@@ -41,13 +38,11 @@
           </div>
         </section>
 
-        <!-- SET DEADLINE (handled by RPS) -->
         <section class="card">
           <h3>Revision Deadline</h3>
           <p class="note">The revision deadline will be set by RPS when they forward this request to the proponent.</p>
         </section>
 
-        <!-- REVISION COMMENTS -->
         <section class="card">
           <h3>Revision Comments</h3>
 
@@ -65,7 +60,6 @@
           </div>
         </section>
 
-        <!-- FIELD REMARKS RECORDED ON THE REVIEW PAGE -->
         <section class="card">
           <h3>Field Remarks Recorded</h3>
           <p class="hint">
@@ -82,12 +76,10 @@
           </div>
         </section>
 
-        <!-- SECTION-SPECIFIC REMARKS -->
         <section class="card">
           <SectionRemarksEditor v-model="sectionRemarks" />
         </section>
 
-        <!-- OPTIONAL ATTACHMENTS -->
         <section class="card">
           <h3>Optional Attachments</h3>
           <p class="hint">
@@ -105,7 +97,6 @@
           </div>
         </section>
       </div>
-      <!-- RIGHT SIDE -->
       <div class="right">
         <section class="card">
           <h3>Review Checklist</h3>
@@ -138,13 +129,11 @@
       </div>
     </div>
 
-    <!-- ERROR STATE -->
     <div v-if="error" class="error-state">
       <p>{{ error }}</p>
       <BackButton fallback="/return-proposals" />
     </div>
 
-    <!-- CONFIRMATION MODAL -->
     <div v-if="showConfirmModal && !error" class="modal-overlay">
       <div class="modal-box">
         <h3>Return this proposal for revision?</h3>
@@ -155,12 +144,10 @@
         </div>
       </div>
     </div>
-    <!-- SUCCESS MESSAGE -->
     <div v-if="showSuccessMessage" class="success-toast">
       ✔ Done: Proposal returned for revision.
     </div>
 
-    <!-- ERROR MESSAGE -->
     <div v-if="showError" class="error-toast">
       ⚠ Please complete all required fields before continuing.
     </div>
@@ -197,7 +184,6 @@ const showError = ref(false)
 const loading = ref(false)
 const error = ref('')
 
-// Proposal data
 const proposal = ref({
   id: null,
   title: '',
@@ -207,7 +193,6 @@ const proposal = ref({
   status: ''
 })
 
-// Fetch proposal data
 onMounted(async () => {
   const proposalId = route.params.id || route.query.id
   if (proposalId) {
@@ -323,7 +308,6 @@ const cancelReturn = () => {
   min-height: 100%;
 }
 
-/* HEADER */
 .page-header {
   margin-bottom: 20px;
 }
@@ -341,7 +325,6 @@ const cancelReturn = () => {
   margin: 0;
 }
 
-/* LAYOUT */
 .layout {
   display: grid;
   grid-template-columns: 1fr 340px;
@@ -349,7 +332,6 @@ const cancelReturn = () => {
   align-items: start;
 }
 
-/* CARDS */
 .card {
   background: white;
   padding: 20px 22px;
@@ -365,7 +347,6 @@ const cancelReturn = () => {
   margin: 0 0 14px 0;
 }
 
-/* PROPOSAL INFO */
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -396,7 +377,6 @@ const cancelReturn = () => {
   font-weight: var(--ui-weight-semibold);
 }
 
-/* DEADLINE */
 label {
   display: block;
   font-size: var(--ui-font-label);
@@ -421,7 +401,6 @@ input[type='date'] {
   line-height: var(--ui-line-body);
 }
 
-/* UPLOAD */
 .upload-box {
   border: 2px dashed #d1d5db;
   padding: 28px;
@@ -462,7 +441,6 @@ input[type='date'] {
   background: #dbeafe;
 }
 
-/* CHECKLIST */
 .checklist {
   list-style: none;
   padding: 0;
@@ -487,7 +465,6 @@ input[type='date'] {
   accent-color: #2563eb;
 }
 
-/* REVISION COMMENTS */
 .label {
   font-size: var(--ui-font-label);
   color: #555;
@@ -542,7 +519,6 @@ textarea:focus {
   margin-top: 10px;
 }
 
-/* INFO BOX */
 .info-box {
   background: #fff8d6;
   padding: 12px;
@@ -551,7 +527,6 @@ textarea:focus {
   margin-top: 12px;
 }
 
-/* MODAL OVERLAY */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -562,7 +537,6 @@ textarea:focus {
   z-index: 999;
 }
 
-/* MODAL BOX */
 .modal-box {
   background: white;
   padding: 25px;
@@ -577,7 +551,6 @@ textarea:focus {
   margin-top: 20px;
 }
 
-/* SUCCESS MESSAGE */
 .success-toast {
   position: fixed;
   bottom: 25px;
@@ -623,7 +596,6 @@ textarea:focus {
   animation: fadeInOut 2s ease;
 }
 
-/* ERROR STATE */
 .error-state {
   text-align: center;
   padding: 60px 20px;
@@ -639,7 +611,6 @@ textarea:focus {
   margin-bottom: 16px;
 }
 
-/* HINT TEXT */
 .hint {
   font-size: var(--ui-font-caption);
   color: #6b7280;

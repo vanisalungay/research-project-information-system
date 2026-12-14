@@ -8,7 +8,6 @@
       </p>
     </div>
 
-    <!-- SAVED SIGNATURE -->
     <section class="panel-block">
       <div class="block-head">
         <h3 class="block-title">Saved signature</h3>
@@ -32,7 +31,6 @@
       </p>
     </section>
 
-    <!-- NEW SIGNATURE -->
     <section class="panel-block">
       <div class="block-head">
         <h3 class="block-title">{{ hasSavedSignature ? 'Replace signature' : 'New signature' }}</h3>
@@ -58,7 +56,6 @@
         </button>
       </div>
 
-      <!-- OPTION A: DRAW -->
       <div v-show="method === 'draw'" class="method-body">
         <div class="canvas-wrap">
           <canvas
@@ -82,7 +79,6 @@
         </div>
       </div>
 
-      <!-- OPTION B: UPLOAD -->
       <div v-show="method === 'upload'" class="method-body">
         <div class="upload-row">
           <button type="button" class="ghost-btn" @click="pickFile">
@@ -101,7 +97,6 @@
 
       <p v-if="draftError" class="inline-error">{{ draftError }}</p>
 
-      <!-- UNSAVED PREVIEW -->
       <div v-if="draftReady" class="draft-preview">
         <span class="draft-label">
           Unsaved preview ({{ draftSource === 'draw' ? 'drawing' : 'uploaded image' }})
@@ -153,27 +148,19 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { useDialog } from '@/composables/useDialog'
 
 /**
- * Electronic Signature panel of Manage Profile.
- *
- * The proponent draws a signature on the canvas or picks a PNG/JPEG image, sees a
- * preview, and saves it to their own account through
- * /api/users/me/signature - the backend derives the account from the bearer token,
- * so the panel never sends (and cannot choose) a user id.
- *
- * Saving a signature here only stores it on the profile: it never signs,
- * approves or submits any document.
+ * Manage Profile electronic signature panel. Saves via /api/users/me/signature, where the
+ * backend derives the account from the bearer token (no user id is sent or chosen).
+ * Storing a signature never signs, approves or submits any document.
  */
 const { dialogState, showAlert, showConfirm } = useDialog()
 
-// Server limits, mirrored for immediate feedback. The backend validates the same
-// rules again (size, real image format, dimensions) and stays authoritative.
+// Mirrors server limits for immediate feedback; the backend re-validates and stays authoritative.
 const MAX_BYTES = 2 * 1024 * 1024
 const MAX_DIMENSION = 4000
 const ALLOWED_TYPES = ['image/png', 'image/jpeg']
 const ALLOWED_EXTENSIONS = ['.png', '.jpg', '.jpeg']
 
-// Fixed drawing resolution: the canvas is scaled by CSS, so pointer positions are
-// mapped back onto this grid and resizing the window never distorts a drawing.
+// Fixed drawing resolution; pointer positions map back onto this grid so CSS scaling never distorts.
 const CANVAS_WIDTH = 1000
 const CANVAS_HEIGHT = 300
 
@@ -204,9 +191,6 @@ function selectMethod(next) {
   draftError.value = ''
 }
 
-// ---------------------------------------------------------------------------
-// Drawing (mouse, touch and stylus through pointer events)
-// ---------------------------------------------------------------------------
 function context() {
   return canvasRef.value ? canvasRef.value.getContext('2d') : null
 }
@@ -227,7 +211,6 @@ function applyBrush() {
   ctx.strokeStyle = '#111827'
 }
 
-/** Pointer position in canvas coordinates, whatever the displayed size is. */
 function canvasPoint(event) {
   const canvas = canvasRef.value
   const rect = canvas.getBoundingClientRect()
@@ -270,7 +253,6 @@ function endStroke(event) {
   publishDrawing()
 }
 
-/** Publishes the current drawing as the unsaved preview. */
 function publishDrawing() {
   const canvas = canvasRef.value
   if (!canvas || !hasStrokes.value) return
@@ -279,7 +261,6 @@ function publishDrawing() {
   }, 'image/png')
 }
 
-/** Clears the current unsaved drawing only; a saved signature is untouched. */
 function clearDrawing() {
   paintWhite()
   applyBrush()
@@ -288,9 +269,6 @@ function clearDrawing() {
   draftError.value = ''
 }
 
-// ---------------------------------------------------------------------------
-// Unsaved draft (a drawing or a picked file - never the saved signature)
-// ---------------------------------------------------------------------------
 function releaseDraftUrl() {
   if (draftUrl.value) {
     URL.revokeObjectURL(draftUrl.value)
@@ -314,7 +292,6 @@ function setDraft(blob, source, fileName) {
   draftError.value = ''
 }
 
-/** Throws the unsaved draft away; the saved signature stays as it is. */
 function discardDraft() {
   clearDraft()
   draftError.value = ''
@@ -325,9 +302,6 @@ function discardDraft() {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Uploading a signature image
-// ---------------------------------------------------------------------------
 function pickFile() {
   fileInputRef.value?.click()
 }
@@ -367,7 +341,6 @@ async function validateFile(file) {
   setDraft(file, 'upload', file.name || 'signature.png')
 }
 
-/** Decodes the file in the browser, so a non-image can never be previewed. */
 function readImageSize(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
@@ -384,20 +357,9 @@ function readImageSize(file) {
   })
 }
 
-// ---------------------------------------------------------------------------
-// Saving, loading and removing the signature on the account
-// ---------------------------------------------------------------------------
-
 /**
- * Human-readable reason for a failed request.
- *
- * The backend's own message is kept when it explains the problem (validation
- * errors such as "Only PNG and JPEG signature images are supported."). Spring's
- * generic status texts are not useful on their own, so they are replaced with
- * what the status actually means here - a 404/405 means the server that answered
- * does not expose the signature API (for example a backend instance started
- * before the feature was added), which is reported as such instead of the bare
- * "Not Found".
+ * Human-readable failure reason. Keeps the backend's specific message, but replaces generic
+ * Spring status texts; 404/405 here means the server does not expose the signature API.
  */
 function errorMessage(error, fallback) {
   const status = error?.response?.status
@@ -415,7 +377,6 @@ function errorMessage(error, fallback) {
   return serverErrorText(error.response.data) || fallback
 }
 
-/** The backend's own message, when it is more specific than a bare status text. */
 function serverErrorText(data) {
   const raw =
     typeof data === 'string' ? data : data && typeof data.error === 'string' ? data.error : ''
@@ -431,7 +392,6 @@ function releaseSavedUrl() {
   }
 }
 
-/** Loads the signature saved on the signed-in account (404 = none yet). */
 async function loadSavedSignature() {
   savedLoading.value = true
   savedError.value = ''
@@ -459,7 +419,6 @@ async function saveSignature() {
     const form = new FormData()
     form.append('signature', draftBlob.value, draftFileName.value || 'signature.png')
     await api.post('/api/users/me/signature', form)
-    // The backend confirmed the save: show what is now stored on the account.
     await loadSavedSignature()
     discardDraft()
     await showAlert('Your signature has been saved to your profile.', {
@@ -507,8 +466,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* The panel lives inside the profile page's .form-card, so it only styles its own
-   content and reuses the page's design tokens (colours, radii, typography). */
+/* Scoped to the profile page's .form-card content, reusing its design tokens. */
 .signature-panel {
   display: flex;
   flex-direction: column;
@@ -516,7 +474,6 @@ onBeforeUnmount(() => {
   text-align: left;
 }
 
-/* Heading: same typography as the other tabs' card header. */
 .panel-header {
   border-bottom: 1px solid var(--color-border, #f1f5f9);
   padding-bottom: 18px;
@@ -572,7 +529,6 @@ onBeforeUnmount(() => {
   color: var(--status-gray-text);
 }
 
-/* Preview of the saved signature / of the unsaved draft */
 .preview-frame {
   display: flex;
   align-items: center;
@@ -610,7 +566,6 @@ onBeforeUnmount(() => {
   margin: 0;
 }
 
-/* Draw / Upload switch */
 .method-switch {
   display: flex;
   gap: 8px;
@@ -642,8 +597,7 @@ onBeforeUnmount(() => {
   gap: 12px;
 }
 
-/* Signature canvas: white area with a visible border, scaled to the card width
-   while its drawing resolution stays fixed (no distortion on resize). */
+/* Scaled to the card width while the drawing resolution stays fixed. */
 .canvas-wrap {
   position: relative;
 }
@@ -694,7 +648,6 @@ onBeforeUnmount(() => {
   color: #92400e;
 }
 
-/* Footer: same convention as the other tabs' action footer */
 .panel-footer {
   border-top: 1px solid var(--color-border, #f1f5f9);
   padding-top: 24px;

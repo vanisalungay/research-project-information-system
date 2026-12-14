@@ -1,6 +1,5 @@
 <template>
   <div class="wp-doc">
-    <!-- ==================== PAGE 3 - PROJECT WORKPLAN ==================== -->
     <article class="wp-card wp-card--matrix">
       <header class="wp-card-head wp-card-head--navy">
         <span class="wp-head-icon" aria-hidden="true">
@@ -82,7 +81,6 @@
       </div>
     </article>
 
-    <!-- Remarks -->
     <article class="wp-card">
       <header class="wp-card-head">
         <span class="wp-head-icon wp-head-icon--blue" aria-hidden="true">
@@ -104,7 +102,6 @@
       </div>
     </article>
 
-    <!-- Prepared by / Reviewed by -->
     <article class="wp-card wp-signoff">
       <header class="wp-signoff-head">
         <h2>Sign-Off &amp; Approvals</h2>
@@ -139,17 +136,12 @@ import {
 } from '@/utils/percentageInput.js'
 
 /**
- * Interactive "MSUN Internally Funded Project Workplan" form.
- *
- * The proponent completes the workplan for reporting stages 1-3 directly in the
- * system; authorized reviewers see the same component read-only. The data is
- * bound with v-model and is saved/submitted through the existing quarterly
- * progress report workflow — the component never persists anything itself.
+ * Interactive Project Workplan form for reporting stages 1-3; reviewers see it read-only.
+ * Data is bound with v-model and saved/submitted via the quarterly report workflow.
  */
 const props = defineProps({
   readonly: { type: Boolean, default: false },
-  // The report state shown in the Sign-Off card. It never claims that a
-  // signature or an approval has been recorded when the report is not submitted.
+  // Sign-Off state; never claims a signature or approval when not submitted.
   reportStatus: { type: String, default: 'DRAFT' },
 })
 
@@ -170,19 +162,14 @@ const MIN_ROWS = 3
 const minRows = MIN_ROWS
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-// The reviewer designated on the report template. Showing this designation is
-// not evidence that a review happened: the Quarterly Progress Report workflow
-// records DRAFT and SUBMITTED only, so the indicator below stays pending and the
-// card never claims a verified signature or an approval date.
+// Designated reviewer from the template. Displaying the name is not evidence of review:
+// the workflow records DRAFT and SUBMITTED only, so no verified signature is claimed.
 const DESIGNATED_REVIEWER_NAME = 'ANABELLE DECE A. ESPADERO, PhD'
 const DESIGNATED_REVIEWER_POSITION = 'Director, Research and Innovation Institute'
 
-// The project leader from the report/proposal snapshot when available.
 const preparedByName = computed(() => (model.value?.projectLeader || '').trim() || '—')
 
-// The report workflow records DRAFT and SUBMITTED only. A draft carries no
-// sign-off status text; a submitted report states that fact. Neither state
-// claims a digital signature that the system has not verified.
+// Only a submitted report shows status text; neither state claims a verified signature.
 const preparedStatus = computed(() =>
   props.reportStatus === 'SUBMITTED'
     ? { tone: 'good', text: 'Report submitted' }
@@ -201,9 +188,7 @@ function normalizeObjective(o) {
   return { objective: o?.objective || '', months: list, total: averagePercentage(list) }
 }
 
-// Keep the bound object structurally valid (twelve month cells per row, and at
-// least the minimum number of objective rows while editing) without discarding
-// any entered data.
+// Keep the bound object valid (twelve month cells, minimum rows) without discarding data.
 function normalizeModel() {
   const m = model.value
   if (!m) return
@@ -227,7 +212,6 @@ function monthValue(obj, index) {
   return (obj?.months && obj.months[index]) || ''
 }
 
-/** The automatic AVERAGE TOTAL shown for a row, calculated from its month cells. */
 function averageTotal(obj) {
   const average = averagePercentage(obj?.months)
   return average === '' ? '—' : `${average}%`
@@ -245,9 +229,6 @@ function removeObjective() {
 </script>
 
 <style scoped>
-/* ============================================================
-   Project Workplan (page 3), Remarks and Sign-Off
-   ============================================================ */
 .wp-doc {
   display: flex;
   flex-direction: column;
@@ -263,7 +244,6 @@ function removeObjective() {
   overflow: hidden;
 }
 
-/* ---------- Card headers ---------- */
 .wp-card-head {
   display: flex;
   align-items: center;
@@ -387,7 +367,6 @@ function removeObjective() {
   border-color: #1c46c7;
 }
 
-/* ---------- Workplan table ---------- */
 .wp-table-scroll {
   overflow-x: auto;
 }
@@ -424,9 +403,8 @@ function removeObjective() {
   width: 8.8%;
 }
 
-/* Below full desktop width the objectives and total columns give back some
-   space so all twelve months and the derived total stay visible on one screen
-   instead of being cut off at the card edge. */
+/* Below desktop width the objectives and total columns narrow so all twelve months and total
+   stay visible without clipping at the card edge. */
 @media (max-width: 1439px) {
   .wp-table {
     min-width: 0;
@@ -555,8 +533,7 @@ function removeObjective() {
   box-shadow: 0 0 0 2px rgba(36, 84, 232, 0.1);
 }
 
-/* The month cells are percentages already ("in %" in the card subtitle), so
-   the repeated sign is hidden here to keep all twelve columns legible. */
+/* Cells are already percentages; hiding the repeated sign keeps twelve columns legible. */
 .td-month :deep(.percentage-input__symbol) {
   display: none;
 }
@@ -569,7 +546,6 @@ function removeObjective() {
   font-variant-numeric: tabular-nums;
 }
 
-/* AVERAGE TOTAL: the derived summary figure of the row. */
 .td-total {
   padding: 5px 4px !important;
   border-left: 1px solid #dce5f0;
@@ -634,7 +610,6 @@ function removeObjective() {
   cursor: not-allowed;
 }
 
-/* ---------- Remarks ---------- */
 .wp-card-body {
   padding: 0 18px 18px;
 }
@@ -669,7 +644,6 @@ function removeObjective() {
   overflow-wrap: anywhere;
 }
 
-/* ---------- Sign-Off & Approvals ---------- */
 .wp-signoff-head {
   padding: 14px 18px 0;
 }
@@ -756,7 +730,6 @@ function removeObjective() {
   color: #7a879c;
 }
 
-/* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .wp-signoff-grid {
     grid-template-columns: minmax(0, 1fr);

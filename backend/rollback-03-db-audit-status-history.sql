@@ -1,73 +1,35 @@
--- ===========================================================================
--- RPIS database audit - ROLLBACK of migration 03 only
--- ===========================================================================
--- Reverses migration-03-db-audit-status-history.sql. It does NOT touch
--- migrations 01 or 02.
+-- Rollback of migration-03-db-audit-status-history.sql only (does not touch migrations 01 or 02).
 --
--- THE ROLLBACK CANNOT DESTROY APPLICATION-RECORDED HISTORY
---   Two independent safety layers, both preserved from the previous revision:
---     layer 1  If proposal_status_history contains ANY row with
---              source IS DISTINCT FROM BASELINE_SEED - that is, any row a
---              running application wrote - the rollback REFUSES to proceed and
---              raises an exception, unless approval was explicitly passed.
---     layer 2  Even when approval IS given, only rows with
---              source = BASELINE_SEED are deleted, and the non-baseline row
---              count is asserted to be unchanged before COMMIT. If any
---              non-baseline row survives, the table is KEPT, never dropped.
---   proposal_statuses is dropped only when it contains no code outside the 28
---   seeded values, so an administrator-added status code is never silently lost.
+-- Two safety layers prevent destruction of application-recorded history:
+--   1. If proposal_status_history has any row with source IS DISTINCT FROM BASELINE_SEED,
+--      the rollback refuses and raises an exception unless approval was passed explicitly.
+--   2. Even with approval, only BASELINE_SEED rows are deleted and the non-baseline row
+--      count is asserted unchanged before COMMIT. If any non-baseline row survives, the
+--      table is kept, never dropped.
+-- proposal_statuses is dropped only when no code outside the 28 seeded values exists.
 --
--- DEFAULT BEHAVIOUR: REFUSE
---   psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d <database> \
---        -f rollback-03-db-audit-status-history.sql
+-- Default (refuse): psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d <database> \
+--   -f rollback-03-db-audit-status-history.sql
+-- Approved: psql -v ON_ERROR_STOP=1 -v rollback_approved=true -h localhost -U postgres \
+--   -d <database> -f rollback-03-db-audit-status-history.sql
 --
--- EXPLICITLY APPROVED ROLLBACK
---   psql -v ON_ERROR_STOP=1 -v rollback_approved=true \
---        -h localhost -U postgres -d <database> \
---        -f rollback-03-db-audit-status-history.sql
---
--- HOW THE psql VARIABLE IS PASSED
---   The approval value is NOT interpolated inside the DO block. It is
---   interpolated in a plain SQL statement OUTSIDE any dollar-quoted string and
---   stored as a session setting, which the DO block then reads with
---   current_setting(). The script therefore does not depend on psql variable
---   interpolation rules inside dollar-quoted strings at all.
---
---   The comparison is deliberately forgiving: true, t, 1, yes and on (any case)
---   all count as approved.
---
--- TABLES ARE CHECKED BEFORE THEIR CONTENTS ARE READ
---   to_regclass() is tested first, and every statement that touches a table is
---   issued through EXECUTE dynamic SQL with parameters passed via USING. A missing
---   table therefore produces a clean NOTICE instead of a raw
---   "relation does not exist" error, and no string-literal quoting is required.
---
--- CONDITIONAL VERIFICATION (fix for the previous revision)
---   The previous revision asserted that both tables would be absent. That was
---   wrong: the rollback INTENTIONALLY RETAINS proposal_status_history when
---   application-recorded rows remain, and INTENTIONALLY RETAINS
---   proposal_statuses when administrator-added codes exist. Verification is now
---   conditional and reports the actual state plus the reason, so a legitimate
---   retention is never reported as a failure.
---
--- IDEMPOTENCY
---   Safe to run repeatedly. Once both tables are gone it prints "nothing to do"
---   and changes nothing.
---
--- ON_ERROR_STOP=1 is MANDATORY: an exception aborts the transaction, psql stops
--- and exits non-zero, and the server rolls back the open transaction when the
--- connection closes. Nothing is partially applied.
--- ===========================================================================
+-- The approval flag is interpolated outside dollar-quoted strings and read inside the
+-- DO block via current_setting(). true/t/1/yes/on (any case) count as approved.
+-- Tables are checked with to_regclass() before use; all table access goes through
+-- EXECUTE ... USING so missing tables produce a NOTICE rather than an error.
+-- Verification is conditional because retained tables are a valid outcome when
+-- application-recorded rows or administrator-added codes exist.
+-- Safe to run repeatedly; ON_ERROR_STOP=1 is mandatory.
 
 \set ON_ERROR_STOP on
 
--- Read the approval flag without overwriting a value supplied with -v.
+-- Preserve a value supplied with -v.
 \if :{?rollback_approved}
 \else
     \set rollback_approved false
 \endif
 
--- Interpolated here, OUTSIDE any dollar-quoted string, then read inside the DO block.
+-- Interpolated outside any dollar-quoted string, then read inside the DO block.
 SELECT set_config('rpis.rollback_approved', :'rollback_approved', false) AS rollback_approved;
 
 BEGIN;
@@ -103,7 +65,7 @@ BEGIN
                      total_rows, baseline_rows, app_rows_before;
     END IF;
 
-    -- LAYER 1: refuse to remove real history unless explicitly approved.
+    -- Refuse to remove real history unless explicitly approved.
     IF app_rows_before > 0 AND NOT approved THEN
         RAISE EXCEPTION
             'ROLLBACK REFUSED. public.proposal_status_history contains % row(s) recorded by the '
@@ -113,7 +75,7 @@ BEGIN
     END IF;
 
     IF hist_exists THEN
-        -- LAYER 2: remove only what migration 03 itself inserted.
+        -- Remove only what migration 03 itself inserted.
         EXECUTE 'DELETE FROM public.proposal_status_history WHERE source = $1' USING 'BASELINE_SEED';
 
         EXECUTE 'SELECT count(*) FROM public.proposal_status_history WHERE source IS DISTINCT FROM $1'
@@ -136,8 +98,7 @@ BEGIN
     END IF;
 
     IF ref_exists THEN
-        -- Pass the 28 seeded codes as an array parameter, which avoids building a
-        -- long quoted literal inside dynamic SQL.
+        -- Pass the 28 seeded codes as an array parameter to avoid quoting them in dynamic SQL.
         EXECUTE 'SELECT count(*) FROM public.proposal_statuses WHERE code <> ALL ($1)'
            INTO unknown_codes
           USING ARRAY['DRAFT','SUBMITTED','RPS_RETURNED','RETURNED_TO_RPS','ENDORSED',
@@ -199,10 +160,7 @@ BEGIN
     RAISE NOTICE '-------------------------------------------------';
 END $rb_report$;
 
--- ===========================================================================
--- INVARIANTS THAT MUST HOLD WHATEVER HAPPENED ABOVE
--- These read only tables that always exist, so they are safe unconditionally.
--- ===========================================================================
+-- Invariants on tables that always exist, safe to check unconditionally.
 SELECT 'proposals rows (must be unchanged)' AS check_name, count(*)::text AS value
   FROM public.proposals
 UNION ALL

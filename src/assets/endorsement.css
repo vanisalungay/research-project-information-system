@@ -1,13 +1,6 @@
-/**
- * endorsement.css
- * ---------------------------------------------------------------------------
- * The shared look of the Dean endorsement workflow screens (Proponent request,
- * Dean review, Certifications). Every class is prefixed with "end-" so it cannot
- * collide with the styles of the existing pages, and the palette matches the rest
- * of the application (navy #1e293b headings, blue #2452ff primary action).
- *
- * Imported by the endorsement pages only.
- */
+/* Shared look of the endorsement workflow screens, imported by endorsement
+   pages only. Every class is "end-" prefixed; palette matches the rest of the
+   application. */
 .end-page {
   max-width: 1040px;
   /* Let the shell's lavender content canvas show through, the same way the Proponent's
@@ -360,11 +353,8 @@
   margin-left: auto;
 }
 
-/* ===== Sections of the consolidated My Endorsements page =====
-   The three parts of the endorsement workflow (the requests, the request form and the
-   issued letters) are tabs of one page. The pill follows the hub pattern already used
-   elsewhere in the application: white by default, navy with the yellow label when
-   active. */
+/* The three endorsement workflow parts are tabs of one page: white by default,
+   navy with yellow label when active. */
 .end-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -529,19 +519,11 @@
   color: var(--status-rejected-solid);
 }
 
-/* ===== Dean dashboard and Dean endorsement requests =====
-   The two Dean screens (views/Dashboard/DeanDashboard.vue and
-   views/Dean/DeanEndorsementRequests.vue) carry .end-page--dean. Everything below is
-   scoped to that modifier, so the other endorsement screens - the Proponent's My
-   Endorsements, the request form and the issued letters - keep exactly the look they had.
+/* Dean dashboard and endorsement requests carry .end-page--dean; everything below
+   is scoped to it so other endorsement screens keep their look. Both also carry
+   .end-page--fluid to use the full content width. */
 
-   Both pages also carry .end-page--fluid, so their content uses the whole area between the
-   sidebar and the right edge of the screen: .end-page on its own caps a page at 1040px,
-   and that cap is what left the large blank area on the right of these two pages. */
-
-/* --- Page frame ---
-   One rhythm for the header, the statistics and the cards, so the sections line up
-   instead of each one spacing itself. */
+/* One rhythm for header, statistics and cards so sections line up. */
 .end-page--dean .end-page-header {
   margin-bottom: 22px;
 }
@@ -558,9 +540,7 @@
   color: #475569;
 }
 
-/* --- Cards ---
-   One padding, radius, border and shadow for every card on both pages, the same section
-   shell the role dashboards already use. */
+/* Same card shell as the role dashboards. */
 .end-page--dean .end-card {
   padding: 24px;
   border-radius: 14px;
@@ -583,8 +563,7 @@
   margin-bottom: 0;
 }
 
-/* --- Statistic cards ---
-   Three equal cards that fill the row; the value keeps the tone colour it already had. */
+/* Three equal cards filling the row; values keep their tone colour. */
 .end-page--dean .end-stats {
   gap: 16px;
   margin-bottom: 20px;
@@ -608,7 +587,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* --- Filter toolbar --- */
 .end-page--dean .end-toolbar {
   gap: 12px;
   margin-bottom: 16px;
@@ -624,11 +602,8 @@
   margin-left: auto;
 }
 
-/* --- Table ---
-   The header keeps the blue band the application already paints behind every table head;
-   only the label colour is corrected. The shared grey sat at 2.2:1 on that blue and was
-   hard to read, white is 10.3:1. The blue is written out here as well, so the header
-   cannot lose its band if that other rule ever changes. */
+/* Keep the blue head band; white labels give 10.3:1 contrast against the shared
+   grey's 2.2:1. The blue is restated so the band survives rule changes. */
 .end-page--dean .end-table thead th {
   background: #3c3b6e;
   color: #ffffff;
@@ -667,9 +642,7 @@
   color: var(--btn-link-text);
 }
 
-/* --- Small screens ---
-   The table keeps its readable minimum width and scrolls inside its own card
-   (.end-table-scroll), so a wide table never widens the page itself. */
+/* Wide tables keep a minimum width and scroll inside .end-table-scroll. */
 @media (max-width: 720px) {
   .end-page--dean .end-card {
     padding: 18px;
@@ -705,9 +678,7 @@
   }
 }
 
-/* --- Shared pagination footer ---
-   The Dean endorsement list pages its already-filtered result set. The control matches
-   the rest of the system: a neutral bordered button, the range on the left and the page
+/* Pagination footer for the filtered endorsement list: range on the left, page
    indicator between Previous and Next. */
 .end-pagination {
   display: flex;
@@ -753,10 +724,8 @@
   outline-offset: 2px;
 }
 
-/* --- Dean request review layout ---
-   The review page uses the available content width: the request summary stays full
-   width, and the decision / approval work sits beside the audit history instead of
-   stacking under it. Below 980px the two columns collapse back to one. */
+/* Review page: summary stays full width, decision work sits beside the audit
+   history, collapsing to one column below 980px. */
 .end-page--review .end-review-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
@@ -782,10 +751,8 @@
   }
 }
 
-/* --- Issued letter version history ---
-   The current letter, then every preserved earlier revision with its own view/download
-   action. The current revision is tinted and badged so it can never be confused with a
-   superseded one. */
+/* Issued letter history: current letter first, then preserved revisions; the
+   current one is tinted and badged to distinguish it from superseded versions. */
 .end-version-history {
   margin-top: 18px;
   padding-top: 14px;
@@ -866,17 +833,8 @@
   font-size: var(--ui-control-font-sm);
 }
 
-/* ===========================================================================
-   Proponent — My Endorsements table
-   ---------------------------------------------------------------------------
-   The shared `.end-table th` now defaults to a dark label on the light band, so a
-   table outside a dark-head modifier stays readable. This page deliberately paints
-   its head in the RPIS navy, separates the columns with hairlines and tints
-   alternate rows, so the structure reads at a glance without heavy borders.
-
-   Scoped to this page only: the Dean, REC and other endorsement screens keep
-   their own table treatment.
-   =========================================================================== */
+/* Proponent My Endorsements table: navy head, hairline columns and alternate-row
+   tint, scoped to this page so other endorsement screens keep their treatment. */
 .end-page--proponent .end-card.end-table-scroll {
   padding: 0;
   border-color: #dfe6f2;
@@ -974,18 +932,10 @@
   border-radius: 7px;
 }
 
-/* ===========================================================================
-   Dark theme
-   ---------------------------------------------------------------------------
-   base.css darkens every broad surface with !important and forces the text of
-   spans, labels and cells to a light colour. These screens paint their own
-   light panels, chips and table bands, so each one repeats the shared ui-*
-   tokens here. Only colours change; the geometry above is untouched. The navy
-   table heads and the navy/yellow active tab are kept in both themes because
-   they already sit on a dark surface and stay legible.
-   =========================================================================== */
+/* base.css's dark block forces broad surfaces and text with !important, so the
+   light panels, chips and table bands repeat shared ui-* tokens here. Only colours
+   change; navy heads and the navy/yellow active tab stay legible in both themes. */
 @media (prefers-color-scheme: dark) {
-  /* --- Surfaces --- */
   .end-card,
   .end-stat,
   .end-page--dean .end-card,
@@ -1009,7 +959,6 @@
     border-color: var(--ui-border-color) !important;
   }
 
-  /* --- Typography --- */
   .end-call-name,
   .end-page-header h2,
   .end-section-title,
@@ -1067,7 +1016,6 @@
     color: var(--status-amber-text) !important;
   }
 
-  /* --- Fields --- */
   .end-input,
   .end-select,
   .end-textarea {
@@ -1099,7 +1047,6 @@
     color: var(--ui-text-heading) !important;
   }
 
-  /* --- Notes and banners --- */
   .end-note {
     background-color: var(--ui-surface-sunken) !important;
     border-color: var(--ui-border-color) !important;
@@ -1135,7 +1082,6 @@
     color: inherit !important;
   }
 
-  /* --- Tables --- */
   .end-table th,
   .end-page--fluid .end-table th {
     background-color: var(--ui-surface-sunken) !important;
@@ -1175,7 +1121,6 @@
     background-color: var(--ui-surface-hover) !important;
   }
 
-  /* --- Tabs --- */
   .end-tab {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-color) !important;
@@ -1203,7 +1148,6 @@
     color: #25245b !important;
   }
 
-  /* --- Pagination --- */
   .end-page-btn {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-color) !important;
@@ -1216,7 +1160,6 @@
     color: var(--ui-text-heading) !important;
   }
 
-  /* --- Issued letter history --- */
   .end-version-history {
     border-top-color: var(--ui-border-color) !important;
   }

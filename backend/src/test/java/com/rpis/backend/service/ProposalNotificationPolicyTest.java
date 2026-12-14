@@ -18,10 +18,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-/**
- * The recipient rules of a proposal status transition. These are the rules that decide
- * whether OC, OVCRIGE, OVCAF, REC, RPS or the proponent is told about an action.
- */
+/** Recipient rules for proposal status transition notifications. */
 class ProposalNotificationPolicyTest {
 
     private NotificationService notificationService;

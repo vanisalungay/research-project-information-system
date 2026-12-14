@@ -25,13 +25,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Read-only quarterly reporting for OVCAF.
- *
- * <p>The OVCAF remit is the projects whose budgets it processed. The eligible set is
- * therefore the quarterly-reporting projects (implementation stage, issued Special
- * Order, and an OVCAF budget endorsement when a budget was requested) further limited
- * to {@code needsBudget = true}. Only {@code SUBMITTED} reports are exposed, and there
- * is no write path here: OVCAF views reports and never edits, approves or returns them.
+ * Read-only quarterly reporting for OVCAF: only reportable projects whose budget OVCAF
+ * processed ({@code needsBudget = true}) and only {@code SUBMITTED} reports; no write path.
  */
 @Service
 @RequiredArgsConstructor
@@ -39,7 +34,7 @@ public class OvcafQuarterlyReportService {
 
     private static final String STATUS_SUBMITTED = "SUBMITTED";
 
-    /** Reporting-stage order, used to offer the period filter in workflow order. */
+    /** Stage order for the period filter options. */
     private static final List<String> PERIOD_ORDER =
             List.of("Q1", "Q2", "Q3", "Q4", "TERMINAL");
 
@@ -98,10 +93,7 @@ public class OvcafQuarterlyReportService {
         return response;
     }
 
-    /**
-     * Reads an attached workplan or terminal-report document, but only for a submitted
-     * report of a project OVCAF is authorized to view.
-     */
+    /** Reads a document only for a submitted report of a project OVCAF may view. */
     @Transactional(readOnly = true)
     public QuarterlyProgressReportService.DocumentDownload loadDocument(Long reportId, String docType) {
         QuarterlyProgressReport report = reportRepository.findById(reportId)
@@ -117,7 +109,7 @@ public class OvcafQuarterlyReportService {
         return reportService.loadDocument(reportId, docType);
     }
 
-    /** Reporting-eligible projects whose budget OVCAF actually processed. */
+    /** Reportable projects whose budget OVCAF processed. */
     private Map<Long, Proposal> eligibleProjects() {
         Map<Long, Proposal> eligible = new LinkedHashMap<>();
         for (Proposal proposal : reportService.getEligibleProjects()) {

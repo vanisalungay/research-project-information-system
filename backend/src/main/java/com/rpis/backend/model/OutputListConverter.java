@@ -8,10 +8,6 @@ import jakarta.persistence.Converter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Serializes the list of expected-output rows (6Ps) of a Quarterly Progress
- * Report to/from the {@code outputs_json} TEXT column.
- */
 @Converter
 public class OutputListConverter implements AttributeConverter<List<QuarterlyOutput>, String> {
 

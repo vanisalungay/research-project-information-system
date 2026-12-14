@@ -1,31 +1,13 @@
 /**
- * ui.css
- * ---------------------------------------------------------------------------
- * The one geometry authority of RPIS.
+ * Geometry authority: tokens.css holds the --ui-* values; ui.css owns shape;
+ * actions.css owns button colour (--btn-*); status.css owns status colour.
  *
- * Ownership:
- *   tokens.css   the values (--ui-*)
- *   ui.css       shape: size, padding, radius, spacing, elevation, layer
- *   actions.css  button COLOUR per action meaning (--btn-*)
- *   status.css   status badge COLOUR per workflow state (--status-*)
- *
- * Why pages must drop their own geometry: a Vue scoped rule compiles to
- * `.btn-primary[data-v-x]` (specificity 0,2,0) and always beats the global
- * `.btn-primary` (0,1,0). No non-!important global selector can reliably win,
- * so standardisation is done by removing the duplicate local rules, and this
- * file is the single place they were removed in favour of.
- *
- * Class adoption is additive: a migrated element carries the legacy class for
- * its JS/print hooks AND a ui-* class for the standard, e.g.
- *   <div class="modal ui-modal"> <div class="modal-body ui-modal-body">
- *
- * Imported by src/assets/main.css before status.css and actions.css, so the
- * semantic colour files always win a border/background conflict.
+ * A Vue scoped rule compiles to `.btn-primary[data-v-x]` (0,2,0) and beats the
+ * global `.btn-primary` (0,1,0), so pages must drop duplicate local rules.
+ * Class adoption is additive (legacy class + ui-* class for the standard).
+ * Imported by main.css before status.css and actions.css so semantic colour
+ * files win border/background conflicts.
  */
-
-/* ============================================================
-   0. Element reset — zero specificity so page rules can override
-   ============================================================ */
 
 :where(button, input, select, textarea) {
   font-family: inherit;
@@ -39,10 +21,6 @@
   outline: var(--ui-focus-width) solid var(--ui-focus-color);
   outline-offset: var(--ui-focus-offset);
 }
-
-/* ============================================================
-   1. Layout primitives
-   ============================================================ */
 
 .ui-stack {
   display: flex;
@@ -74,10 +52,6 @@
 .ui-toolbar-end {
   margin-left: auto;
 }
-
-/* ============================================================
-   2. UI typography
-   ============================================================ */
 
 .ui-page-title,
 .page-title {
@@ -146,10 +120,6 @@
   color: var(--status-rejected-text);
 }
 
-/* ============================================================
-   3. Buttons — the one geometry authority
-   ============================================================ */
-
 .btn,
 .btn-primary,
 .btn-secondary,
@@ -192,7 +162,6 @@
     color 0.15s ease;
 }
 
-/* ===== Sizes ===== */
 .btn-sm {
   min-height: var(--ui-control-height-sm);
   padding: var(--ui-control-pad-y-sm) var(--ui-control-pad-x-sm);
@@ -210,7 +179,6 @@
   width: 100%;
 }
 
-/* Icon-only: square, no label padding. */
 .btn-icon {
   width: var(--ui-control-icon-size);
   height: var(--ui-control-icon-size);
@@ -218,7 +186,6 @@
   padding: 0;
 }
 
-/* ===== Icons inside buttons ===== */
 .btn svg,
 .btn-primary svg,
 .btn-secondary svg,
@@ -239,7 +206,6 @@
   flex: none;
 }
 
-/* ===== States ===== */
 .btn:disabled,
 .btn-primary:disabled,
 .btn-secondary:disabled,
@@ -300,10 +266,6 @@
   animation: ui-spin 0.8s linear infinite;
 }
 
-/* ============================================================
-   4. Fields
-   ============================================================ */
-
 .ui-field {
   display: flex;
   flex-direction: column;
@@ -345,10 +307,6 @@
   border-color: var(--status-rejected-border);
 }
 
-/* ============================================================
-   5. Cards and panels
-   ============================================================ */
-
 .ui-card,
 .ui-panel {
   background: var(--ui-surface-card);
@@ -372,10 +330,6 @@
   background: var(--ui-surface-sunken);
   border-radius: 0 0 var(--ui-radius-card) var(--ui-radius-card);
 }
-
-/* ============================================================
-   6. Tables
-   ============================================================ */
 
 .ui-table-wrap {
   width: 100%;
@@ -413,10 +367,6 @@
 .ui-table tbody tr:hover td {
   background: var(--ui-surface-hover);
 }
-
-/* ============================================================
-   7. Modal shell
-   ============================================================ */
 
 .ui-modal-overlay {
   position: fixed;
@@ -498,10 +448,6 @@
   color: var(--ui-text-body);
 }
 
-/* ============================================================
-   8. Tabs, pagination, states
-   ============================================================ */
-
 .ui-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -563,7 +509,6 @@
   cursor: not-allowed;
 }
 
-/* Empty, loading and error states share one block. */
 .ui-state {
   display: flex;
   flex-direction: column;
@@ -632,10 +577,6 @@
   color: #ffffff;
 }
 
-/* ============================================================
-   9. Responsive touch targets
-   ============================================================ */
-
 @media (max-width: 640px) {
   .btn-icon {
     width: var(--ui-control-height-md);
@@ -663,17 +604,8 @@
   }
 }
 
-/* ============================================================
-   10. Dark theme
-
-   base.css still paints broad surfaces and text colours with !important
-   (div[class*="card"], div[class*="modal"], span/p/label, ...). Until that
-   blanket is removed in the final phase, the shared primitives repeat their
-   surface and text tokens here, otherwise a ui-* block would be repainted as
-   a raised dark card with flattened muted text. Keep this block minimal: one
-   token per property, no new colours.
-   ============================================================ */
-
+/* base.css still paints broad surfaces/text with !important; repeat the
+   shared tokens here so ui-* blocks are not repainted, and add no new colours. */
 @media (prefers-color-scheme: dark) {
   .ui-card,
   .ui-panel,

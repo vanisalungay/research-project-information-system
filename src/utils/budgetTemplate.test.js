@@ -1,13 +1,6 @@
 /**
- * budgetTemplate.test.js
- * ---------------------------------------------------------------------------
- * Covers the Line-Item Budget template of the Create Proposal form (section 25):
- * the exact instruction the proponent must see, the label of the button that
- * opens the viewer, and the fact that the template is now read from the
- * backend - never from a static file shipped with the frontend - so replacing it
- * needs no rebuild or redeploy.
- *
- * Run with: npm test
+ * Guards the Line-Item Budget template instruction, button label and backend-sourced
+ * retrieval (never a static frontend file, so replacement needs no rebuild or redeploy).
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

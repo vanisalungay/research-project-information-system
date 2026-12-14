@@ -1,6 +1,5 @@
 <template>
     <div class="ovcaf-shell">
-        <!-- ── Main Area ── -->
         <div class="ovcaf-main">
 
             <main class="ovcaf-body">
@@ -20,7 +19,6 @@
                     </div>
 
                     <div class="validation-layout">
-                        <!-- Left: Summary + Checklist -->
                         <div class="left-col">
                             <!-- Proposal information card. Every value is read from the saved
                                  proposal record; the header/document code, leader, college and
@@ -130,7 +128,6 @@
                                 </div>
                             </div>
 
-                            <!-- Validation Checklist -->
                             <div class="card mt-6">
                                 <h4 class="card-title">Financial Validation Checklist</h4>
                                 <p class="checklist-hint">Review and check each item to confirm budget compliance before
@@ -163,7 +160,6 @@
                             </div>
                         </div>
 
-                        <!-- Right: Decision Form -->
                         <div class="right-col">
                             <div class="card decision-card">
                                 <h4 class="card-title">Evaluation Decision</h4>
@@ -176,7 +172,6 @@
                                     closed.
                                 </div>
                                 <form @submit.prevent="handleSubmit">
-                                    <!-- Decision Radio Options -->
                                     <div class="form-group">
                                         <span class="form-label section-label">Select Administrative Action</span>
                                         <div class="radio-list">
@@ -225,7 +220,6 @@
                                         </div>
                                     </div>
 
-                                    <!-- Remarks -->
                                     <div class="form-group mt-6">
                                         <label for="validation-remarks" class="form-label section-label">
                                             Evaluator Remarks / Instructions
@@ -242,13 +236,11 @@
                                         </p>
                                     </div>
 
-                                    <!-- Error Banner -->
                                     <div v-if="formError" class="error-banner">
                                         <span class="banner-icon" v-html="icons.alert"></span>
                                         {{ formError }}
                                     </div>
 
-                                    <!-- Actions -->
                                     <div class="form-actions">
                                         <button type="button" @click="resetForm" class="btn btn-secondary"
                                             :disabled="submitLoading || decisionLocked">Reset</button>
@@ -263,7 +255,6 @@
                     </div>
                 </div>
 
-                <!-- Confirmation Modal -->
                 <Teleport to="body">
                     <transition name="modal-fade">
                         <div v-if="showModal" class="modal-overlay" @click.self="showModal = false">
@@ -286,7 +277,7 @@
             </main>
         </div>
 
-        <!-- Line-Item Budget preview: opens over this page, never navigates away. -->
+        <!-- Opens over this page; never navigates away. -->
         <LineItemBudgetPreviewModal v-if="showBudgetPreview" :file-path="budgetDocumentPath(budgetSource)"
             :file-name="budgetFileName" @close="showBudgetPreview = false" />
 
@@ -352,7 +343,6 @@ const icons = {
 const route = useRoute();
 const router = useRouter();
 
-// ── Page State ────────────────────────────────────
 const loading = ref(true);
 const submitLoading = ref(false);
 const error = ref(null);
@@ -368,7 +358,6 @@ const remarks = ref('');
 const formError = ref('');
 const showModal = ref(false);
 
-// ── Proposal details modal ────────────────────────
 // The read-only viewer is opened in place so the evaluator never loses the checklist and
 // remarks they are editing. The nested budget preview reports when it is open, so Escape
 // closes only the top layer.
@@ -456,7 +445,6 @@ const checklistLabels = {
     complianceVerified: 'Compliance with standard government/university funding guidelines verified'
 };
 
-// ── Project Leader and Line-Item Budget ───────────
 // Both are read from the saved proposal record the actual viewer uses when it is
 // available; the OVCAF response is only the fallback while that record loads. The
 // Project Leader is the value typed into the proposal form, never the login account.
@@ -473,7 +461,6 @@ const budgetFileName = computed(() => budgetDocumentName(budgetSource.value));
 const hasBudgetReference = computed(() => Boolean(budgetDocumentPath(budgetSource.value)));
 const documentError = ref('');
 
-// ── Card presentation ─────────────────────────────
 // The card's avatar, college badge and file type are derived from the same saved values
 // it already shows; nothing here invents a person, a college or a document.
 const projectLeaderInitials = computed(() => initialsFromName(projectLeader.value));
@@ -515,7 +502,6 @@ const saveBudgetDocument = async () => {
     }
 };
 
-// ── Computed ──────────────────────────────────────
 const isAllChecked = computed(() => Object.values(checklist).every(v => v === true));
 const missingChecklistItems = computed(() =>
     Object.entries(checklistLabels)
@@ -529,9 +515,8 @@ const decisionLocked = computed(() =>
     normalizeStatusKey(proposal.value?.status) === 'APPROVED'
 );
 /**
- * The Submit button starts disabled and only becomes available when the rule for the
- * selected decision is satisfied: every checklist item for an approval, a written
- * reason for a return or rejection.
+ * Enabled only when the selected decision's rule is satisfied: all checklist items for
+ * approval, a written reason for return or rejection.
  */
 const canSubmit = computed(() => {
     if (submitLoading.value || decisionLocked.value) return false;
@@ -550,9 +535,9 @@ const modalMessage = computed(() => {
 });
 
 /**
- * Load the complete saved proposal record used by the proposal viewer. The OVCAF detail
- * route above has already authorized this proposal, so this never exposes a draft. A
- * failure here keeps the OVCAF response (and its retrieval messages) as the fallback.
+ * Loads the complete saved proposal record used by the viewer. The OVCAF detail route
+ * already authorized this proposal, so no draft is exposed; on failure the OVCAF response
+ * remains the fallback.
  */
 const loadFullProposal = async (id) => {
     try {
@@ -566,7 +551,6 @@ const loadFullProposal = async (id) => {
     }
 };
 
-// ── Fetch proposal from API ───────────────────────
 const fetchProposal = async () => {
     try {
         loading.value = true;
@@ -600,7 +584,6 @@ const fetchProposal = async () => {
             // record that still carries the attachment when an older OVCAF response
             // did not expose it.
             await loadFullProposal(id);
-            // Pre-fill checklist if validation exists
             if (p.budgetComplete !== undefined) checklist.budgetComplete = p.budgetComplete;
             if (p.budgetComputationCorrect !== undefined) checklist.budgetComputationCorrect = p.budgetComputationCorrect;
             if (p.supportingDocsComplete !== undefined) checklist.supportingDocsComplete = p.supportingDocsComplete;
@@ -618,7 +601,6 @@ const fetchProposal = async () => {
     }
 };
 
-// ── Lifecycle ─────────────────────────────────────
 onMounted(async () => {
     window.addEventListener('keydown', onDetailsKeydown);
     await fetchProposal();
@@ -629,7 +611,6 @@ onBeforeUnmount(() => {
     unlockBackgroundScroll();
 });
 
-// ── Actions ───────────────────────────────────────
 const handleSubmit = () => {
     formError.value = '';
     if (decisionLocked.value) {
@@ -647,7 +628,6 @@ const handleSubmit = () => {
     showModal.value = true;
 };
 
-// Submit validation decision to backend
 const submitDecision = async () => {
     showModal.value = false;
     submitLoading.value = true;
@@ -668,7 +648,6 @@ const submitDecision = async () => {
 
         await api.post(`/api/ovcaf/proposals/${proposal.value.id}/validate`, payload);
 
-        // Navigate back to the proposals page on success.
         router.push('/ovcaf/proposals');
     } catch (err) {
         console.error('Error submitting validation:', err);
@@ -697,8 +676,6 @@ const resetForm = () => {
     width: 100%;
 }
 
-/* ---------------- Layout ---------------- */
-
 .action-bar {
     margin-bottom: 1.5rem;
 }
@@ -714,8 +691,6 @@ const resetForm = () => {
         grid-template-columns: 1fr;
     }
 }
-
-/* ---------------- Cards ---------------- */
 
 .card {
     background: #fff;
@@ -734,11 +709,8 @@ const resetForm = () => {
 }
 
 
-/* ---------------- Proposal information card ---------------- */
-/* Reference-led redesign: navy header with the document code and proposal title, a light
-   project-information panel, the uploaded Line-Item Budget row, and one full-width action.
-   The card keeps its existing data bindings and handlers; only its presentation changed. */
-
+/* Navy header with document code and title, light project-information panel, uploaded
+   Line-Item Budget row, and one full-width action. Bindings and handlers are unchanged. */
 .summary-card {
     --oc-navy: #211b3d;
     --oc-yellow: #ffc928;
@@ -822,8 +794,6 @@ const resetForm = () => {
     background: transparent;
 }
 
-/* ---------------- Project information panel ---------------- */
-
 .oc-info {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -903,8 +873,6 @@ const resetForm = () => {
     line-height: var(--ui-line-body);
     letter-spacing: var(--ui-tracking-caps);
 }
-
-/* ---------------- In-line Item Budget ---------------- */
 
 .oc-budget {
     display: flex;
@@ -1033,8 +1001,6 @@ const resetForm = () => {
     border-style: solid;
     color: #dc2626;
 }
-
-/* ---------------- View Proposal Details ---------------- */
 
 .oc-details-btn {
     display: flex;
@@ -1189,8 +1155,6 @@ const resetForm = () => {
     padding: 8px 16px;
     font-size: var(--ui-control-font-md);
 }
-
-/* ---------------- Checklist ---------------- */
 
 .card-title {
     font-size: var(--ui-font-card-title);
@@ -1364,8 +1328,6 @@ const resetForm = () => {
     color: #b45309;
 }
 
-/* ---------------- Evaluation ---------------- */
-
 .section-label {
     display: block;
     margin-bottom: 18px;
@@ -1485,8 +1447,6 @@ const resetForm = () => {
     line-height: var(--ui-line-body);
 }
 
-/* ---------------- Form ---------------- */
-
 .required-mark {
     color: #dc2626;
 }
@@ -1525,8 +1485,6 @@ const resetForm = () => {
     gap: 14px;
 }
 
-/* ---------------- Buttons ---------------- */
-
 .btn {
     border-radius: 10px;
     font-weight: var(--ui-weight-semibold);
@@ -1541,8 +1499,6 @@ const resetForm = () => {
 .btn-primary {
     padding: 12px 24px;
 }
-
-/* ---------------- Modal ---------------- */
 
 .modal-overlay {
     position: fixed;
@@ -1700,10 +1656,8 @@ const resetForm = () => {
     opacity: 0;
 }
 
-/* ---------------- Proposal details modal ---------------- */
 /* Class names deliberately avoid "modal"/"card"/"panel"/"box"/"container"/"content" so
    the dark-mode surface rules in base.css do not repaint them with !important. */
-
 .proposal-details-overlay {
     position: fixed;
     inset: 0;
@@ -1851,8 +1805,6 @@ const resetForm = () => {
         background: #0f172a;
     }
 }
-
-/* ---------------- Utility ---------------- */
 
 .mt-6 {
     margin-top: 24px;

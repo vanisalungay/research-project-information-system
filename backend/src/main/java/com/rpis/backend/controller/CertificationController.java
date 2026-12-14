@@ -18,12 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * The Proponent's Certifications section.
- *
- * <p>An endorsement letter appears here automatically once the Dean issues it - the
- * Proponent never uploads it. Both endpoints are scoped to the authenticated caller:
- * the list is always the caller's own documents, and a single document is only
- * served to its owner, the Dean who issued it, or RPS staff / administrator.
+ * The Proponent's Certifications section. Endorsement letters appear automatically
+ * once the Dean issues them. Both endpoints are scoped to the authenticated caller:
+ * the list is the caller's own documents, and a single document is served only to
+ * its owner, the Dean who issued it, or RPS staff / administrator.
  */
 @RestController
 @RequestMapping("/api/certifications")

@@ -1,23 +1,9 @@
 /**
- * proposalSignature.js
- * ---------------------------------------------------------------------------
- * The proponent's electronic signature in the Certification & Endorsement step
- * (step 3 of the Create Proposal form, section "Submitted By").
- *
- * The signature an account has saved (Manage Profile -> Electronic Signature) is
- * offered here as the default, so a proponent does not have to upload the same
- * image for every proposal:
- *
- *   - GET /api/users/me/signature returns the signature of the *authenticated*
- *     account - the backend resolves the user from the bearer token - so this
- *     module can never read or expose another account's signature;
- *   - the default is the signature the proponent created *first*: the records are
- *     ordered by their creation timestamp before one is picked, so the choice never
- *     depends on the order an API happens to return;
- *   - a selection is a plain Blob (never a temporary URL), so the same image can be
- *     previewed, printed into the certification form and re-selected freely;
- *   - nothing here writes to the account: removing a signature from a proposal only
- *     clears that proposal's selection, and the account keeps its saved signature.
+ * Proponent electronic signature for step 3 (Certification & Endorsement) of the
+ * Create Proposal form. The saved account signature is the default (token-scoped
+ * GET /api/users/me/signature resolves the authenticated account). The first-created
+ * signature wins, selections are plain Blobs (never temporary URLs), and nothing here
+ * writes to the account.
  */
 import api from './api.js'
 
@@ -60,12 +46,8 @@ function timestampOf(signature) {
 }
 
 /**
- * The saved signatures, oldest first.
- *
- * The creation timestamp decides the order. A record without one keeps the position
- * it was returned in (the sort is stable), so the current account store - one
- * signature per account - is unaffected, and a future endpoint that returns several
- * signatures with timestamps is ordered correctly.
+ * The saved signatures, oldest first. A record without a creation timestamp keeps
+ * the position it was returned in (stable sort).
  */
 export function sortSignaturesOldestFirst(signatures = []) {
   return (Array.isArray(signatures) ? signatures : [])

@@ -1,9 +1,7 @@
 <template>
   <div class="auth-page">
-    <!-- Left: the same MSU-Naawan branding panel the Sign In page uses. -->
     <AuthBrandingPanel />
 
-    <!-- Right: the registration form. -->
     <main class="auth-right">
       <div class="auth-form auth-form--register">
         <BackButton label="Back to Login" to="/login" class="auth-back" />
@@ -15,7 +13,6 @@
           </p>
         </header>
 
-        <!-- Error Message -->
         <div v-if="errorMessage" class="auth-error" role="alert">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10" />
@@ -24,7 +21,6 @@
           <span>{{ errorMessage }}</span>
         </div>
 
-        <!-- FORM -->
         <form class="auth-form__fields" @submit.prevent="handleRegister">
           <div class="auth-field">
             <label for="name" class="auth-label">Full Name</label>
@@ -125,7 +121,6 @@
             show-progress
           />
 
-          <!-- TERMS -->
           <div class="auth-terms">
             <input type="checkbox" id="agree" v-model="agree" class="terms-checkbox" />
             <label for="agree" class="terms-label">
@@ -157,7 +152,6 @@
       </div>
     </main>
 
-    <!-- TERMS & CONDITIONS MODAL -->
     <Transition name="modal">
       <div v-if="showTermsModal" class="modal-overlay" @click.self="showTermsModal = false">
         <div class="modal-box" role="dialog" aria-modal="true" aria-label="Terms and Conditions">
@@ -318,13 +312,11 @@ onBeforeUnmount(() => {
   emailPreviewSequence += 1
 })
 
-/** The submit button stays disabled until the password and its confirmation are valid. */
 const passwordReady = computed(() => passwordFormReady(password.value, confirmPassword.value))
 
 const handleRegister = async () => {
   errorMessage.value = ''
 
-  // Must agree first
   if (!agree.value) {
     errorMessage.value = 'Please read and agree to the Terms and Conditions and Privacy Policy.'
     return
@@ -337,7 +329,6 @@ const handleRegister = async () => {
     return
   }
 
-  // Password check
   if (password.value !== confirmPassword.value) {
     errorMessage.value = 'Passwords do not match.'
     return
@@ -396,12 +387,7 @@ const handleRegister = async () => {
       return
     }
 
-    // No response at all: the server could not be reached. The registration is NOT
-    // saved anywhere else. It previously wrote the new account - including its
-    // password - into a `offline_users` list in localStorage and then reported
-    // "Account created successfully!", producing an account that existed only in
-    // that one browser and could never be approved, found or signed into anywhere
-    // else.
+    // No response: the account is not stored offline and exists only after server acceptance.
     errorMessage.value =
       'Cannot reach the RPIS server. Your account was not created. Please check your connection and try again.'
   }
@@ -451,13 +437,11 @@ const handleRegister = async () => {
   color: var(--color-primary-hover, #1d40cc);
 }
 
-/* Keep the field hints readable at the enlarged registration type scale. */
 .auth-form--register :deep(.full-name-hint),
 .auth-form--register :deep(.pw-field-hint) {
   font-size: var(--ui-font-caption);
 }
 
-/* ========== MODAL ========== */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -557,7 +541,6 @@ const handleRegister = async () => {
   transition: all 0.2s ease;
 }
 
-/* ========== MODAL TRANSITION ========== */
 .modal-enter-active,
 .modal-leave-active {
   transition: opacity 0.2s ease;

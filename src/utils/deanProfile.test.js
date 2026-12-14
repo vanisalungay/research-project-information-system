@@ -1,21 +1,7 @@
 /**
- * deanProfile.test.js
- * ---------------------------------------------------------------------------
- * Guards the two account-level fixes on the Dean end-user screens:
- *
- *  - Manage Profile showed no endorsement scope at all, so a Dean could not see the
- *    college / department they actually act for. The field must render for a Dean only,
- *    must be read-only (the RPS Administrator owns it), and must show the account's real
- *    value - never a hardcoded college.
- *
- *  - The sign-in form showed two eyes: the app's own PasswordInput toggle and the
- *    password reveal control Edge draws inside a password input. The browser's control
- *    must stay hidden without introducing a second toggle.
- *
- * Both files are read as text - the technique deanPages.test.js uses - and each check
- * states the mistake it prevents.
- *
- * Run with: npm test
+ * Reads Dean end-user screens as source text to guard two fixes: a read-only endorsement
+ * scope showing the real college (never hardcoded), and hiding Edge's native password
+ * reveal control without adding a second toggle.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

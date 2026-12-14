@@ -19,10 +19,9 @@ public interface ProposalStatusHistoryRepository extends JpaRepository<ProposalS
     List<ProposalStatusHistory> findByProposalIdOrderByChangedAtDescIdDesc(Long proposalId);
 
     /**
-     * The real receipt event(s) for a set of proposals: the application-recorded
-     * transition into FOR_OVCAF_APPROVAL. Baseline seed rows are not events and are
-     * excluded. Ordered oldest first so the first row per proposal is the moment OVCAF
-     * received it.
+     * Real receipt events for a set of proposals: application-recorded transitions into
+     * FOR_OVCAF_APPROVAL, excluding baseline seed rows. Oldest first so the first row per
+     * proposal is when OVCAF received it.
      */
     @Query("SELECT h FROM ProposalStatusHistory h WHERE h.proposal.id IN :proposalIds "
             + "AND h.toStatus = 'FOR_OVCAF_APPROVAL' AND h.source <> 'BASELINE_SEED' "

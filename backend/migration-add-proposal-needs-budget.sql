@@ -1,20 +1,9 @@
--- Migration: needs_budget flag on proposals
--- ---------------------------------------------------------------------------
--- The Office of the Chancellor records, during final approval, whether the
--- proposal requires the OVCAF funding step. `Proposal.needsBudget` maps this
--- column; it was previously created only by Hibernate (ddl-auto=update) and by
--- the destructive development reset script (schema.sql), so a database
--- provisioned from backend/migration-*.sql alone was missing it and failed
--- Hibernate schema validation with:
---
---   Schema-validation: missing column [needs_budget] in table [proposals]
---
--- Characteristics:
---   * Additive and nullable -> historical proposals keep a NULL value, which
---                              the backend already treats as "not yet decided".
---   * Idempotent            -> ADD COLUMN IF NOT EXISTS; safe to re-run.
---   * Non-destructive       -> no table, row or other column is changed.
--- ---------------------------------------------------------------------------
+-- Migration: needs_budget flag on proposals.
+-- Recorded by the Office of the Chancellor at final approval: whether OVCAF
+-- funding is required. Previously only Hibernate/schema.sql created it, so
+-- migration-provisioned databases failed schema validation for needs_budget.
+-- Additive, nullable, idempotent, non-destructive; existing proposals keep
+-- NULL ("not yet decided").
 
 ALTER TABLE proposals ADD COLUMN IF NOT EXISTS needs_budget BOOLEAN;
 

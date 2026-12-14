@@ -1,10 +1,6 @@
 /**
- * proposalErrorSections.test.js
- * ---------------------------------------------------------------------------
- * The grouping that lets the Create Proposal validation banner name every
- * incomplete section and navigate to it.
- *
- * Run with: npm test
+ * Groups Create Proposal validation errors by section so the banner can name and navigate
+ * to every incomplete section.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

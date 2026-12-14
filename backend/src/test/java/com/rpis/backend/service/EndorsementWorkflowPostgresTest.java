@@ -64,14 +64,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * End-to-end tests of the Dean endorsement workflow against real PostgreSQL.
- *
- * <p>Runs against the isolated {@code rpis_test} database only (see
- * {@code application-test.properties}); it never touches the live {@code rpis_db}.
- * The workflow is exercised through the Spring transaction proxy: a Proponent raises
- * the request, the Dean approves it (which renders and stores the official letter and
- * files it in Certifications) or rejects it, and the request is linked to the
- * proposal the Proponent continued to.
+ * End-to-end Dean endorsement workflow against the isolated {@code rpis_test} database:
+ * request creation/routing, approval (letter PDF, version history, Certifications entry,
+ * notifications, audit) or rejection, business guards, document-code stability, and
+ * linking to the proposal.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -140,7 +136,6 @@ class EndorsementWorkflowPostgresTest {
                 ProposalAnnouncement.FUNDING_PROGRAM_IFP);
         externalCall = announcement("Externally Funded Research Program 2026", "EXTERNALLY_FUNDED");
 
-        // The Dean has the electronic signature the official letter is signed with.
         signatureService.saveSignature(dean.getId(), signatureUpload());
         dean = userRepository.findById(dean.getId()).orElseThrow();
 
@@ -182,8 +177,6 @@ class EndorsementWorkflowPostgresTest {
             // A leftover test file is not worth failing a test for.
         }
     }
-
-    // ==================== FIXTURES ====================
 
     private User account(String name, String email, String role, String college) {
         User user = new User();
@@ -240,10 +233,7 @@ class EndorsementWorkflowPostgresTest {
         return request;
     }
 
-    /**
-     * A request whose two titles differ, so the Program Title can never be mistaken for
-     * the Project Title (or the other way round) in any assertion below.
-     */
+    /** Two distinct titles so assertions cannot confuse Project Title and Program Title. */
     private EndorsementRequestCreateRequest newRequest(String projectTitle, String programTitle) {
         EndorsementRequestCreateRequest request = newRequest(projectTitle);
         request.setProgramTitle(programTitle);
@@ -258,13 +248,10 @@ class EndorsementWorkflowPostgresTest {
         return request;
     }
 
-    /** Creates a request as the Proponent and returns it. */
     private EndorsementRequestResponse submittedRequest(String title) {
         authenticateAs(proponent);
         return endorsementService.create(newRequest(title));
     }
-
-    // ==================== THE PROPONENT'S REQUEST ====================
 
     @Test
     void aRequestStartsPendingAndIsRoutedToTheDeanOfItsCollege() {
@@ -284,7 +271,6 @@ class EndorsementWorkflowPostgresTest {
         assertTrue(request.getReferenceNumber().startsWith("MSUN-ORPS-END-"),
                 request.getReferenceNumber());
 
-        // The creation and the routing are on the audit trail.
         assertTrue(eventRepository.findByEndorsementRequestIdOrderByCreatedAtAsc(request.getId())
                 .stream()
                 .anyMatch(event -> "CREATED".equals(event.getEventType())));
@@ -335,8 +321,6 @@ class EndorsementWorkflowPostgresTest {
         assertEquals(403, forbidden.getStatusCode().value());
     }
 
-    // ==================== THE DEAN'S DECISION ====================
-
     @Test
     void approvingIssuesTheOfficialLetterAndFilesItInCertifications() throws Exception {
         EndorsementRequestResponse request = submittedRequest("Seaweed Biostimulant Study");
@@ -354,7 +338,6 @@ class EndorsementWorkflowPostgresTest {
         assertTrue(approved.isHasSignature());
         assertNotNull(approved.getCertificationId());
 
-        // The stored document is a real PDF and the signature was snapshotted beside it.
         EndorsementRequest stored = requestRepository.findById(request.getId()).orElseThrow();
         Path letter = testUploadRoot()
                 .resolve(stored.getLetterFilePath());
@@ -364,7 +347,6 @@ class EndorsementWorkflowPostgresTest {
         assertTrue(Files.exists(testUploadRoot()
                 .resolve(stored.getSignatureFilePath())));
 
-        // The issued letter is preserved as version 1 of its own history.
         List<EndorsementLetterVersion> versions = letterVersionRepository
                 .findByEndorsementRequestIdOrderByVersionNumberDesc(request.getId());
         assertEquals(1, versions.size());
@@ -372,7 +354,6 @@ class EndorsementWorkflowPostgresTest {
         assertEquals(stored.getLetterFilePath(), versions.get(0).getFilePath());
         assertEquals("Dean Maria Santos", versions.get(0).getGeneratedByName());
 
-        // The certification entry belongs to the Proponent and points at the same file.
         assertEquals(1, certificationRepository.findAll().size());
         var certification = certificationRepository.findByEndorsementRequestId(request.getId())
                 .orElseThrow();
@@ -382,7 +363,6 @@ class EndorsementWorkflowPostgresTest {
                 .getDocumentTypeLabel());
         assertTrue(certificationService.toResponse(certification).isDocumentAvailable());
 
-        // The Proponent was notified and the whole decision is on the audit trail.
         assertTrue(notificationRepository.findByUserOrderByCreatedAtDesc(proponent).stream()
                         .anyMatch(notification -> notification.getMessage() != null
                                 && notification.getMessage().contains("was endorsed")),
@@ -439,23 +419,19 @@ class EndorsementWorkflowPostgresTest {
         authenticateAs(dean);
         endorsementService.approve(request.getId(), approval());
 
-        // The Proponent who owns it can read it.
         authenticateAs(proponent);
         assertNotNull(endorsementService.loadLetter(request.getId()));
 
-        // Another Proponent cannot.
         authenticateAs(otherProponent);
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> endorsementService.loadLetter(request.getId()));
         assertEquals(403, error.getStatusCode().value());
 
-        // A Dean outside the scope of the request cannot either.
         authenticateAs(otherDean);
         ResponseStatusException deanError = assertThrows(ResponseStatusException.class,
                 () -> endorsementService.loadLetter(request.getId()));
         assertEquals(403, deanError.getStatusCode().value());
 
-        // The preserved version history follows the same visibility rule.
         Long versionId = letterVersionRepository
                 .findByEndorsementRequestIdOrderByVersionNumberDesc(request.getId())
                 .get(0).getId();
@@ -479,7 +455,6 @@ class EndorsementWorkflowPostgresTest {
                 () -> endorsementService.approve(request.getId(), approval()));
         assertEquals(403, error.getStatusCode().value());
 
-        // The request is untouched.
         assertEquals("PENDING", requestRepository.findById(request.getId()).orElseThrow().getStatus());
         assertEquals(0, certificationRepository.findAll().size());
     }
@@ -509,7 +484,6 @@ class EndorsementWorkflowPostgresTest {
         assertNull(stored.getLetterDocumentCode());
         assertEquals(0, certificationRepository.findAll().size());
 
-        // The Proponent sees the reason.
         authenticateAs(proponent);
         assertEquals("The budget breakdown is incomplete.",
                 endorsementService.getForCurrentUser(request.getId()).getRejectionReason());
@@ -591,8 +565,6 @@ class EndorsementWorkflowPostgresTest {
                 .resolve(stored.getLetterFilePath())));
     }
 
-    // ==================== BUSINESS GUARDS ====================
-
     @Test
     void aCallWithoutAnOfficialLetterCannotBeEndorsed() {
         EndorsementRequestCreateRequest request = newRequest("Externally funded study");
@@ -608,7 +580,6 @@ class EndorsementWorkflowPostgresTest {
                 () -> endorsementService.approve(created.getId(), approval()));
         assertTrue(error.getMessage().contains("No official endorsement letter"), error.getMessage());
 
-        // Nothing was issued and the request is still pending.
         assertEquals("PENDING", requestRepository.findById(created.getId()).orElseThrow().getStatus());
         assertEquals(0, certificationRepository.findAll().size());
     }
@@ -624,8 +595,6 @@ class EndorsementWorkflowPostgresTest {
         assertTrue(error.getMessage().contains("electronic signature"), error.getMessage());
         assertEquals("PENDING", requestRepository.findById(request.getId()).orElseThrow().getStatus());
     }
-
-    // ==================== THE DOCUMENT CODE ====================
 
     /**
      * Every approval mints its own document code: two different endorsements can never share
@@ -684,7 +653,6 @@ class EndorsementWorkflowPostgresTest {
                 requestRepository.findById(request.getId()).orElseThrow().getLetterDocumentCode());
     }
 
-    /** A refused approval assigns no code and issues no letter. */
     @Test
     void aRefusedApprovalLeavesNoDocumentCode() {
         EndorsementRequestResponse request = submittedRequest("Refused approval");
@@ -756,8 +724,7 @@ class EndorsementWorkflowPostgresTest {
         assertTrue(Files.exists(testUploadRoot()
                 .resolve(stored.getLetterFilePath())));
 
-        // Both versions are recorded, newest first, and each file stays reachable through
-        // the history endpoint. The current version is clearly flagged.
+        // Newest first; each file stays reachable through the history endpoint.
         List<EndorsementLetterVersion> versions = letterVersionRepository
                 .findByEndorsementRequestIdOrderByVersionNumberDesc(request.getId());
         assertEquals(2, versions.size());
@@ -780,7 +747,6 @@ class EndorsementWorkflowPostgresTest {
                 versions.get(1).getId()).stored().size() > 0,
                 "the previous letter version must remain downloadable");
 
-        // The Proponent keeps exactly one certification, now pointing at the new version.
         assertEquals(1, certificationRepository.findAll().size());
         assertEquals(stored.getLetterFilePath(),
                 certificationRepository.findByEndorsementRequestId(request.getId())
@@ -802,7 +768,6 @@ class EndorsementWorkflowPostgresTest {
         String firstPath = requestRepository.findById(request.getId()).orElseThrow()
                 .getLetterFilePath();
 
-        // Rewind to the pre-versioning shape: no history row and no version number.
         jdbcTemplate.update(
                 "UPDATE endorsement_requests SET letter_version = NULL WHERE id = ?",
                 request.getId());
@@ -815,8 +780,7 @@ class EndorsementWorkflowPostgresTest {
         assertTrue(beforeReissue.get(0).isCurrent(),
                 "a legacy letter is the current version until it is reissued");
 
-        // Rewind again and reissue through the service: the pre-versioning path must also
-        // record the file being superseded.
+        // The pre-versioning path must also record the file being superseded.
         jdbcTemplate.update(
                 "UPDATE endorsement_requests SET letter_version = NULL WHERE id = ?",
                 request.getId());
@@ -833,8 +797,6 @@ class EndorsementWorkflowPostgresTest {
                 "the original PDF must be preserved as version 1");
         assertTrue(Files.exists(testUploadRoot().resolve(firstPath)));
     }
-
-    // ==================== CONTINUE TO PROPOSAL SUBMISSION ====================
 
     @Test
     void theEndorsementIsLinkedToTheProposalItWasUsedFor() {
@@ -861,7 +823,6 @@ class EndorsementWorkflowPostgresTest {
         assertTrue(eventRepository.findByEndorsementRequestIdOrderByCreatedAtAsc(request.getId())
                 .stream().anyMatch(e -> "PROPOSAL_LINKED".equals(e.getEventType())));
 
-        // Linking again to the same proposal is idempotent; another proposal is refused.
         endorsementService.linkProposal(request.getId(), proposal.getId());
         Proposal other = new Proposal();
         other.setProponent(proponent);
@@ -887,8 +848,6 @@ class EndorsementWorkflowPostgresTest {
                 () -> endorsementService.linkProposal(request.getId(), saved.getId()));
         assertTrue(error.getMessage().contains("approved"), error.getMessage());
     }
-    // ==================== PROGRAM TITLE vs PROJECT TITLE ====================
-
     /**
      * The two titles are distinct values: neither is ever derived from the other, and the
      * deprecated single-title field keeps carrying the PROJECT title so a client built
@@ -909,7 +868,6 @@ class EndorsementWorkflowPostgresTest {
         assertEquals("Mangrove Rehabilitation Study", stored.getProjectTitle());
         assertEquals("MSUN RIIDE - Blue Economy", stored.getProgramTitle());
 
-        // Both values are recorded on the creation entry of the audit trail.
         String created = eventRepository
                 .findByEndorsementRequestIdOrderByCreatedAtAsc(request.getId()).stream()
                 .filter(event -> "CREATED".equals(event.getEventType()))
@@ -919,7 +877,6 @@ class EndorsementWorkflowPostgresTest {
         assertTrue(created.contains("MSUN RIIDE - Blue Economy"), created);
     }
 
-    /** The Project Title is required; the Program Title is optional. */
     @Test
     void theProjectTitleIsRequiredAndTheProgramTitleIsOptional() {
         authenticateAs(proponent);

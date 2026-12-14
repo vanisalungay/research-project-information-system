@@ -43,13 +43,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * HTTP-level test for {@code POST /api/proposals} with the Create Proposal
- * form's separated "Address *" and "Contact *" sections: the JSON the form sends
- * must bind to the request DTO, be persisted as distinct columns and still fill
- * the combined {@code address} text every existing screen reads.
- * <p>
- * Uses the real controller + service with mocked repositories, so no database
- * and no credentials are involved.
+ * HTTP-level test for {@code POST /api/proposals} with separated Address and Contact
+ * sections: the JSON binds to the request DTO, persists as distinct columns, and still
+ * fills the combined {@code address} text existing screens read.
  */
 class ProposalControllerAddressContactTest {
 

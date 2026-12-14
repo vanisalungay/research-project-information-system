@@ -1,13 +1,6 @@
 /**
- * quarterlyReport.test.js
- * Verifies the quarterly-reporting eligibility rule the proponent interface uses
- * to offer the Create Quarterly Report action: approved for implementation
- * (APPROVED / RELEASED / IMPLEMENTATION) AND the Office of the Chancellor's
- * recorded Special Order approval (SO number + recorded time). Approval alone, a
- * bare SO number, or an SO on a project that is not approved for implementation
- * must not qualify - this mirrors the backend's authoritative check.
- *
- * Run with: npm test
+ * Quarterly-reporting eligibility: approved for implementation AND a recorded OC
+ * Special Order approval (SO number + recorded time), mirroring the backend check.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

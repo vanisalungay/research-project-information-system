@@ -12,17 +12,11 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Decides who is told about a proposal status transition and what the message says.
- *
- * <p>Keeping this in one place makes the recipient rules testable without constructing
- * the whole proposal service, and stops the messages from drifting apart between the
- * status-driven path and the review/budget services.
- *
- * <p>Every recipient is addressed by role through {@link NotificationService#notifyRoles},
- * so a role that is not involved in a transition is never notified, and an account that
- * appears in two roles receives one row. "RPS" always means both {@code RPS_ADMIN} and
- * {@code RPS_STAFF}: the administrator manages the office and must see the work that is
- * waiting there.
+ * Decides who is told about a proposal status transition and what the message says, in
+ * one place so recipient rules stay testable and messages do not drift between services.
+ * Recipients are addressed by role via {@link NotificationService#notifyRoles}, so an
+ * account in two roles receives one row. "RPS" always means both {@code RPS_ADMIN} and
+ * {@code RPS_STAFF}: the administrator manages the office and must see its waiting work.
  */
 @Service
 @RequiredArgsConstructor
@@ -41,10 +35,8 @@ public class ProposalNotificationPolicy {
     }
 
     /**
-     * Raises the notification that belongs to the proposal's current status.
-     *
-     * @param resubmission true when this submission was a revision resubmission, so the
-     *                     RPS receives a "resubmitted" message instead of "new proposal"
+     * @param resubmission true when this is a revision resubmission, so RPS receives a
+     *                     "resubmitted" message instead of "new proposal"
      */
     public void notifyForStatus(Proposal proposal, boolean resubmission) {
         if (proposal == null || proposal.getStatus() == null) {
@@ -232,10 +224,9 @@ public class ProposalNotificationPolicy {
     }
 
     /**
-     * The Chancellor's Office returning a proposal to OVCRIGE is not an REC approval,
-     * even though the workflow reuses the {@code REC_APPROVED} status. This dedicated
-     * message keeps the recipient from being told something that did not happen, and it
-     * deliberately does not notify the proponent.
+     * The workflow reuses the {@code REC_APPROVED} status when the Chancellor's Office
+     * returns a proposal to OVCRIGE, so this dedicated message avoids reporting an REC
+     * approval; the proponent is deliberately not notified.
      */
     public void notifyOvcrigeReturned(Proposal proposal, String remarks) {
         if (proposal == null) {
@@ -253,11 +244,9 @@ public class ProposalNotificationPolicy {
     }
 
     /**
-     * OVCAF validating the budget is a hand-off to the Chancellor's Office: the budget
-     * has cleared and the proposal now awaits OC's final approval. The proponent and
-     * ORPS are told the same event; OVCAF never approves the proposal for
-     * implementation. The shared dedupe key makes a retried endorsement produce no
-     * second row for any audience.
+     * OVCAF budget validation is a hand-off to the Chancellor's Office; OVCAF never
+     * approves for implementation. The shared dedupe key makes a retry produce no second
+     * row for any audience.
      */
     public void notifyOvcafBudgetApproved(Proposal proposal) {
         if (proposal == null) {
@@ -283,14 +272,9 @@ public class ProposalNotificationPolicy {
     }
 
     /**
-     * Tells the Proponent that their proposal was returned for revision.
-     *
-     * <p>This is the Proponent-facing half of a return: the responsible office is still
-     * named (so the message does not read as an anonymous decision) and the remarks the
-     * office recorded travel with it. ORPS is told separately through the
-     * {@code RETURNED_TO_RPS} recipient rule, so neither side misses the event. The
-     * returned-at timestamp is part of the dedupe key: a retried request within the same
-     * return writes one row, while a later return of the same proposal is a new event.
+     * Proponent-facing half of a return: names the responsible office and carries its
+     * remarks; ORPS is told separately via {@code RETURNED_TO_RPS}. The returned-at
+     * timestamp in the dedupe key lets a retry write one row while a later return is new.
      */
     public void notifyProponentRevisionReturned(Proposal proposal, String office) {
         if (proposal == null) {
@@ -308,10 +292,7 @@ public class ProposalNotificationPolicy {
                 NotificationEvent.STATUS_UPDATED.withDedupeKey(dedupeKey));
     }
 
-    /**
-     * OVCAF returning a proposal is a hand-off to ORPS, not a proponent decision. The
-     * remarks the reviewer wrote travel with the notification so ORPS can act on them.
-     */
+    /** OVCAF returning a proposal is a hand-off to ORPS; reviewer remarks travel with it. */
     public void notifyOvcafReturned(Proposal proposal, String remarks) {
         if (proposal == null) {
             return;
@@ -329,18 +310,14 @@ public class ProposalNotificationPolicy {
     }
 
     /**
-     * OVCRIGE rejecting a proposal is a hand-off to ORPS, not a final decision. The
-     * Proponent is deliberately not notified here: ORPS reviews the rejection and
-     * forwards it through the existing rejection workflow.
+     * Rejection is a hand-off to ORPS, not a final decision. The Proponent is deliberately
+     * not notified here; ORPS reviews and forwards it through the rejection workflow.
      */
     public void notifyRpsRejectionReturned(Proposal proposal, String remarks) {
         notifyRpsRejectionReturned(proposal, remarks, "OVCRIGE");
     }
 
-    /**
-     * The same hand-off for any reviewing office. OVCAF uses this too, so ORPS is told
-     * which office rejected the proposal and the reason it recorded.
-     */
+    /** Same hand-off for any reviewing office, naming it and its recorded reason. */
     public void notifyRpsRejectionReturned(Proposal proposal, String remarks, String office) {
         if (proposal == null) {
             return;
@@ -361,13 +338,11 @@ public class ProposalNotificationPolicy {
                 event);
     }
 
-    /** The reason text kept in a notification, capped so one row stays readable. */
     private static String truncateRemarks(String remarks) {
         String trimmed = remarks.trim();
         return trimmed.length() > 2000 ? trimmed.substring(0, 2000) + "..." : trimmed;
     }
 
-    /** " Special Order <number> has been issued." or '' when no SO is recorded. */
     private static String specialOrderSentence(Proposal proposal) {
         String soNumber = proposal == null ? null : proposal.getSoNumber();
         if (soNumber == null || soNumber.isBlank()) {
@@ -376,7 +351,6 @@ public class ProposalNotificationPolicy {
         return " Special Order " + soNumber.trim() + " has been issued.";
     }
 
-    /** " Remarks: ..." or '' when the proposal carries no remarks. */
     private static String remarksSentence(Proposal proposal) {
         String remarks = proposal == null ? null : proposal.getRemarks();
         if (remarks == null || remarks.isBlank()) {

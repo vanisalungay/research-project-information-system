@@ -33,19 +33,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * The endorsement document upload of the Certification &amp; Endorsement step ("Endorsed
- * By").
- *
- * <p>The rules the form relies on are enforced again here, on the real bytes: only a PDF
- * is stored - a PNG or a DOCX, and an image renamed to {@code .pdf}, are refused because
- * the content is not a PDF - the 10 MB limit is applied, a document that merely starts
- * with the PDF header but cannot be opened (a corrupted file) is refused too, the document
- * is attached to the caller's own proposal only, the proponent's own file name is kept for
- * display while the stored file gets a generated name, and replacing the document removes
- * the previous file.</p>
- *
- * <p>No database is required: the repositories are mocked and every file the service
- * writes is removed again after each test.</p>
+ * Endorsement document upload ("Endorsed By"): real-byte PDF validation (images, DOCX,
+ * renamed images and corrupt PDFs refused), 10 MB limit, ownership check, generated
+ * stored name with the original kept for display, and replacement cleanup. Repositories
+ * are mocked.
  */
 class ProposalEndorsementDocumentServiceTest {
 
@@ -85,14 +76,12 @@ class ProposalEndorsementDocumentServiceTest {
         storedPaths.clear();
     }
 
-    /** Tracks the file the service just wrote so the test can clean it up. */
     private void rememberStoredFile() {
         if (proposal.getEndorsementFilePath() != null) {
             storedPaths.add("uploads/" + proposal.getEndorsementFilePath());
         }
     }
 
-    /** A PDF the service can really open, generated with the same library it uses. */
     private byte[] validPdfBytes() throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document document = new Document();
@@ -118,8 +107,6 @@ class ProposalEndorsementDocumentServiceTest {
     private MockMultipartFile upload(String fileName, String contentType, byte[] bytes) {
         return new MockMultipartFile("file", fileName, contentType, bytes);
     }
-
-    // ===================== a valid PDF is stored =====================
 
     @Test
     void aValidPdfIsStoredAndRecordedOnTheProposal() throws Exception {
@@ -161,8 +148,6 @@ class ProposalEndorsementDocumentServiceTest {
         assertNotNull(again.getEndorsementFilePath());
         rememberStoredFile();
     }
-
-    // ===================== anything that is not a PDF is refused =====================
 
     @Test
     void aPngOrJpgIsRefused() {
@@ -235,8 +220,6 @@ class ProposalEndorsementDocumentServiceTest {
                 () -> service.attachEndorsementDocument(PROPOSAL_ID, upload("empty.pdf", PDF_TYPE, new byte[0])));
         assertEquals(ProposalService.ENDORSEMENT_DOCUMENT_EMPTY_MESSAGE, empty.getMessage());
     }
-
-    // ===================== replacing and keeping =====================
 
     @Test
     void replacingTheDocumentRemovesTheFileTheProposalStoredBefore() throws Exception {

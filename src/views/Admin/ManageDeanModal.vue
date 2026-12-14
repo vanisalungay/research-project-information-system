@@ -8,7 +8,6 @@
       aria-labelledby="manage-dean-title"
       tabindex="-1"
     >
-      <!-- Header: icon, title, subtitle, close. -->
       <header class="md-header">
         <span class="md-header-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
@@ -36,7 +35,6 @@
         </button>
       </header>
 
-      <!-- Body: one scrollable area, so the actions below stay reachable. -->
       <div class="md-body" :aria-busy="loading">
         <div v-if="loadError" class="md-note" role="status">{{ loadError }}</div>
 
@@ -164,17 +162,10 @@
 
 <script setup>
 /**
- * Manage Dean (Dean Role Management).
- *
- * One dialog for a sitting Dean: the account and appointment details and the single
- * management action, Replace Dean. The details are the real appointment row plus the
- * account's live record (role), never sample data; the account is only read here, and
- * nothing is edited in place.
- *
- * Replace Dean emits up to the page, which opens the Create Dean Account form locked to
- * this appointment's college. The backend transfers the pending endorsement requests and
- * closes the outgoing appointment automatically in one transaction - there is no separate
- * Revoke action.
+ * Read-only dialog for a sitting Dean: the appointment row plus the account's live record,
+ * never sample data. Replace Dean emits to the page, which opens the Create Dean Account
+ * form locked to this appointment's college; the backend transfers pending endorsements
+ * and closes the outgoing appointment in one transaction, so there is no separate Revoke.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import api from '@/utils/api'
@@ -340,7 +331,6 @@ onBeforeUnmount(() => {
   outline: none;
 }
 
-/* Header */
 .md-header {
   display: flex;
   align-items: flex-start;
@@ -419,7 +409,6 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
-/* Body */
 .md-body {
   display: flex;
   flex-direction: column;
@@ -456,7 +445,6 @@ onBeforeUnmount(() => {
   line-height: var(--ui-line-snug);
 }
 
-/* Profile summary */
 .md-profile {
   display: flex;
   align-items: center;
@@ -525,7 +513,6 @@ onBeforeUnmount(() => {
   color: #b42318;
 }
 
-/* Information card */
 .md-card {
   display: flex;
   flex-direction: column;
@@ -600,7 +587,6 @@ onBeforeUnmount(() => {
   background: #e3e8f2;
 }
 
-/* Actions */
 .md-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -1,10 +1,6 @@
 /**
- * announcementStatus.test.js
- * Verifies the status label and colour tone shown next to a Call for Proposal: Open is
- * green, Scheduled is blue and Draft/Closed are gray, and the label is always available so
- * a status never depends on colour alone.
- *
- * Run with: npm test
+ * Status label and tone for a Call for Proposal: Open green, Scheduled blue, Draft/Closed
+ * gray; a label is always available so status never depends on colour alone.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

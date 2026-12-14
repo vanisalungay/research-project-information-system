@@ -52,9 +52,6 @@ public class ReportController {
         }
     }
 
-    /**
-     * Upload project reports (Quarterly Progress and/or Financial)
-     */
     @PostMapping("/upload")
     public ResponseEntity<?> uploadReports(
             @RequestParam("proposalId") Long proposalId,
@@ -68,14 +65,12 @@ public class ReportController {
             // The storage layer creates its directory on first write.
             Map<String, Object> response = new HashMap<>();
 
-            // Save Quarterly Progress Report
             if (quarterlyReport != null && !quarterlyReport.isEmpty()) {
                 ProjectReport quarterly = saveReport(proposalId, "QUARTERLY_PROGRESS", period,
                         quarterlyReport, remarks);
                 response.put("quarterlyReportId", quarterly.getId());
             }
 
-            // Save Financial Report
             if (financialReport != null && !financialReport.isEmpty()) {
                 ProjectReport financial = saveReport(proposalId, "FINANCIAL", period,
                         financialReport, remarks);
@@ -94,18 +89,12 @@ public class ReportController {
         }
     }
 
-    /**
-     * Get all reports for a proposal
-     */
     @GetMapping("/proposal/{proposalId}")
     public ResponseEntity<List<ProjectReport>> getReportsByProposal(@PathVariable Long proposalId) {
         requireProposalAccess(proposalId);
         return ResponseEntity.ok(reportRepository.findByProposalId(proposalId));
     }
 
-    /**
-     * Get reports by type for a proposal
-     */
     @GetMapping("/proposal/{proposalId}/type/{reportType}")
     public ResponseEntity<List<ProjectReport>> getReportsByType(
             @PathVariable Long proposalId,
@@ -114,18 +103,12 @@ public class ReportController {
         return ResponseEntity.ok(reportRepository.findByProposalIdAndReportType(proposalId, reportType));
     }
 
-    /**
-     * Get all pending reports (for RPS review)
-     */
     @GetMapping("/pending")
     public ResponseEntity<List<ProjectReport>> getPendingReports() {
         requireStaff();
         return ResponseEntity.ok(reportRepository.findByReviewStatus("PENDING"));
     }
 
-    /**
-     * Review a report (for RPS)
-     */
     @PutMapping("/{reportId}/review")
     public ResponseEntity<ProjectReport> reviewReport(
             @PathVariable Long reportId,
@@ -150,9 +133,6 @@ public class ReportController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    /**
-     * Delete a report
-     */
     @DeleteMapping("/{reportId}")
     public ResponseEntity<Void> deleteReport(@PathVariable Long reportId) {
         requireStaff();
@@ -163,13 +143,9 @@ public class ReportController {
         return ResponseEntity.notFound().build();
     }
 
-    /**
-     * Helper method to save a report
-     */
     private ProjectReport saveReport(Long proposalId, String reportType, String period,
             MultipartFile file, String remarks) throws IOException {
 
-        // Generate unique filename
         String originalFilename = file.getOriginalFilename();
         String extension = originalFilename != null && originalFilename.contains(".")
                 ? originalFilename.substring(originalFilename.lastIndexOf("."))
@@ -177,9 +153,6 @@ public class ReportController {
         String storedPath = uploadStorage.store(file.getBytes(), "reports",
                 reportType.toLowerCase() + "-" + originalFilename);
 
-        // The bytes are written by the storage layer above.
-
-        // Create report record
         ProjectReport report = new ProjectReport();
         report.setProposalId(proposalId);
         report.setReportType(reportType);

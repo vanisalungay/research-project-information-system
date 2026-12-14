@@ -954,8 +954,6 @@ padding:20px;
 box-shadow:0 8px 24px rgba(0,0,0,.06);
 }
 
-/* Reviewer Panel Styles */
-
 .review-card {
   display: flex;
   flex-direction: column;
@@ -1133,10 +1131,6 @@ gap:10px;
 }
 
 
-/* ===========================
-ATTACHMENTS
-=========================== */
-
 .attachment-box {
   display: flex;
   justify-content: space-between;
@@ -1194,10 +1188,6 @@ ATTACHMENTS
 .attachment-actions button:last-child:hover {
   background: #15803d;
 }
-
-/* ===========================
-ATTACHMENT CARDS
-=========================== */
 
 .attachment-card {
   display: flex;
@@ -1283,10 +1273,6 @@ ATTACHMENT CARDS
   }
 }
 
-/* ===========================
-REVIEW PANEL
-=========================== */
-
 .review-card{
 display:flex;
 flex-direction:column;
@@ -1341,10 +1327,6 @@ transition:.2s;
 .form-group select:focus{
 border-color:#2563eb;
 }
-
-/* ===========================
-CRITERIA
-=========================== */
 
 .criteria-card{
 background:#f8fafc;
@@ -1410,10 +1392,6 @@ outline:none;
 border-color:#2563eb;
 box-shadow:0 0 0 3px rgba(37,99,235,.15);
 }
-/* ===========================
-OVERALL
-=========================== */
-
 .review-section textarea{
 width:100%;
 padding:10px;
@@ -1431,10 +1409,6 @@ border:1px solid #d1d5db;
 border-radius:6px;
 font-size:var(--ui-field-font);
 }
-
-/* ===========================
-BUTTONS
-=========================== */
 
 .review-buttons{
 display:flex;

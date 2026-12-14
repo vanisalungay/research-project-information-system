@@ -15,9 +15,8 @@ public interface QuarterlyProgressReportRepository extends JpaRepository<Quarter
     List<QuarterlyProgressReport> findByProposalIdOrderByCreatedAtAsc(Long proposalId);
 
     /**
-     * Submitted reports of a set of proposals, newest submission first. Used by the
-     * OVCAF read-only listing; the caller has already restricted the proposal ids to
-     * the projects OVCAF is authorized to see.
+     * Used by the OVCAF read-only listing; the caller has already restricted the proposal
+     * ids to projects OVCAF is authorized to see.
      */
     List<QuarterlyProgressReport> findByProposalIdInAndStatusOrderBySubmittedAtDescIdDesc(
             Collection<Long> proposalIds, String status);

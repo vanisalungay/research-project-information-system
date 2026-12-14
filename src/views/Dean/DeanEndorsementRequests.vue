@@ -166,7 +166,6 @@ function setPageSize(value) {
 async function load() {
   loading.value = true
   error.value = ''
-  // A filter change starts at the first page of the new result set.
   page.value = 1
   try {
     requests.value = await fetchEndorsementRequests({ status: statusFilter.value })

@@ -81,13 +81,10 @@ public class User {
     @Column(nullable = false)
     private int tokenVersion = 0;
 
-    // NEW FIELD
     private String departmentOffice;
 
-    // NEW FIELD
     private LocalDate dateRegistered;
 
-    // NEW FIELD
     private Boolean emailVerified = false;
 
     /**
@@ -109,10 +106,6 @@ public class User {
      * instance behind the load balancer. The two lists hold the selected option
      * labels shown on that page; an empty list means the user has not opted into any
      * alert of that group, which is the same meaning as "all boxes clear".
-     *
-     * <p>Before this existed the page rendered two hardcoded option lists whose
-     * "Save Notification Settings" button only showed a confirmation dialog - the
-     * selection was never stored anywhere and was lost on reload.
      */
     @Convert(converter = StringListConverter.class)
     @Column(name = "notify_proposals", columnDefinition = "TEXT")

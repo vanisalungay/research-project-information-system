@@ -11,10 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Rules for the percentage values stored by a Quarterly Progress Report and for the
- * automatically derived Project Workplan AVERAGE TOTAL.
- */
 class PercentageValueTest {
 
     @Test

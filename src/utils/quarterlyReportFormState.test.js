@@ -1,10 +1,6 @@
 /**
- * quarterlyReportFormState.test.js
- * Verifies the destination side of "Create a Copy": the values carried from the previous
- * report reach the form's real reactive state (never replaced by the form's defaults), and
- * the payload the existing save/submit endpoints receive is the same data the form shows.
- *
- * Run with: npm test
+ * Destination side of "Create a Copy": copied values reach the form's real reactive
+ * state (never replaced by defaults), and the saved payload matches what the form shows.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -135,7 +131,6 @@ test('every copied field reaches the form state of the new report', () => {
   // The reporting stage stays the one the existing workflow prepared.
   assert.equal(form.period, 'Q2')
   assert.equal(form.year, new Date().getFullYear())
-  // Every populated content field of the previous report is in the form.
   for (const field of TEXT_FIELDS) {
     assert.equal(form[field], sourceReport[field], field)
   }

@@ -1,9 +1,8 @@
 <template>
   <div class="endorse-container">
-    <!-- PAGE TITLE -->
     <h2 class="page-title">Endorse Proposal to REC</h2>
     <p class="page-sub">
-      Forward this proposal to the Research Evaluation Committee (REC) for evaluation.
+      Forward this proposal to the Research Ethics Committee (REC) for evaluation.
     </p>
 
     <div class="content-row">
@@ -13,7 +12,7 @@
         <div class="proposal-info">
           <p>
             This proposal has passed the initial OVCRIGE review and is ready to be
-            endorsed to the Research Evaluation Committee (REC).
+            endorsed to the Research Ethics Committee (REC).
           </p>
 
           <div class="info-box">
@@ -31,13 +30,12 @@
       </div>
     </div>
 
-    <!-- CONFIRMATION MODAL -->
     <div v-if="showConfirmModal" class="modal-backdrop">
       <div class="modal-box">
         <h3>Endorse this proposal to REC?</h3>
 
         <p>
-          This proposal will be forwarded to the Research Evaluation Committee
+          This proposal will be forwarded to the Research Ethics Committee
           for evaluation.
         </p>
 
@@ -53,7 +51,6 @@
       </div>
     </div>
 
-    <!-- SUCCESS TOAST -->
     <div v-if="showSuccessMessage" class="success-toast">
       Proposal successfully endorsed to REC!
     </div>
@@ -151,7 +148,6 @@ function confirmEndorsement() {
   opacity: 0.95;
 }
 
-/* MODAL */
 .modal-backdrop {
   position: fixed;
   top: 0;
@@ -193,7 +189,6 @@ function confirmEndorsement() {
   cursor: pointer;
 }
 
-/* SUCCESS TOAST */
 .success-toast {
   position: fixed;
   bottom: 25px;

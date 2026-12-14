@@ -23,15 +23,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
- * Generates the small PDF and PNG documents the usability seed attaches to its rows.
- *
- * <p>The files are real, openable PDFs written through the same {@link UploadStorage}
- * the application uses, into the profile's own {@code uploads-usability} root. Nothing
- * here is a placeholder path to a file that does not exist, so every document link in
- * the seeded UI opens something.</p>
- *
- * <p>They are deliberately short - a headed title, the fake reference and a couple of
- * paragraphs - because the point is the workflow, not the prose.</p>
+ * Generates real, openable PDF and PNG documents through the same {@link UploadStorage} the
+ * application uses, under the profile's {@code uploads-usability} root, so every seeded document
+ * link opens something.
  */
 @Component
 @Profile("usability")
@@ -50,7 +44,6 @@ class UsabilityDocumentFactory {
         this.uploadStorage = uploadStorage;
     }
 
-    /** An endorsement letter PDF, stored under {@code endorsements/}. */
     String endorsementLetter(String referenceNumber, String deanName, String deanDesignation,
             String college, String proponentName, String projectTitle, LocalDate date) {
         byte[] pdf = build("ENDORSEMENT LETTER", referenceNumber, new String[] {
@@ -74,7 +67,6 @@ class UsabilityDocumentFactory {
         return uploadStorage.store(pdf, "endorsements", "endorsement-letter.pdf");
     }
 
-    /** A Special Order PDF, stored under {@code special-orders/}. */
     String specialOrder(String soNumber, String projectTitle, String projectLeader,
             String college, LocalDate issued) {
         byte[] pdf = build("SPECIAL ORDER", soNumber, new String[] {
@@ -94,7 +86,6 @@ class UsabilityDocumentFactory {
         return uploadStorage.store(pdf, "special-orders", "special-order.pdf");
     }
 
-    /** A filing of the workplan or progress content for a reporting stage. */
     String reportAttachment(String heading, String reference, String projectTitle,
             String period, LocalDate date, String narrative) {
         byte[] pdf = build(heading, reference, new String[] {
@@ -112,11 +103,7 @@ class UsabilityDocumentFactory {
                 .replaceAll("[^a-z]+", "-") + ".pdf");
     }
 
-    /**
-     * A small synthetic signature image for a Dean. Stored under
-     * {@code submitted-by-signatures/}, the folder the application already uses for
-     * signature files, so the file endpoint serves it the same way.
-     */
+    /** Stored under {@code submitted-by-signatures/}, the folder the file endpoint already serves. */
     String signature(String displayName) {
         byte[] png = drawSignature(displayName);
         return uploadStorage.store(png, "submitted-by-signatures", "signature.png");
@@ -173,8 +160,7 @@ class UsabilityDocumentFactory {
             graphics.setStroke(new BasicStroke(2.4f,
                     BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
-            // A deterministic zig-zag "signature": every stroke is derived from the name
-            // so no two synthetic deans share an identical image.
+            // Deterministic zig-zag derived from the name, so synthetic deans differ.
             int seed = Math.abs(displayName.hashCode());
             int[] heights = {78, 96, 62, 88, 70, 104, 66, 92};
             int step = (width - 80) / heights.length;

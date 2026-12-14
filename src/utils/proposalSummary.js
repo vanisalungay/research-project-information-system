@@ -1,15 +1,7 @@
 /**
- * proposalSummary.js
- * ---------------------------------------------------------------------------
- * The buckets the Proponent dashboard summarises proposals by.
- *
- * The buckets are built only from statuses RPIS actually stores - the vocabulary in
- * proposalStatus.js plus the stage keys the Proposal Monitoring timeline and the backend
- * services use - so the dashboard can never invent a status of its own, and a proposal
- * is never reported under a different status than the page that owns it.
- *
- * A proposal counts in exactly one bucket (Total counts everything), so the buckets can
- * be added up and compared with the records the backend returned.
+ * Buckets the Proponent dashboard summarises proposals by, built only from stored
+ * statuses (proposalStatus.js, the monitoring timeline and backend services). A
+ * proposal counts in exactly one bucket; Total counts everything.
  */
 import {
   FOR_REVIEW,
@@ -19,7 +11,6 @@ import {
 
 export { normalizeProposalStatus }
 
-/** Statuses of a proposal that has not been submitted yet. */
 const DRAFT_STATUSES = ['DRAFT']
 
 /**

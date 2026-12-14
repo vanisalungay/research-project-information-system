@@ -1,15 +1,6 @@
 /**
- * cooperatingAgencies.test.js
- * ---------------------------------------------------------------------------
- * Covers the client-side rules of the "Cooperating Agencies" checklist
- * (section 02 of the Create Proposal form): the checklist is ordered by the
- * lower-cased agency name, the selection is normalized, and a selection becomes
- * the legacy text the existing screens read.
- *
- * The proponent interface is read-only over the directory, so the module must not
- * expose any way to create an agency - the first test locks that in.
- *
- * Run with: npm test
+ * "Cooperating Agencies" checklist rules: case-insensitive ordering, selection
+ * normalization, legacy text output, and read-only access (no agency creation).
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

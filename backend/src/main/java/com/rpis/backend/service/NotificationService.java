@@ -54,13 +54,8 @@ public class NotificationService {
     }
 
     /**
-     * The notifications of the account <em>in one role</em>. A multi-role account sees
-     * only the notifications raised for the role it is currently signed in as, so a
-     * Proponent notification never appears while it is using its Dean dashboard.
-     *
-     * <p>A legacy row with no role is served only to an account that holds a single role:
-     * for such an account there is no other role the row could belong to. A multi-role
-     * account is never shown an unscoped row, because it could not be attributed safely.
+     * Notifications visible in the current role. Legacy unscoped rows are served only to
+     * single-role accounts; a multi-role account's unscoped rows cannot be attributed.
      */
     public List<Notification> getNotificationsForUser(Long userId, String recipientRole) {
         User user = userRepository.findById(userId)
@@ -89,15 +84,9 @@ public class NotificationService {
     }
 
     /**
-     * Fills the computed (not persisted) formatted Proposal ID of every proposal-workflow
-     * notification in one batch. The displayed identifier is the proposal's stored
-     * {@code documentId} (for example {@code MSUN-ORPS-DA-028-2026-REV00}), never the
-     * database primary key, so revision suffixes are kept exactly as recorded.
-     * <p>
-     * An endorsement notification stores the endorsement request id in {@code proposalId},
-     * so only the proposal-workflow types are resolved here. A notification with no linked
-     * proposal, or whose proposal no longer exists / has no formatted identifier, keeps the
-     * field null and the UI shows no identifier rather than a wrong one.
+     * Fills the computed (not persisted) formatted Proposal ID from the proposal's stored
+     * {@code documentId}, never the primary key, preserving revision suffixes. Only
+     * proposal-workflow types are resolved: endorsement rows store a request id here.
      */
     private void fillProposalDocumentIds(List<Notification> notifications) {
         Set<Long> proposalIds = new HashSet<>();
@@ -126,19 +115,10 @@ public class NotificationService {
     }
 
     /**
-     * Fills the computed (not persisted) proposal link the client should open.
-     *
-     * <p>{@code proposalId} alone is not safe to navigate by: it is an endorsement request
-     * id on an {@code ENDORSEMENT} row, and historical rows of that type were also written
-     * with a proposal id, so the value is polymorphic. A deleted proposal is also still a
-     * non-null id. This method therefore verifies the record against the database:
-     * <ul>
-     *   <li>proposal-workflow rows link to the proposal only when it still exists;</li>
-     *   <li>{@code ENDORSEMENT} rows link to the proposal directly when the id is a
-     *       proposal (legacy forwarding rows), otherwise through the endorsement request;
-     *   <li>anything that resolves to nothing stays null, and the client shows its
-     *       "nothing to open" message instead of navigating to a broken record.</li>
-     * </ul>
+     * Fills the computed (not persisted) proposal link. {@code proposalId} is polymorphic:
+     * on {@code ENDORSEMENT} rows it may be a proposal (legacy) or an endorsement request
+     * id, and a deleted proposal still leaves a non-null id. Resolves against the database
+     * and leaves anything unresolved null.
      */
     private void fillLinkedProposalIds(List<Notification> notifications) {
         Set<Long> workflowIds = new HashSet<>();
@@ -195,7 +175,6 @@ public class NotificationService {
         }
     }
 
-    /** The ids that still exist in {@code proposals}, with one query for the whole batch. */
     private Set<Long> existingProposalIds(Set<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return Set.of();
@@ -207,17 +186,9 @@ public class NotificationService {
     }
 
     /**
-     * Fills the computed (not persisted) Call for Proposals details a notification is
-     * about: the call title and its <em>current</em> status (DRAFT, SCHEDULED, OPEN or
-     * CLOSED). The status is derived at read time from the saved status plus the saved
-     * dates - the same rule the Call for Proposals pages use - so a call that has since
-     * opened reads as OPEN instead of the status it had when the notification was
-     * raised.
-     * <p>
-     * Announcements are loaded in one batch for the whole page of notifications, so
-     * listing them never turns into one query per notification. A notification without
-     * an announcement (or whose announcement no longer exists) simply keeps both fields
-     * null and shows no call details.
+     * Fills the computed (not persisted) Call for Proposals title and current status,
+     * derived at read time from saved status and dates like the Call for Proposals pages.
+     * Announcements are loaded in one batch for the whole page.
      */
     private void fillAnnouncementDetails(List<Notification> notifications) {
         Set<Long> announcementIds = new HashSet<>();
@@ -255,12 +226,6 @@ public class NotificationService {
         return createNotification(userId, message, title, type, proposalId, null);
     }
 
-    /**
-     * Creates an in-app notification that may also point at the Proposal Announcement
-     * (Call for Proposals) it was raised for. {@code proposalAnnouncementId} is null for
-     * every notification that is not about an announcement; the notification listing then
-     * simply carries no announcement to open.
-     */
     public Notification createNotification(Long userId, String message, String title, String type,
             Long proposalId, Long proposalAnnouncementId) {
         return createNotification(userId, message, title, type, proposalId,
@@ -274,9 +239,8 @@ public class NotificationService {
     }
 
     /**
-     * Creates a notification in an explicit recipient role. Multi-role accounts must pass
-     * the role context here, or the row is left unscoped and is only visible to a
-     * single-role account.
+     * Multi-role accounts must pass the recipient role here; otherwise the row is unscoped
+     * and only visible to a single-role account.
      */
     public Notification createNotification(Long userId, String message, String title, String type,
             Long proposalId, Long proposalAnnouncementId, NotificationEvent event,
@@ -287,14 +251,7 @@ public class NotificationService {
                 proposalAnnouncementId, event, recipientRole);
     }
 
-    /**
-     * Writes a notification for an account that has already been loaded.
-     *
-     * <p>Used when the recipients were fetched as a set (a status change notifies
-     * every account in one or two roles). Without this overload each notification
-     * re-read the same account by id, which turned one status change into a query per
-     * recipient on top of the recipient lookup itself.
-     */
+    /** Writes for an already-loaded account, avoiding a query per recipient. */
     public Notification createNotificationForUser(User user, String message, String title,
             String type, Long proposalId) {
         return createNotificationForUser(user, message, title, type, proposalId, null);
@@ -306,11 +263,7 @@ public class NotificationService {
                 proposalAnnouncementId, null);
     }
 
-    /**
-     * Writes a notification unless the recipient's saved preferences suppress it or an
-     * idempotency key has already produced it. Returning {@code null} means "nothing was
-     * written"; callers that ignore the return value are unaffected.
-     */
+    /** Writes unless preferences suppress it or the dedupe key already produced it. */
     public Notification createNotificationForUser(User user, String message, String title,
             String type, Long proposalId, Long proposalAnnouncementId, NotificationEvent event) {
         return createNotificationForUser(user, message, title, type, proposalId,
@@ -342,17 +295,15 @@ public class NotificationService {
         notification.setDedupeKey(dedupeKey);
         notification.setIsRead(false);
         Notification saved = notificationRepository.save(notification);
-        // Delivered by NotificationRealtimePublisher only after the surrounding workflow
-        // transaction commits. When there is no transaction the listener runs immediately.
+        // NotificationRealtimePublisher delivers after the workflow transaction commits
+        // (immediately when there is no transaction).
         eventPublisher.publishEvent(new NotificationCreatedEvent(saved.getId(), user.getId()));
         return saved;
     }
 
     /**
-     * The role the row belongs to. An explicit role is accepted only when the recipient
-     * actually holds it; otherwise a single-role account's one role is used. For a
-     * multi-role account with no explicit context the row stays unscoped rather than
-     * being guessed, and is not shown in any role-specific list.
+     * An explicit role is accepted only when recipient holds it; otherwise a single-role
+     * account's role is used and a multi-role account's row stays unscoped.
      */
     private static String recipientRoleFor(User user, String requested) {
         String role = EmailNormalizer.normalizeRole(requested);
@@ -363,12 +314,7 @@ public class NotificationService {
         return active.size() == 1 ? active.get(0) : null;
     }
 
-    /**
-     * Writes one notification to each distinct recipient. A user who appears twice in the
-     * supplied collection (for example a proponent who is also returned by a role query)
-     * receives exactly one row for the event. Null entries and accounts without an id are
-     * ignored rather than failing the workflow.
-     */
+    /** Writes once per distinct recipient; null entries and accounts without an id are ignored. */
     public List<Notification> notifyUsers(Collection<User> recipients, String message, String title,
             String type, Long proposalId, Long proposalAnnouncementId) {
         return notifyUsers(recipients, message, title, type, proposalId,
@@ -382,9 +328,8 @@ public class NotificationService {
     }
 
     /**
-     * Notifies a known set of accounts in the given role context (for example the
-     * Proponent receiving an approval). The role is applied where the account holds it;
-     * otherwise the single-role fallback of {@link #recipientRoleFor} applies.
+     * The role is applied where the account holds it; otherwise the single-role fallback
+     * of {@link #recipientRoleFor} applies.
      */
     public List<Notification> notifyUsers(Collection<User> recipients, String message, String title,
             String type, Long proposalId, Long proposalAnnouncementId, NotificationEvent event,
@@ -427,11 +372,7 @@ public class NotificationService {
         return notifyUsers(recipients, message, title, type, proposalId, null, event);
     }
 
-    /**
-     * Writes the same notification to every approved account in the given roles. The roles
-     * are resolved with one query and the recipients are de-duplicated, so overlapping
-     * roles can never produce two rows for one account.
-     */
+    /** Notifies every approved account in the roles once, even across overlapping roles. */
     public List<Notification> notifyRoles(Collection<String> roles, String message, String title,
             String type, Long proposalId) {
         return notifyRoles(roles, message, title, type, proposalId, null);
@@ -451,9 +392,8 @@ public class NotificationService {
         if (distinct.isEmpty()) {
             return List.of();
         }
-        // The assignment table is included, so a multi-role account receives the alert
-        // once, tagged with the first role it holds from this request. It appears only in
-        // that role's notification view, never mixed into the other role's.
+        // A multi-role account receives one row tagged with the first matching role, so it
+        // appears only in that role's notification view.
         Map<Long, User> recipients = new LinkedHashMap<>();
         for (User user : userRepository.findByAnyAssignedRoleIn(new ArrayList<>(distinct))) {
             if (user != null && user.getId() != null) {
@@ -488,21 +428,15 @@ public class NotificationService {
         return saved;
     }
 
-    /**
-     * Marks a notification as read on behalf of the authenticated caller. The notification
-     * must belong to that caller; another account's notification id is rejected with 403,
-     * whatever role the caller holds.
-     */
+    /** Another account's notification id is rejected with 403. */
     @Transactional
     public Notification markAsReadForCurrentUser(Long notificationId, Long requesterId) {
         return markAsReadForCurrentUser(notificationId, requesterId, null);
     }
 
     /**
-     * Marks one notification read in the caller's current role. A notification raised for
-     * another role of the same account is refused, so switching roles can never mark the
-     * other role's notifications read. Legacy unscoped rows are accepted only when the
-     * account has a single role.
+     * A notification raised for another role of the same account is refused. Legacy
+     * unscoped rows are accepted only when the account has a single role.
      */
     @Transactional
     public Notification markAsReadForCurrentUser(Long notificationId, Long requesterId,

@@ -1,8 +1,6 @@
 /**
- * fileDownload.js
- * Central helper for downloading uploaded documents (Special Orders and, later,
- * proposal attachments). All "Download" buttons should use these helpers so the
- * URL is consistent and there are no hardcoded host/port references.
+ * Shared helpers for downloading and previewing uploaded documents, so URLs stay
+ * consistent and no host/port is hardcoded.
  */
 
 import api from '@/utils/api'
@@ -126,15 +124,9 @@ export async function previewReportDocument(reportId, docType) {
 }
 
 /**
- * Fetch an attached reporting-stage document and return an object URL that can
- * be used as the src of an in-modal <iframe>/<img> preview.
- *
- * The document route requires authentication, so the bytes are fetched through
- * the shared axios client (which attaches the bearer token) - a plain src=""
- * attribute could not authenticate. The route serves every document as
- * application/octet-stream, so the bytes are re-typed from the file extension
- * before the object URL is created; browsers would not render them inline
- * otherwise.
+ * Object URL for an authenticated, in-modal preview of a reporting-stage document.
+ * Bytes are fetched through axios (a plain src cannot attach the token) and re-typed
+ * from the extension because the route serves application/octet-stream.
  *
  * @param {number|string} reportId report row id
  * @param {'workplan'|'terminal'} docType which attached document to fetch

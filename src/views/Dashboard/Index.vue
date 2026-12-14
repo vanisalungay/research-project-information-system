@@ -1,6 +1,5 @@
 <template>
   <div class="dashboard-hub">
-    <!-- Active Role-Specific Dashboard Renderer with Dynamic Lazy Loading -->
     <OvcrigeDashboard v-if="loggedInUser.role === UserRole.OVCRIGE"></OvcrigeDashboard>
     <ProponentDashboard v-if="loggedInUser.role === UserRole.PROPONENT"></ProponentDashboard>
     <RecDashboard v-if="loggedInUser.role === UserRole.REC"></RecDashboard>
@@ -16,7 +15,7 @@
 import { computed, defineAsyncComponent } from 'vue'
 import { useUserDataStore, UserRole } from '@/stores/userData'
 
-// Centralized dynamic lazy-loading definitions to isolate CSS scopes
+// Lazy-loaded per role to isolate each dashboard's CSS scope.
 const OvcrigeDashboard = defineAsyncComponent(() => import('./OvcrigeDashboard.vue'))
 const ProponentDashboard = defineAsyncComponent(() => import('./ProponentDashboard.vue'))
 const RecDashboard = defineAsyncComponent(() => import('./RecDashboard.vue'))

@@ -5,19 +5,13 @@ import java.math.RoundingMode;
 import java.util.List;
 
 /**
- * The server-side rule for every percentage stored in a Quarterly Progress Report.
+ * Server-side rule for percentages stored in a Quarterly Progress Report.
  *
- * <p>A percentage is persisted as its numeric value only ("75", "75.5"); the "%" sign
- * is a presentation detail. Values must be numbers from 0 to 100. A value written by
- * the old form ("80%") is still accepted and normalised, so existing reports keep
- * loading; anything else is rejected with a readable message instead of being stored.</p>
- *
- * <p>The Project Workplan's AVERAGE TOTAL is derived here as well: the mean of the
- * monthly percentages that have a value. Empty months are excluded from both the sum
- * and the divisor. The client cannot send a total of its own - the service always
- * replaces it with this calculation.</p>
- *
- * <p>Mirrors {@code src/utils/percentageInput.js}.</p>
+ * <p>Persisted as numeric text only ("75", "75.5") in 0-100; legacy "80%" input is
+ * still normalised so existing reports load. The Project Workplan AVERAGE TOTAL is the
+ * mean of monthly percentages that have a value (blanks excluded from sum and divisor);
+ * a client-sent total is always replaced by this calculation. Mirrors
+ * {@code src/utils/percentageInput.js}.
  */
 public final class PercentageValue {
 
@@ -28,12 +22,10 @@ public final class PercentageValue {
     }
 
     /**
-     * Normalises one percentage. A blank value stays blank (an empty month is not 0).
+     * Normalises one percentage; blank stays blank (an empty month is not 0).
      *
-     * @param raw   stored/request value, optionally still carrying a trailing "%"
+     * @param raw stored/request value, optionally with a trailing "%"
      * @param label field name used in the validation message
-     * @return canonical numeric text, or "" when the value is blank
-     * @throws IllegalArgumentException when the value is not a number from 0 to 100
      */
     public static String normalize(String raw, String label) {
         if (raw == null) {
@@ -53,10 +45,7 @@ public final class PercentageValue {
         return canonical(number);
     }
 
-    /**
-     * True when the value is blank or a valid percentage. Used where a boolean is
-     * clearer than catching the exception.
-     */
+    /** True when blank or a valid percentage. */
     public static boolean isValid(String raw) {
         try {
             normalize(raw, "Percentage");
@@ -67,9 +56,8 @@ public final class PercentageValue {
     }
 
     /**
-     * The AVERAGE TOTAL of one Project Workplan row. Only months with a value count;
-     * an entirely empty row has no average ("" rather than 0 or NaN). The average is
-     * rounded to at most two decimal places without unnecessary trailing zeros.
+     * The AVERAGE TOTAL of a Project Workplan row; only non-blank months count and an
+     * empty row yields "" rather than 0 or NaN. Rounded to two places, no trailing zeros.
      */
     public static String average(List<String> months) {
         if (months == null || months.isEmpty()) {
@@ -110,7 +98,6 @@ public final class PercentageValue {
         }
     }
 
-    /** "75.50" -> "75.5", "60.00" -> "60", "0" -> "0". */
     private static String canonical(BigDecimal number) {
         BigDecimal stripped = number.stripTrailingZeros();
         if (stripped.scale() < 0) {

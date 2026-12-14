@@ -14,11 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Structured Quarterly Progress Report for an approved, SO-issued project.
- *
- * <p>This is the digital equivalent of the "MSUN Internally-Funded Project
- * Quarterly Progress Report" form. Each report is stored as its own row so the
- * history of every quarter is preserved (never overwritten).</p>
+ * Structured Quarterly Progress Report (or Terminal Report) for an approved,
+ * SO-issued project. Each report is stored as its own row so the history of
+ * every quarter is preserved and never overwritten.
  */
 @Entity
 @Table(name = "quarterly_progress_reports")
@@ -57,7 +55,6 @@ public class QuarterlyProgressReport {
     @Column(name = "report_type")
     private String reportType = "QUARTERLY_PROGRESS";
 
-    // ===== Header fields (mirrors the official form) =====
     @Column(name = "project_title")
     private String projectTitle;
 
@@ -82,7 +79,6 @@ public class QuarterlyProgressReport {
     @Column(name = "project_end_date")
     private LocalDate projectEndDate;
 
-    // ===== Major Accomplishments =====
     @Column(name = "catch_up_plan", columnDefinition = "TEXT")
     private String catchUpPlan;
 
@@ -100,7 +96,6 @@ public class QuarterlyProgressReport {
     @Convert(converter = OutputListConverter.class)
     private List<QuarterlyOutput> outputs = new ArrayList<>();
 
-    // ===== Ownership / lifecycle =====
     @Column(name = "created_by")
     private Long createdBy;
 
@@ -130,7 +125,6 @@ public class QuarterlyProgressReport {
     @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
 
-    // ===== Uploaded documents (implementation-phase reporting) =====
     // Reporting stages 1-3 require a completed Project Workplan (ORPS format)
     // alongside the quarterly progress report. The terminal stage requires a
     // completed Terminal Report (ORPS format) instead. Only the stored file
@@ -147,7 +141,6 @@ public class QuarterlyProgressReport {
     @Column(name = "terminal_report_file_path")
     private String terminalReportFilePath;
 
-    // ===== Interactive Project Workplan (reporting stages 1-3) =====
     // Structured equivalent of the "MSUN Internally Funded Project Workplan"
     // form (objectives + monthly target activities/accomplishments + remarks +
     // "As of" date), stored as JSON. Legacy uploaded workplan files remain in
@@ -156,7 +149,6 @@ public class QuarterlyProgressReport {
     @Convert(converter = WorkplanDataConverter.class)
     private WorkplanData workplan;
 
-    // ===== Structured Terminal Report (reporting stage 4) =====
     // The Terminal Report is completed in RPIS as a structured document (title page,
     // summary sheet, abstract, table of contents, text, problems, outputs, utilization)
     // and stored as JSON here, exactly like the structured Project Workplan above.

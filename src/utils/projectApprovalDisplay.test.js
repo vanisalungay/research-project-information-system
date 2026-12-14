@@ -1,22 +1,8 @@
 /**
- * projectApprovalDisplay.test.js
- * ---------------------------------------------------------------------------
- * Guards the canonical approval naming on the proposal listing pages:
- *
- *   - a proposal stored as APPROVED is shown as "Implementation Approved",
- *     never as "Completed";
- *   - a proposal stored as COMPLETED is shown as "Completed" and has its own
- *     filter option, so the two states are never merged;
- *   - filters keep the raw stored value while their text comes from the shared
- *     proposal label;
- *   - every listing page still renders its row action through the shared helper.
- *
- * The pages are read as text - the technique ovcafProposalDisplay.test.js and the
- * dashboard guard tests already use - because they import Vite `?inline` assets Node
- * cannot resolve. The wording rule itself is unit-tested in proposalStatus.test.js;
- * this file checks that every listing page actually goes through the shared helpers.
- *
- * Run with: npm test
+ * Guards canonical approval naming on proposal listing pages: APPROVED and COMPLETED stay
+ * distinct, filters keep raw stored values with shared labels, and row actions use the
+ * shared helper. Pages are scanned as text because they import Vite `?inline` assets
+ * Node cannot resolve.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

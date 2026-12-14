@@ -1,14 +1,6 @@
 /**
- * reviewStatus.js
- * ---------------------------------------------------------------------------
- * The status wording and colour tone the proposal review / detailed-proposal pages show.
- *
- * The status itself is never invented here: it is the saved proposal status, only
- * translated into the label the header and the status card render and the tone class the
- * design layer styles. Keeping it in one place is what makes every role's page show the
- * same badge for the same workflow state.
- *
- * Verifiable without a browser - see reviewStatus.test.js.
+ * Status wording and colour tone for the proposal review / detailed-proposal pages,
+ * derived only from the saved proposal status.
  */
 import { STATUS_TONES, statusTone } from './statusTone.js'
 import { proposalStatusLabel } from './proposalStatus.js'
@@ -17,11 +9,8 @@ import { proposalStatusLabel } from './proposalStatus.js'
 export const REVIEW_STATUS_TONES = STATUS_TONES
 
 /**
- * The tone class for a saved status, from the one shared mapping (utils/statusTone.js) so a
- * status looks the same here as on every dashboard and workflow page.
- *
- * Every status has a colour now - an in-progress status reads purple/blue instead of the
- * badge's own fallback - so the header and the status card follow the approved palette.
+ * Tone class for a saved status from the shared mapping (utils/statusTone.js); an empty
+ * status reads as draft.
  */
 export function reviewStatusTone(status) {
   const value = String(status ?? '').trim()
@@ -30,10 +19,8 @@ export function reviewStatusTone(status) {
 }
 
 /**
- * The badge text: the saved status through the proposal-domain formatter
- * (utils/proposalStatus.js), so it uses the canonical proposal labels everywhere. Both
- * submission spellings (FOR REVIEW and the legacy SUBMITTED) read "For RPS Review",
- * APPROVED reads "Implementation Approved" and COMPLETED reads "Completed".
+ * Badge text via the proposal-domain formatter (utils/proposalStatus.js) so canonical
+ * labels apply everywhere (FOR REVIEW/SUBMITTED -> "For RPS Review", etc.).
  */
 export function reviewStatusLabel(status) {
   const value = String(status ?? '').trim()

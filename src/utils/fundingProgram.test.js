@@ -1,10 +1,6 @@
 /**
- * fundingProgram.test.js
- * ---------------------------------------------------------------------------
- * The user-facing funding program name. The stored value stays IFP; every screen
- * reads the complete name.
- *
- * Run with: npm test
+ * User-facing funding program name: stored value stays IFP, screens show the
+ * complete name.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

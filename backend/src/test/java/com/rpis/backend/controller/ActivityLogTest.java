@@ -41,16 +41,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The Activity Log of an RPS administrator.
- *
- * <p>Pinned down here: an entry is written by the backend when the operation really
- * happens, it names the administrator who performed it (never the affected account),
- * one administrator cannot read another's history, no other role reaches the API at
- * all, and the page's search, filters, pagination and details work.
- *
- * <p>Runs against the isolated {@code rpis_test} database. Rows recorded by other test
- * classes or earlier runs may already be committed, so the table is cleared at the start
- * of every test instead of relying on this test's rollback alone.
+ * Activity Log of an RPS administrator: entries record real operations attributed to the
+ * acting administrator, one administrator cannot read another's history, and only RPS
+ * administrators reach the API. Runs against isolated {@code rpis_test}; rows committed
+ * by other tests are cleared per test rather than relying on rollback.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -78,10 +72,8 @@ class ActivityLogTest {
     @Autowired
     private DataSource dataSource;
     /**
-     * The controller removes the password from the account it returns, which leaves a
-     * dirty managed entity in this test's transaction. Detaching it before the next
-     * query keeps that removal out of the database, exactly as the real request's
-     * read-only repository transaction does.
+     * Detach the entity whose password the controller nulled so the change is not flushed
+     * in this test's transaction, matching the real request's read-only transaction.
      */
     @Autowired
     private EntityManager entityManager;
@@ -99,8 +91,7 @@ class ActivityLogTest {
                     "the activity log tests must run against the isolated rpis_test database");
         }
 
-        // Recorded rows are committed by their own transaction, so clear what earlier
-        // tests left behind and assert only on this test's own activity.
+        // Rows committed by earlier tests are cleared so assertions see only this test.
         jdbcTemplate.execute("DELETE FROM activity_logs");
 
         User admin = account(UserRoles.RPS_ADMIN, "Activity Admin");
@@ -216,7 +207,7 @@ class ActivityLogTest {
                                 "designation", "Dean"))))
                 .andExpect(status().isCreated())
                 .andReturn();
-        // Flush the role assignment before detaching, so the revoke request sees it.
+        // Flush the role assignment before detaching so the revoke request sees it.
         entityManager.flush();
         entityManager.clear();
 
@@ -261,7 +252,6 @@ class ActivityLogTest {
         long setId = objectMapper.readTree(created.getResponse().getContentAsString())
                 .path("id").asLong();
 
-        // Edit the framework.
         mockMvc.perform(withToken(put("/api/priority-agendas/sets/" + setId), adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -270,12 +260,10 @@ class ActivityLogTest {
                                 "coverageEndYear", 2035))))
                 .andExpect(status().isOk());
 
-        // Activate it.
         mockMvc.perform(withToken(
                         put("/api/priority-agendas/sets/" + setId + "/activate"), adminToken))
                 .andExpect(status().isOk());
 
-        // Add an agenda.
         MvcResult itemCreated = mockMvc.perform(
                         withToken(post("/api/priority-agendas/sets/" + setId + "/items"), adminToken)
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -294,7 +282,6 @@ class ActivityLogTest {
         item.put("displayOrder", 0);
         item.put("active", true);
 
-        // Edit the agenda, then deactivate it, then activate it again.
         mockMvc.perform(withToken(put("/api/priority-agendas/items/" + itemId), adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(item)))
@@ -312,7 +299,6 @@ class ActivityLogTest {
                         .content(objectMapper.writeValueAsString(item)))
                 .andExpect(status().isOk());
 
-        // Deactivate the whole framework.
         mockMvc.perform(withToken(
                         put("/api/priority-agendas/sets/" + setId + "/deactivate"), adminToken))
                 .andExpect(status().isOk());
@@ -377,8 +363,7 @@ class ActivityLogTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(entryId.intValue()));
 
-        // ...and the other administrator is refused, without the endpoint even
-        // confirming that the entry exists.
+        // The other administrator is refused without confirming the entry exists.
         entityManager.clear();
         mockMvc.perform(withToken(get("/api/activity-logs/" + entryId), otherAdminToken))
                 .andExpect(status().isNotFound());
@@ -413,7 +398,6 @@ class ActivityLogTest {
             activityLogRepository.save(entry);
         }
         entityManager.flush();
-        // Search by description.
         entityManager.clear();
         entityManager.clear();
         mockMvc.perform(withToken(get("/api/activity-logs").param("search", "created a new"), adminToken))
@@ -431,7 +415,6 @@ class ActivityLogTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
 
-        // Status filter: everything recorded so far succeeded.
         entityManager.clear();
         mockMvc.perform(withToken(get("/api/activity-logs").param("status", "FAILED"), adminToken))
                 .andExpect(status().isOk())
@@ -442,7 +425,6 @@ class ActivityLogTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(3));
 
-        // Pagination, newest first.
         MvcResult firstPage = mockMvc.perform(
                         withToken(get("/api/activity-logs").param("size", "2").param("page", "0"), adminToken))
                 .andExpect(status().isOk())
@@ -460,7 +442,6 @@ class ActivityLogTest {
         assertTrue(readId(firstPage, 0) > readId(secondPage, 0),
                 "the activity log must be ordered newest first");
 
-        // Date range: today is inside it, yesterday is not.
         entityManager.clear();
         entityManager.clear();
         entityManager.clear();
@@ -485,7 +466,6 @@ class ActivityLogTest {
                 .andExpect(status().isOk());
     }
 
-    /** Counts non-overlapping occurrences in the serialized page. */
     private static int count(String haystack, String needle) {
         int count = 0;
         int from = 0;

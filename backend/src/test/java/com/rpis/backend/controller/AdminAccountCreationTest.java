@@ -42,23 +42,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The standard administrator account-creation route (POST /api/users/admin/create), which
- * the Create Account form on the User Accounts page uses for every role.
- *
- * <p>The Dean is created here like any other role. It used to be refused by
- * {@code UserService.createStaffAccount} and provisioned only by a separate screen, which
- * meant two account-creation flows and two places to keep the Dean rules correct. The route
- * now recognises the Dean role and delegates it to {@code DeanAccountService}, so the
- * validation, the BCrypt hashing, the college scope and the audit trail all come from that
- * one implementation - and it still refuses every caller who is not an RPS administrator.
- *
- * <p>Pinned down here: an administrator can create a Dean through the standard route,
- * nobody else can, every other role keeps working as before, the Dean's initial password is
- * never stored in the clear, the assignment is audited, and an existing account is neither
- * duplicated nor promoted.
- *
- * <p>Runs against the isolated {@code rpis_test} database only, and every test is
- * transactional, so the rows it creates are rolled back.
+ * Standard administrator account creation (POST /api/users/admin/create): the route
+ * delegates the Dean role to {@code DeanAccountService} so validation, hashing, college
+ * scope and auditing share one implementation, while still refusing non-administrators
+ * and reusing an existing account instead of duplicating it. Runs against isolated
+ * {@code rpis_test}; every test is transactional.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -68,10 +56,7 @@ class AdminAccountCreationTest {
 
     private static final AtomicInteger SEQUENCE = new AtomicInteger();
 
-    /** The initial password an administrator chooses on the Create Account form. */
     private static final String PASSWORD = "initial-password-1234";
-
-    /** The college a Dean is scoped to in these tests. */
     private static final String COLLEGE = "College of Fisheries and Marine Sciences (CFMS)";
 
     @Autowired
@@ -103,9 +88,7 @@ class AdminAccountCreationTest {
     void setUp() throws Exception {
         requireTestDatabase();
 
-        // The audit trail this class asserts on. Emptied so an assertion sees only the
-        // events this test produced; the truncation belongs to the test transaction and is
-        // rolled back with it.
+        // Clear the audit trail so assertions see only events this test produces; truncation rolls back with the transaction.
         jdbcTemplate.execute("TRUNCATE TABLE endorsement_request_events RESTART IDENTITY CASCADE");
 
         adminId = account(UserRoles.RPS_ADMIN).getId();
@@ -143,7 +126,6 @@ class AdminAccountCreationTest {
         return tokenService.generateToken(account(role).getId(), role);
     }
 
-    /** The payload the Create Account form sends for a role. */
     private Map<String, Object> payload(String email, String role) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("name", "New " + role + " Account");
@@ -153,12 +135,10 @@ class AdminAccountCreationTest {
         return body;
     }
 
-    /** The payload the Create Account form sends when the Dean role is selected. */
     private Map<String, Object> deanPayload(String email) {
         return deanPayload(email, COLLEGE);
     }
 
-    /** The Dean payload for a specific college (a college holds one sitting Dean). */
     private Map<String, Object> deanPayload(String email, String college) {
         Map<String, Object> body = payload(email, UserRoles.DEAN);
         body.put("designation", "Dean");
@@ -172,15 +152,8 @@ class AdminAccountCreationTest {
     }
 
     /**
-     * Performs the create request, then detaches the persistence context.
-     *
-     * <p>The controller nulls the password on the entity it returns, because a response must
-     * never carry it. Inside this test's transaction that entity is still managed, so the
-     * null would be flushed as an UPDATE the moment Hibernate runs the next query - which is
-     * exactly what the not-null constraint on {@code users.password} refuses. In a real
-     * request the repository's own read-only transaction leaves the entity detached and
-     * Hibernate never flushes that change, so detaching here reproduces the real behaviour
-     * instead of the test transaction's.
+     * Detach after the request so the response's nulled password is not flushed as an UPDATE
+     * by this test's transaction; a real request's read-only transaction already detaches it.
      */
     private org.springframework.test.web.servlet.ResultActions create(String token,
             Map<String, Object> body) throws Exception {
@@ -193,8 +166,7 @@ class AdminAccountCreationTest {
     }
 
     /**
-     * Restores the managed account's password after a response nulled it, then flushes.
-     * Only needed inside this test transaction; a real request's entity is already detached.
+     * Restore the managed password before flushing; only needed inside this test transaction.
      */
     private void flushRestoringPassword(Long userId) {
         String stored = jdbcTemplate.queryForObject(
@@ -207,13 +179,11 @@ class AdminAccountCreationTest {
         entityManager.clear();
     }
 
-    /** The address the response reports for the account it just created. */
     private String responseEmail(org.springframework.test.web.servlet.MvcResult result)
             throws Exception {
         return responseText(result, "email");
     }
 
-    /** Reads one string field of a create response body. */
     private String responseText(org.springframework.test.web.servlet.MvcResult result, String field)
             throws Exception {
         return objectMapper.readTree(result.getResponse().getContentAsString())
@@ -273,9 +243,8 @@ class AdminAccountCreationTest {
     }
 
     /**
-     * The Dean form asks for "First Name Last Name" only: no Last, First order, no middle
-     * initial and no suffix. The value is title-cased, stored that way, and the address and
-     * temporary password are derived from the first name and the whole compound surname.
+     * Dean names use First Name Last Name only: title-cased and stored that way, with the
+     * address and temporary password derived from the first name and compound surname.
      */
     @Test
     void aDeanNameEnteredAsFirstAndLastNameIsNormalizedAndDrivesTheCredentials() throws Exception {
@@ -303,9 +272,8 @@ class AdminAccountCreationTest {
     }
 
     /**
-     * The Create User Account form now asks for a plain First Name Last Name entry. The
-     * standard (non-Dean) provisioning path normalizes it and derives the same
-     * first.last address and temporary password.
+     * The non-Dean path also normalizes First Name Last Name into the same address and
+     * temporary password.
      */
     @Test
     void aFirstAndLastNameCreatesAStaffAccountWithTheSimpleAddress() throws Exception {
@@ -406,8 +374,6 @@ class AdminAccountCreationTest {
                 .andReturn();
         String generatedEmail = responseEmail(result);
 
-        // The account list the User Accounts page reads shows the Dean like any other
-        // account, which is what makes it searchable by name, e-mail and role there.
         mockMvc.perform(withToken(get("/api/users"), adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.email == '" + generatedEmail + "')]", hasSize(1)))
@@ -427,9 +393,8 @@ class AdminAccountCreationTest {
     }
 
     /**
-     * The person already has a Proponent account with the institutional address. Appointing
-     * them Dean must reuse that account: one account, one address, both roles. It must not
-     * create a second account or append a number to the address.
+     * Appointing an existing Proponent as Dean reuses that account and address for both
+     * roles instead of creating a duplicate or numbered address.
      */
     @Test
     void anExistingProponentIsReusedAsTheDeanInsteadOfDuplicated() throws Exception {
@@ -488,9 +453,8 @@ class AdminAccountCreationTest {
     }
 
     /**
-     * The sign-in lookup ignores case, surrounding whitespace and invisible characters.
-     * Typing the address and pasting it are therefore the same input, and the account may
-     * sign in under either of its roles - but not under a role it does not hold.
+     * Sign-in ignores case, surrounding whitespace and invisible characters, and an account
+     * may sign in under any role it holds but not one it lacks.
      */
     @Test
     void aTypedAddressSignsInWithEveryRoleTheAccountHolds() {

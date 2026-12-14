@@ -1,16 +1,8 @@
 /**
- * proposalSignature.api.test.js
- * ---------------------------------------------------------------------------
- * The loading contract of the Certification & Endorsement signature: the module
- * talks to the token-scoped account endpoint only (never to a user id, so another
- * account's signature can never be read), a saved signature arrives as a blob with
- * the file name the server announced, an account without one is an empty list, and
- * any other failure is thrown so the step can offer the upload fallback.
- *
- * The module is loaded through Vite (the same pipeline the app uses) with the app's
- * axios instance replaced by a stub, so no real request is made.
- *
- * Run with: npm test
+ * Loading contract of the Certification & Endorsement signature: token-scoped endpoint
+ * only, saved signature as a blob with the server file name, 404 as an empty list,
+ * other failures thrown so the step can fall back to upload. Loaded through Vite
+ * with the app's axios instance stubbed.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -76,8 +68,7 @@ test('the saved signature of the signed-in account is loaded', async () => {
     assert.equal(signatures[0].fileName, 'my-signature.png')
     assert.equal(signatures[0].source, 'account')
     assert.equal(signatures[0].blob.size, 4)
-    // Only the caller's own signature is ever requested: the endpoint carries no
-    // user id, and the image is fetched as a blob so it can be previewed.
+    // Only the caller's own signature is requested (no user id), fetched as a blob.
     assert.equal(calls.length, 1)
     assert.equal(calls[0].url, '/api/users/me/signature')
     assert.equal(calls[0].config.responseType, 'blob')

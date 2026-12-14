@@ -1,6 +1,5 @@
 <template>
   <div class="page">
-    <!-- Page heading -->
     <header class="monitoring-header">
       <h1 class="monitoring-title">Proposal Monitoring Dashboard</h1>
       <p class="monitoring-subtitle">
@@ -8,7 +7,6 @@
       </p>
     </header>
 
-    <!-- Search & filters -->
     <section class="filter-panel" aria-label="Proposal filters">
       <div class="field field-search">
         <label for="search-input">Search Proposals</label>
@@ -75,7 +73,6 @@
       </div>
     </section>
 
-    <!-- Loading skeleton -->
     <div
       v-if="loading"
       class="proposal-grid"
@@ -111,14 +108,12 @@
       </div>
     </div>
 
-    <!-- API error -->
     <div v-else-if="error" class="state-card">
       <p class="error-text">{{ error }}</p>
       <button type="button" class="retry-btn" @click="fetchProposals">Retry</button>
     </div>
 
     <template v-else>
-      <!-- Empty state -->
       <div v-if="filteredProposals.length === 0" class="empty-state">
         <span class="empty-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" focusable="false">
@@ -130,7 +125,6 @@
         <p>There are no proposals matching your search or selected filters.</p>
       </div>
 
-      <!-- Proposal cards -->
       <div v-else class="proposal-grid">
         <article
           v-for="prop in rowProposals"
@@ -519,7 +513,6 @@ export default {
   font-family: var(--ui-font-ui);
 }
 
-/* ===== Heading ===== */
 /* These class names are page-specific: a few other views ship unscoped
    `.page-header` / `.page-title` rules, so generic names would inherit their
    dark heading block and flex layout here. */
@@ -548,7 +541,6 @@ export default {
   line-height: var(--ui-line-body);
 }
 
-/* ===== Filter panel ===== */
 .filter-panel {
   display: grid;
   grid-template-columns:
@@ -676,7 +668,6 @@ export default {
   outline-offset: 2px;
 }
 
-/* ===== Card grid ===== */
 .proposal-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -943,7 +934,6 @@ export default {
   stroke-linejoin: round;
 }
 
-/* ===== Empty / error states ===== */
 .empty-state,
 .state-card {
   display: flex;
@@ -1027,7 +1017,6 @@ export default {
   outline-offset: 2px;
 }
 
-/* ===== Loading skeleton ===== */
 .skeleton-card {
   pointer-events: none;
 }
@@ -1150,7 +1139,6 @@ export default {
   border: 0;
 }
 
-/* ===== Responsive ===== */
 @media (max-width: 1199px) {
   .proposal-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

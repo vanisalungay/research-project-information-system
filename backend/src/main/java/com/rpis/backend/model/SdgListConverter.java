@@ -9,13 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Stores the selected Sustainable Development Goals (SDGs) of a proposal as a
- * JSON array string inside the existing {@code sdg} TEXT column, while exposing
- * them as a {@link List}{@code <String>} to the rest of the application.
- *
- * <p>Legacy rows that stored the SDG as a free-form string (e.g. separated by
- * {@code ;} or newlines) are transparently parsed back into a list so existing
- * data is never lost.</p>
+ * Stores the selected SDGs of a proposal as a JSON array in the {@code sdg} TEXT
+ * column. Legacy rows stored as free-form text (separated by {@code ;} or newlines) are
+ * parsed back into a list so existing data is never lost.
  */
 @Converter
 public class SdgListConverter implements AttributeConverter<List<String>, String> {

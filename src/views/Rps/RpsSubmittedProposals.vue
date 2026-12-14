@@ -1,12 +1,10 @@
 <template>
   <div class="rps-hub">
-    <!-- PAGE HEADING -->
     <div class="hub-header">
       <h1 class="hub-title">{{ activeMeta.title }}</h1>
       <p class="hub-subtitle">{{ activeMeta.description }}</p>
     </div>
 
-    <!-- CATEGORY BUTTONS -->
     <div class="category-tabs" role="tablist" aria-label="Proposal categories">
       <button
         type="button"
@@ -72,7 +70,6 @@
       </button>
     </div>
 
-    <!-- ACTIVE CATEGORY CONTENT -->
     <div class="hub-body">
       <KeepAlive>
         <component :is="activePanel" :key="activeCategory" v-bind="activePanelProps" />
@@ -108,8 +105,6 @@ const activePanelProps = computed(() =>
   activeCategory.value === 'rejected' ? { category: 'rejected' } : {},
 )
 
-// Heading + description for each category, driven by the same selected-category
-// state used by the category buttons and the content switcher.
 const categoryMeta = {
   all: {
     title: 'Submitted Proposals',
@@ -143,7 +138,6 @@ const activeMeta = computed(() => categoryMeta[activeCategory.value] || category
   font-family: var(--ui-font-ui);
 }
 
-/* HEADING */
 .hub-title {
   margin: 0;
   font-size: var(--ui-font-page-title);
@@ -160,7 +154,6 @@ const activeMeta = computed(() => categoryMeta[activeCategory.value] || category
   line-height: var(--ui-line-snug);
 }
 
-/* CATEGORY BUTTONS */
 .category-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -207,7 +200,6 @@ const activeMeta = computed(() => categoryMeta[activeCategory.value] || category
   flex-shrink: 0;
 }
 
-/* BODY */
 .hub-body {
   margin-top: 12px;
 }

@@ -21,15 +21,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * HTTP-level wiring test for the OVCAF proposal detail response.
- * <p>
- * The evaluation card and the details page read this response (and the saved proposal
- * record) to show the Project Leader and the attached Line-Item Budget. This test proves
- * the JSON actually exposes both fields for a proposal that reached OVCAF: the form's
- * Project Leader is set, the account name differs, the document display name is absent,
- * and the stored path is present. OVCAF reachability follows OVCRIGE's routing decision
- * ({@code needsBudget}), not an OC-issued Special Order - OC acts after OVCAF - so the
- * tests below pin that a proposal outside the budget route is not reachable.
+ * HTTP-level wiring test for the OVCAF proposal detail response: the JSON exposes the
+ * form's Project Leader and the stored Line-Item Budget path (without a display name),
+ * and reachability follows OVCRIGE's {@code needsBudget} routing decision rather than an
+ * OC-issued Special Order, since OC acts after OVCAF.
  */
 class OvcafProposalDetailsApiTest {
 
@@ -61,7 +56,6 @@ class OvcafProposalDetailsApiTest {
         proposal.setProjectTitle("Mangrove Monitoring");
         proposal.setCollege("College of Science and Mathematics");
         proposal.setStatus(status);
-        // The OC final-approval record every OVCAF-visible proposal must carry.
         proposal.setSoNumber("SO-2026-117");
         proposal.setSoUploadedAt(java.time.LocalDateTime.of(2026, 8, 25, 15, 10));
 
@@ -82,8 +76,7 @@ class OvcafProposalDetailsApiTest {
     void theResponseCarriesTheFormProjectLeaderAndTheAttachedDocument() throws Exception {
         Proposal proposal = proposal("FOR_OC_APPROVAL");
         proposal.setProjectLeader("Andrea Mae Villanueva");
-        // The existing record stores the attachment path but no display name; the client
-        // derives a readable name from the path instead of reporting "not uploaded".
+        // Existing records store only the path; the client derives the display name.
         proposal.setBeneficiariesFilePath(STORED_PATH);
         returned(proposal);
 
@@ -115,10 +108,7 @@ class OvcafProposalDetailsApiTest {
                 .andExpect(status().isNotFound());
     }
 
-    /**
-     * A proposal awaiting OVCAF's budget decision has no Special Order yet - OC issues it
-     * after the budget is validated - so the absence of an SO must not hide it from OVCAF.
-     */
+    /** OC issues the SO after budget validation, so a missing SO must not hide a proposal from OVCAF. */
     @Test
     void aProposalAwaitingBudgetValidationIsReachableBeforeTheSpecialOrder() throws Exception {
         Proposal awaiting = proposal("FOR_OVCAF_APPROVAL");
@@ -130,10 +120,7 @@ class OvcafProposalDetailsApiTest {
                 .andExpect(status().isOk());
     }
 
-    /**
-     * OVCRIGE routed this proposal straight to OC ({@code needsBudget} false), so OVCAF
-     * has no budget to validate. It must not be reachable even by guessing the id.
-     */
+    /** Routed straight to OC ({@code needsBudget} false), so it must not be reachable even by id. */
     @Test
     void aProposalRoutedWithoutBudgetValidationIsNotReachable() throws Exception {
         Proposal withoutBudget = proposal("FOR_OC_APPROVAL");

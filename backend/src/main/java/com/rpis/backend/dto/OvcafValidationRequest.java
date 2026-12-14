@@ -12,7 +12,6 @@ public class OvcafValidationRequest {
 
     private String remarks;
 
-    // Validation Checklist
     private Boolean budgetComplete;
     private Boolean budgetComputationCorrect;
     private Boolean supportingDocsComplete;

@@ -1,12 +1,7 @@
 /**
- * reviewScores.js
- * ---------------------------------------------------------------------------
- * The four weighted groups of the REC evaluation form and the score arithmetic
- * used when a proposal's evaluation is printed.
- *
- * The 15 score columns are stored one per criterion (1-5 each); the document only
- * reports the group averages and the overall weighted score, so the arithmetic is
- * defined once here and can be tested without the print renderer.
+ * The four weighted groups of the REC evaluation form and score arithmetic for printed
+ * evaluations. The 15 score columns are stored one per criterion (1-5); only group
+ * averages and the overall weighted score are reported.
  */
 
 /** The evaluation groups exactly as ProposalReview exposes their score fields. */

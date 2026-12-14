@@ -22,23 +22,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Bookkeeping for the usability seed.
- *
- * <p>Three tables of its own record what the seeder created, so the cleanup can delete
- * exactly those rows and nothing else:</p>
- * <ul>
- *   <li>{@code usability_seed_registry} - one row per completed seed run, used both as the
- *       re-run guard and as a record of when the batch was generated;</li>
- *   <li>{@code usability_seed_rows} - the primary key of every row the batch inserted,
- *       grouped by table;</li>
- *   <li>{@code usability_seed_files} - every document path written through
- *       {@link UploadStorage}.</li>
- * </ul>
- *
- * <p>These tables live only in {@code rpis_usability}; they are created here rather than in
- * {@code schema.sql} so the schema copied from {@code rpis_db} is untouched. The seeder
- * also refuses to run twice, and those two facts together make repeated execution
- * idempotent without deleting anything it did not itself create.</p>
+ * Bookkeeping tables so cleanup deletes exactly what the seed created:
+ * {@code usability_seed_registry} (run guard), {@code usability_seed_rows} (inserted row ids by
+ * table), and {@code usability_seed_files} (document paths written through {@link UploadStorage}).
+ * They live only in {@code rpis_usability} and are created here rather than in {@code schema.sql}
+ * so the copied schema is untouched; combined with the seeder's re-run guard, execution is
+ * idempotent.
  */
 @Component
 @Profile("usability")
@@ -71,7 +60,6 @@ class UsabilitySeedStore {
     private static final DateTimeFormatter TIMESTAMP =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    /** One generated login, as written to the credential sheet. */
     record Credential(String role, String status, String name, String email, String password,
             String note) {
     }
@@ -97,14 +85,13 @@ class UsabilitySeedStore {
         this.reportFile = Paths.get(reportPath).toAbsolutePath().normalize();
     }
 
-    /** Creates the three bookkeeping tables when they are absent. */
+    /** Creates any missing bookkeeping table. */
     void ensureSchema() {
         jdbcTemplate.execute(CREATE_REGISTRY);
         jdbcTemplate.execute(CREATE_ROWS);
         jdbcTemplate.execute(CREATE_FILES);
     }
 
-    /** True when a completed batch is already recorded, i.e. the seed must not repeat. */
     boolean alreadySeeded() {
         Integer count = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM usability_seed_registry WHERE batch_key = ?",
@@ -112,21 +99,18 @@ class UsabilitySeedStore {
         return count != null && count > 0;
     }
 
-    /** Registers an inserted row so the cleanup can find it later. */
     void registerRow(String entity, Long rowId) {
         if (rowId != null) {
             pendingRows.add(new Object[] {BATCH_KEY, entity, rowId});
         }
     }
 
-    /** Registers a document written through {@link UploadStorage}. */
     void registerFile(String path) {
         if (path != null && !path.isBlank()) {
             pendingFiles.add(new Object[] {BATCH_KEY, path});
         }
     }
 
-    /** Flushes registered rows and files into the bookkeeping tables. */
     void flushRegistrations() {
         if (!pendingRows.isEmpty()) {
             jdbcTemplate.batchUpdate(
@@ -144,7 +128,7 @@ class UsabilitySeedStore {
         }
     }
 
-    /** Marks the batch complete. Called last, inside the seeding transaction. */
+    /** Marks the batch complete; called last, inside the seeding transaction. */
     void recordBatch(String summary) {
         jdbcTemplate.update(
                 "INSERT INTO usability_seed_registry (batch_key, generated_at, summary) "
@@ -152,9 +136,6 @@ class UsabilitySeedStore {
                 BATCH_KEY, LocalDateTime.now(), summary);
     }
 
-    // --- Queries used by the cleanup ----------------------------------------
-
-    /** Registered row ids for one table, or an empty list when none were recorded. */
     List<Long> rowIds(String entity) {
         return jdbcTemplate.queryForList(
                 "SELECT row_id FROM usability_seed_rows WHERE batch_key = ? AND entity = ?",
@@ -165,14 +146,12 @@ class UsabilitySeedStore {
         return !rowIds(entity).isEmpty();
     }
 
-    /** Every document path the batch wrote. */
     List<String> files() {
         return jdbcTemplate.queryForList(
                 "SELECT file_path FROM usability_seed_files WHERE batch_key = ?",
                 String.class, BATCH_KEY);
     }
 
-    /** Counts per registered table, for the seeder's log line and the report. */
     Map<String, Long> rowCounts() {
         Map<String, Long> counts = new LinkedHashMap<>();
         jdbcTemplate.query(
@@ -185,7 +164,6 @@ class UsabilitySeedStore {
         return counts;
     }
 
-    /** Deletes every registered document, ignoring ones already gone. */
     int deleteFiles() {
         int deleted = 0;
         for (String path : files()) {
@@ -194,41 +172,27 @@ class UsabilitySeedStore {
                     deleted++;
                 }
             } catch (RuntimeException ignored) {
-                // A file that cannot be deleted must not abort the database cleanup;
-                // the path is reported so a human can remove it.
+                // A file that cannot be deleted must not abort database cleanup.
             }
         }
         return deleted;
     }
 
-    /**
-     * Deletes one document path written during the current run, ignoring a file that is
-     * already gone. Used to remove files left behind by a seeding transaction that rolled
-     * back before the bookkeeping rows were written.
-     */
+    /** Removes files left behind by a seeding transaction that rolled back. */
     void deleteRegisteredFile(String path) {
         if (path != null && !path.isBlank()) {
             uploadStorage.delete(path);
         }
     }
 
-    /**
-     * Clears all bookkeeping for the batch. Called after the data rows and files are
-     * gone, so a subsequent seed starts from a clean registry.
-     */
+    /** Called after rows and files are gone, so a subsequent seed starts clean. */
     void clearRegistry() {
         jdbcTemplate.update("DELETE FROM usability_seed_rows WHERE batch_key = ?", BATCH_KEY);
         jdbcTemplate.update("DELETE FROM usability_seed_files WHERE batch_key = ?", BATCH_KEY);
         jdbcTemplate.update("DELETE FROM usability_seed_registry WHERE batch_key = ?", BATCH_KEY);
     }
 
-    // --- Artefacts ----------------------------------------------------------
-
-    /**
-     * Writes the credential sheet. It is a local-only test artefact: the file is covered
-     * by {@code .gitignore}, and every password in it is a synthetic one that exists only
-     * in {@code rpis_usability}.
-     */
+    /** Writes the git-ignored credential sheet for the local synthetic accounts. */
     void writeCredentials(Map<String, Object> header, List<Credential> credentials)
             throws IOException {
         StringBuilder text = new StringBuilder();
@@ -259,7 +223,6 @@ class UsabilitySeedStore {
                 StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
     }
 
-    /** Writes the machine-readable seed report next to the credential sheet. */
     void writeReport(Map<String, Object> report) throws IOException {
         createParentDirectories();
         objectMapper.writeValue(reportFile.toFile(), report);
@@ -273,7 +236,6 @@ class UsabilitySeedStore {
         return reportFile.toString();
     }
 
-    /** Removes the local credential sheet and seed report, ignoring ones already gone. */
     void deleteArtefacts() {
         try {
             Files.deleteIfExists(credentialsFile);
@@ -283,7 +245,6 @@ class UsabilitySeedStore {
         try {
             Files.deleteIfExists(reportFile);
         } catch (IOException ignored) {
-            // Same as above.
         }
     }
 

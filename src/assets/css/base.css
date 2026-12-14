@@ -34,7 +34,6 @@
   --color-text-soft: #5b6678;
   --color-text-muted: #94a3b8;
 
-  /* Semantic color tokens */
   --color-primary: #2452ff;
   --color-primary-hover: #1d40cc;
   --color-success: #10b981;
@@ -42,12 +41,9 @@
   --color-danger: #b91c1c;
   --color-info: #3b82f6;
 
-  /* ===== Status tones =====
-     One approved semantic palette for every workflow status, in every role and module.
-     A badge consumes --status-<variant>-bg / -text / -border; see assets/status.css.
-     The variant of each stored status is decided in one place - src/utils/statusCatalog.js
-     (statusVariant). Each family keeps a light badge background and darker text of the same
-     hue, so the semantic colour is preserved with readable contrast. */
+  /* Status tokens consumed by assets/status.css; statusVariant in
+     src/utils/statusCatalog.js decides the variant. Each family pairs a light
+     surface with darker text of the same hue. */
   /* Approved: green text on a light green surface (soft badge). */
   --status-approved-bg: #dcfce7;
   --status-approved-text: #15803d;
@@ -118,8 +114,7 @@
   --status-pending-solid: var(--status-blue-solid);
   --status-neutral-solid: var(--status-gray-solid);
 
-  /* Compatibility aliases: these names are referenced by a few reports pages but were
-     never declared, so the status colours there resolved to nothing. */
+  /* Compatibility aliases referenced by legacy reports. */
   --color-approved: var(--status-approved-solid);
   --color-approved-bg: var(--status-approved-bg);
   --color-approved-text: var(--status-approved-text);
@@ -139,10 +134,7 @@
   --text-secondary: var(--color-text-soft);
   --text-muted: var(--color-text-muted);
 
-  /* ===== Action button tones =====
-     Semantic action colors: the same action looks the same everywhere.
-     A button consumes --btn-<meaning>-bg / -hover-bg / -text / -border;
-     see assets/actions.css. */
+  /* Action tokens consumed by assets/actions.css. */
   --btn-primary-bg: #2452ff;
   --btn-primary-hover-bg: #1d40cc;
   --btn-primary-text: #ffffff;
@@ -184,14 +176,11 @@
   --btn-disabled-border: #d1d5db;
   --btn-disabled-opacity: 0.55;
 
-  /* Brand palette */
   --color-brand-navy: #262342;
   --color-brand-yellow: #ffd803;
 
-  /* ===== Application shell (header + sidebar) =====
-     The reference design of the RPIS shell: a dark navy header with a continuous
-     yellow bottom border, a dark indigo sidebar and a light lavender content area.
-     Kept as tokens so the header, the sidebar and the layout share one definition. */
+  /* Fixed app-shell palette shared by header, sidebar and layout; kept in both
+     themes. */
   --rpis-header-bg: #262342;
   --rpis-header-height: 67px;
   --rpis-header-border: #ffd000;
@@ -214,7 +203,6 @@
   --rpis-badge: #315bff;
   --rpis-content-bg: #f5f5fc;
 
-  /* Card surface */
   --color-card-background: #ffffff;
 
   /* Type scale — compatibility aliases of the semantic tokens in tokens.css.
@@ -226,7 +214,6 @@
   --fs-xl: var(--ui-font-page-title); /* 24px */
   --fs-2xl: 2rem; /* 32px — display primitive */
 
-  /* Spacing scale */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -236,7 +223,6 @@
   --space-7: 32px;
   --space-8: 40px;
 
-  /* Radius */
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
@@ -273,7 +259,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* SYSTEM ADAPTIVE DARK MODE OVERRIDES */
+/* Dark mode overrides for page content; the shell keeps its own palette below. */
 @media (prefers-color-scheme: dark) {
   :root {
     --color-background: #0f172a;
@@ -375,7 +361,8 @@ body {
     color: #f1f5f9 !important;
   }
 
-  /* Structural layout, content regions, panels, tables, cards, and modals */
+  /* Broad content blanket; component-specific corrections live in
+     dark-overrides.css. */
   main.content,
   div[class*="content"],
   div[class*="wrapper"],
@@ -401,7 +388,6 @@ body {
     border-color: #334155 !important;
   }
 
-  /* Layout container backing canvas dark style */
   div[class*="content-wrapper"],
   div[class*="app-layout"],
   div.app-layout,
@@ -410,13 +396,11 @@ body {
     background-color: #0f172a !important;
   }
 
-  /* Text & Typography Contrast */
   h1, h2, h3, h4, h5, h6,
   p, span, label, li, td, th, strong, b, i, em {
     color: #f1f5f9 !important;
   }
 
-  /* Muted metadata and sub-details */
   small, 
   span[class*="id"], 
   span[class*="muted"], 
@@ -428,7 +412,6 @@ body {
     color: #94a3b8 !important;
   }
 
-  /* Anchors and Links */
   a {
     color: #60a5fa !important;
   }
@@ -436,7 +419,6 @@ body {
     color: #93c5fd !important;
   }
 
-  /* Form Elements: Inputs, Selects, and Textareas */
   input[type="text"],
   input[type="email"],
   input[type="password"],
@@ -456,7 +438,6 @@ body {
     color: #64748b !important;
   }
 
-  /* Table Customizations */
   th {
     background-color: #0f172a !important;
     color: #f8fafc !important;
@@ -467,21 +448,12 @@ body {
     background-color: #0f172a !important;
   }
 
-  /* The brand-yellow buttons need dark text. The blue primary buttons do NOT: they are
-     #2452ff / #315bff and their labels must stay white, so "primary", "submit" and
-     "create-btn" are no longer forced to black (that painted black on blue). */
+  /* Only brand-yellow buttons need dark text; blue primaries keep white ink. */
   button[class*="yellow"] {
     color: #000000 !important;
   }
 
-/* ============================================================
-   Application shell in dark mode
-
-   The reference shell is already a dark navy header with a dark indigo sidebar and a
-   yellow accent, so it keeps that exact palette whatever the system theme is - the
-   automatic dark overrides above are meant for page content, not for the shell. Page
-   content keeps the dark-mode behaviour it already had.
-   ============================================================ */
+/* The shell is already dark and keeps its exact palette in both themes. */
 @media (prefers-color-scheme: dark) {
   .app-header {
     background-color: var(--rpis-header-bg) !important;

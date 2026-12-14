@@ -1,11 +1,8 @@
 <template>
   <div class="tr-doc">
-    <!-- ==================== COVER PAGE ==================== -->
-    <!-- The cover prints only what it should: the institutional letterhead, the project
-         title, the authors (project team), the document title and the report date. The other
-         cover details (program/project/study title, collaborators, implementing and funding
-         agencies, month and year of submission) live on the project and submission records
-         RPIS already holds and are neither requested nor repeated here. -->
+    <!-- The cover prints only the institutional letterhead, project title, authors
+         (project team), document title and report date. Other project and submission details
+         live on records RPIS already holds and are not repeated here. -->
     <TerminalReportSheet v-if="shows('cover')" cover :page-label="pageLabel('cover')">
       <p class="tr-cover-title">{{ model.projectTitle }}</p>
       <p v-if="coverTeamMembers.length" class="tr-cover-team">
@@ -18,8 +15,7 @@
       <p class="tr-cover-report">Terminal Report</p>
       <p v-if="model.submissionMonthYear" class="tr-cover-month">{{ model.submissionMonthYear }}</p>
 
-      <!-- The one cover value the proponent enters: the project team, printed as the
-           authors. A multiline field lets several names be entered, one per line. -->
+      <!-- Project team is the one editable cover value, printed as authors; one name per line. -->
       <div v-if="!readonly" class="tr-cover-fields">
         <div v-for="field in coverInputFields" :key="field.key" class="tr-field">
           <span class="tr-field-label">
@@ -47,12 +43,10 @@
       </div>
     </TerminalReportSheet>
 
-    <!-- ==================== SUMMARY SHEET ==================== -->
     <TerminalReportSheet v-if="shows('summary')" :page-label="pageLabel('summary')">
       <h2 class="tr-front-heading">SUMMARY FOR THE TERMINAL REPORT</h2>
 
-      <!-- 1. Project Information Details: the proponent edits the report's own copy, so the
-           original project record is never touched. Long values use a text area. -->
+      <!-- Edits go to the report's own copy, never the original project record. -->
       <h3 class="tr-summary-heading">Project Information Details</h3>
       <table class="tr-grid tr-summary-table">
         <thead>
@@ -78,7 +72,6 @@
         </tbody>
       </table>
 
-      <!-- 2. Major Accomplishments: each objective is paired with its accomplishment. -->
       <h3 class="tr-summary-heading">Major Accomplishments</h3>
       <TerminalReportEntries
         v-if="!readonly"
@@ -101,8 +94,7 @@
       </table>
       <p v-else class="tr-paragraph tr-paragraph--flush tr-paragraph--empty">No objectives recorded.</p>
 
-      <!-- 3. Financial Information Details: editable on the report's own copy, so the approved
-           financial record is never modified. -->
+      <!-- Editable on the report's own copy, so the approved financial record is untouched. -->
       <h3 class="tr-summary-heading">Financial Information Details</h3>
       <table class="tr-grid tr-summary-table">
         <thead>
@@ -142,7 +134,6 @@
       </table>
     </TerminalReportSheet>
 
-    <!-- ============ ACKNOWLEDGMENT ============ -->
     <TerminalReportSheet v-if="shows('acknowledgment')" :page-label="pageLabel('acknowledgment')">
       <h2 class="tr-front-heading">ACKNOWLEDGMENT</h2>
       <template v-if="readonly">
@@ -163,8 +154,6 @@
         ></textarea>
       </div>
     </TerminalReportSheet>
-
-    <!-- ============ ABSTRACT ============ -->
 
     <TerminalReportSheet v-if="shows('abstract')" :page-label="pageLabel('abstract')">
       <h2 class="tr-front-heading">ABSTRACT</h2>
@@ -207,7 +196,6 @@
       </template>
     </TerminalReportSheet>
 
-    <!-- ============ TABLE OF CONTENTS AND THE LISTS ============ -->
     <TerminalReportSheet v-if="shows('contents')" :page-label="pageLabel('contents')">
       <h2 class="tr-front-heading">TABLE OF CONTENTS</h2>
       <TerminalReportEntries
@@ -256,7 +244,6 @@
       </TerminalReportSheet>
     </template>
 
-    <!-- ============ BODY SECTIONS 1-10, IN DOCUMENT ORDER ============ -->
     <template v-for="(section, index) in TERMINAL_BODY_SECTIONS" :key="section.key">
       <TerminalReportSheet v-if="shows(section.key)" :page-label="pageLabel(section.key)">
         <!-- The first body page repeats the report title, the project team and the
@@ -275,7 +262,6 @@
 
         <h2 class="tr-section-heading">{{ section.number }}. {{ section.title }}</h2>
 
-        <!-- Section written as text, with its numbered subsections and tables. -->
         <template v-if="section.kind === 'text'">
           <template v-if="readonly">
             <p
@@ -329,7 +315,6 @@
           </template>
         </template>
 
-        <!-- 6. LITERATURE CITED -->
         <template v-else-if="section.kind === 'references'">
           <template v-if="readonly">
             <p v-for="(row, rowIndex) in referenceRows" :key="rowIndex" class="tr-reference">
@@ -346,7 +331,6 @@
           />
         </template>
 
-        <!-- 7. APPENDIX -->
         <template v-else>
           <template v-if="readonly">
             <template v-for="entry in appendixNumbers(model)" :key="entry.number">
@@ -426,27 +410,16 @@ import {
 import { formatPersonName, formatPersonNameLines } from '@/utils/personName'
 
 /**
- * The structured MSUN-Naawan Terminal Report (reporting stage 4).
- *
- * The document follows the official terminal report format: cover page with the
- * institutional letterhead, summary sheet, acknowledgment, abstract with keywords, table of
- * contents and the lists of tables, figures, graphs, appendices and acronyms, the numbered
- * body sections 1-7 and the additional sections 8-10 required by RPIS. Body sections carry
- * numbered subsections and captioned tables, both numbered by the document itself.
- *
- * The proponent completes the report one step at a time; the reviewer, the review step and
- * the submitted document viewer render the same component read-only. The component never
- * persists anything: the data is bound with v-model and is saved / submitted through the
- * existing terminal reporting workflow.
+ * The structured Terminal Report (reporting stage 4), following the official format plus
+ * the additional RPIS sections 8-10. Proponents complete it one step at a time; the reviewer,
+ * review step and document viewer render it read-only. Data is bound with v-model and
+ * persisted only through the existing terminal reporting workflow.
  */
 const model = defineModel({ type: Object, default: () => normalizeTerminalReport(null) })
 
 const props = defineProps({
   readonly: { type: Boolean, default: false },
-  /**
-   * Step of the form being edited (a key of TERMINAL_SECTIONS). Null renders the whole
-   * document - used by the review step and by the document viewer.
-   */
+  /** Step being edited; null renders the whole document (review step and viewer). */
   section: { type: String, default: null },
   /** Field errors keyed by field name (see terminalReportValidation). */
   errors: { type: Object, default: () => ({}) },
@@ -460,22 +433,16 @@ const FRONT_SHEETS = [
   'contents',
   ...TERMINAL_LISTS.slice(1).map((list) => list.key),
 ]
-/** The sheets of the document, in document order. */
 const SHEET_KEYS = ['cover', ...FRONT_SHEETS, ...TERMINAL_BODY_KEYS]
 
 const letterhead = TERMINAL_LETTERHEAD
-/**
- * The narrative fields edited inside the Abstract sheet: the abstract and the keywords. The
- * acknowledgment is edited in its own sheet above, so it is not repeated here.
- */
+/** Abstract-sheet narrative fields; acknowledgment is edited in its own sheet. */
 const narrativeFields = TERMINAL_NARRATIVE_FIELDS.filter((field) => field.key !== 'acknowledgment')
-/** The cover values the proponent enters (the project team, printed as the authors). */
 const coverInputFields = TERMINAL_COVER_INPUT_FIELDS
 
 /**
- * Formats a cover field when the user leaves it. The Project Team holds one name per
- * line, so each line is formatted on its own; any other name field uses the single-name
- * rule. Fields that are not person names are left untouched.
+ * Formats a cover field on blur. Project Team holds one name per line, so each line uses
+ * the single-name rule; non-name fields are untouched.
  */
 function formatCoverField(field) {
   if (!field.personName) return
@@ -494,22 +461,16 @@ function hasAnyField(row, fields) {
 
 const abstractWords = computed(() => abstractWordCount(model.value?.abstractText))
 
-/** The project team members, each printed on its own line (cover page and first body page). */
 const coverTeamMembers = computed(() => projectTeamMembers(model.value?.projectTeam))
 
-/** Rows whose value may be long and are edited in a text area instead of a single line. */
+/** Rows edited in a text area instead of a single line. */
 const SUMMARY_LONG_ROWS = new Set(['Project Title', 'Agency', 'Area Covered', 'Production Comparison'])
 
-/** True when the summary row is edited in a text area. */
 function isLongSummaryRow(label) {
   return SUMMARY_LONG_ROWS.has(label)
 }
 
-/**
- * The "Project Information Details" rows of the summary sheet, in order. The objects are the
- * report's own rows, so editing a detail writes to the Terminal Report copy (never to the
- * original project record).
- */
+/** Summary rows are the report's own copies, never the original project record. */
 const projectInfoRows = computed(() => {
   const rows = model.value?.summaryRows || []
   return TERMINAL_PROJECT_INFO_FIELDS.map(
@@ -529,7 +490,6 @@ function listOf(key) {
   return TERMINAL_LISTS.find((list) => list.key === key)
 }
 
-/** The filled entries of a list, in the order the proponent entered them. */
 function listRows(key) {
   const list = listOf(key)
   if (!list) return []
@@ -544,12 +504,10 @@ function sectionOf(key) {
   return TERMINAL_BODY_SECTIONS.find((section) => section.key === key)
 }
 
-/** The numbered subsections of a body section, as the document prints them. */
 function subsectionNumbers(section) {
   return sectionSubsectionNumbers(model.value?.[section.key], section.number)
 }
 
-/** The numbered tables of a body section, as the document prints them. */
 function tablesOf(sectionKey) {
   return bodyTableNumbers(model.value)[sectionKey] || []
 }
@@ -558,7 +516,6 @@ function appendixTablesOf() {
   return appendixTableNumbers(model.value)
 }
 
-/** True when a sheet carries anything at all (read-only document view). */
 function sheetHasContent(key) {
   const current = model.value
   if (key === 'cover') return true
@@ -583,9 +540,8 @@ function sheetHasContent(key) {
 }
 
 /**
- * Whether a sheet is part of the current render. While editing, exactly the sheets of the
- * current step are shown (so the form is never one endless page); read-only, only the
- * sheets that carry content are shown, which is what the printed document contains.
+ * Editing shows only the current step's sheets; read-only shows only sheets with content,
+ * matching the printed document.
  */
 function shows(key) {
   if (props.section) {
@@ -597,10 +553,7 @@ function shows(key) {
 
 const visibleSheets = computed(() => SHEET_KEYS.filter((key) => shows(key)))
 
-/**
- * The page number printed at the bottom of a sheet: lowercase Roman for the front matter
- * and Arabic for the body, exactly like the official format. The cover page has none.
- */
+/** Lowercase Roman for front matter, Arabic for body; the cover has no page number. */
 function pageLabel(key) {
   if (key === 'cover') return ''
   const visible = visibleSheets.value
@@ -612,14 +565,12 @@ function pageLabel(key) {
   return bodyIndex >= 0 ? String(bodyIndex + 1) : ''
 }
 
-// Keep the bound object structurally valid (every field present, every section an object
-// with its own lists) without discarding any entered data.
+// Keep the bound object structurally valid without discarding entered data.
 function normalizeModel() {
   const current = model.value
   if (!current) return
   const shape = normalizeTerminalReport(current)
-  // The summary sheet is a fixed table; ensure its rows exist on the report's own copy so
-  // every detail is editable and persists with terminal_report_json.
+  // Ensure summary rows exist on the report's own copy so edits persist with terminal_report_json.
   if (Array.isArray(current.summaryRows)) {
     current.summaryRows = terminalSummaryRows(current.summaryRows)
   }

@@ -1,22 +1,10 @@
-# cleanup-usability-db.ps1
-#
-# Removes exactly the rows and documents a completed usability seed created, leaving the
-# copied schema, the reference data and any other record in rpis_usability untouched.
-#
-# Deletion is driven by the batch's own registry (usability_seed_rows / usability_seed_files),
-# so no row is found by guesswork and no unregistered record is ever deleted.
-#
-# It NEVER touches rpis_db or rpis_test: the target name is validated, and the connected
-# database is re-read before any statement runs.
-#
-# Usage (from the repository root):
-#   powershell -ExecutionPolicy Bypass -File scripts/cleanup-usability-db.ps1
-#
-# Optional environment:
-#   RPIS_PGHOST (localhost)  RPIS_PGPORT (5432)
-#   RPIS_DB_USER (postgres)  RPIS_DB_PASSWORD (1234)
-#   RPIS_PG_BIN   (C:\Program Files\PostgreSQL\18\bin)
-#   RPIS_UPLOAD_DIR (backend/uploads-usability) - where the seed wrote its documents
+# Removes exactly the rows and documents a completed usability seed created, driven by
+# the batch registry (usability_seed_rows/usability_seed_files); schema, reference data
+# and unregistered records stay untouched. Never touches rpis_db or rpis_test (target
+# name validated and re-checked against the connected database).
+# Usage: powershell -ExecutionPolicy Bypass -File scripts/cleanup-usability-db.ps1
+# Optional env: RPIS_PGHOST (localhost), RPIS_PGPORT (5432), RPIS_DB_USER (postgres),
+#   RPIS_DB_PASSWORD (1234), RPIS_PG_BIN, RPIS_UPLOAD_DIR (backend/uploads-usability)
 
 $ErrorActionPreference = 'Stop'
 $PSQL_PATH_DEFAULT = 'C:\Program Files\PostgreSQL\18\bin'
@@ -38,7 +26,6 @@ if (-not [System.IO.Path]::IsPathRooted($uploadDir)) {
 $psql = Join-Path $binDir 'psql.exe'
 if (-not (Test-Path $psql)) { throw "PostgreSQL client not found: $psql (set RPIS_PG_BIN)" }
 
-# --- Safety gate ---------------------------------------------------------------
 if ($target -ne 'rpis_usability') {
     throw "Refusing to target '$target': the only permitted target is rpis_usability."
 }
@@ -85,7 +72,6 @@ Write-Host "Registered rows: $($counts -join ', ')"
 Write-Host "Registered documents: $($filePaths.Count)"
 Write-Host "Document root: $uploadDir"
 
-# --- Delete, children first ----------------------------------------------------
 $sql = @"
 BEGIN;
 UPDATE proposals SET endorsement_request_id = NULL
@@ -121,7 +107,6 @@ finally {
     Remove-Item -Force $sqlFile -ErrorAction SilentlyContinue
 }
 
-# --- Delete documents ----------------------------------------------------------
 $deletedFiles = 0
 $missingFiles = 0
 foreach ($relative in $filePaths) {

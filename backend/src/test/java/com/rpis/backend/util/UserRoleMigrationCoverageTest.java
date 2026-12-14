@@ -8,9 +8,8 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Guards the multi-role schema: the entity reads {@code user_roles}, and every existing
- * account keeps its role through the migration. A deployment that adds the code but not
- * the migration would fail every role query, so the run/deploy lists are checked too.
+ * Guards the multi-role schema: the entity reads {@code user_roles}, every existing
+ * account keeps its role through the migration, and the run/deploy scripts list it.
  */
 class UserRoleMigrationCoverageTest {
 

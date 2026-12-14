@@ -34,19 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PostgreSQL-backed tests for the structured Terminal Report (reporting stage 4).
- *
- * <p>The Terminal Report is completed in RPIS instead of being uploaded as a file, using the
- * structure of the official MSUN-Naawan terminal report format (cover page, summary sheet,
- * abstract with keywords, table of contents and lists, numbered body sections with
- * subsections and captioned tables, literature cited, appendix) plus the additional RPIS
- * sections. The content is stored on the same report row, a draft can be saved while
- * incomplete and reopened with every section intact, submitting requires the core narrative
- * (report title, abstract, introduction, results and discussion) and the one-page abstract
- * limit, and a legacy uploaded terminal report file remains a valid way to satisfy the
- * stage.</p>
- *
- * <p>Runs against the isolated {@code rpis_test} database only.</p>
+ * PostgreSQL-backed tests for the structured Terminal Report (reporting stage 4): content is
+ * stored on the report row, drafts reopen intact, submission requires the core narrative and
+ * the one-page abstract limit, and a legacy uploaded file still satisfies the stage. Runs
+ * against the isolated {@code rpis_test} database only.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -125,10 +116,8 @@ class TerminalReportContentPostgresTest {
         return section(null, new TerminalReportSubsection(heading, text));
     }
 
-    /** A fully populated structured Terminal Report, following the official format. */
     private TerminalReportData terminalReport() {
         TerminalReportData data = new TerminalReportData();
-        // Cover page
         data.setProgramTitle("Fisheries Program");
         data.setProjectTitle("Fish Landing Survey");
         data.setStudyTitle("Market Site Study");
@@ -137,7 +126,6 @@ class TerminalReportContentPostgresTest {
         data.setImplementingAgencies("MSU at Naawan");
         data.setFundingAgencies("MSU at Naawan");
         data.setSubmissionMonthYear("MARCH 2027");
-        // Summary sheet
         data.setSummaryRows(List.of(
                 new TerminalReportEntry("Program Title", "Fisheries Program", ""),
                 new TerminalReportEntry("Project Title", "Fish Landing Survey", ""),
@@ -147,7 +135,6 @@ class TerminalReportContentPostgresTest {
                 "Measure the change in fish landings.", "Documented a 24.43% decline.")));
         data.setSummaryTotalBudget("PHP 25,000.00");
         data.setSummarySourceOfFunds("MSU-Naawan Research Division - Internally Funded Research");
-        // Preliminary pages
         data.setAbstractText("This study assessed fish landing practices in Naawan.");
         data.setKeywords("fish landings, catch per unit effort, Naawan");
         data.setAcknowledgment("We thank the landing site staff.");
@@ -159,7 +146,6 @@ class TerminalReportContentPostgresTest {
         data.setListOfAppendices(List.of(new TerminalReportEntry("Appendix 1", "Survey form", "")));
         data.setListOfAcronyms(
                 List.of(new TerminalReportEntry("CPUE", "Catch per unit effort", "")));
-        // Body sections
         data.setIntroduction(section("Fish landing surveys document catch composition."));
         data.setReviewOfLiterature(subsection("Catch composition", "Earlier work reported this."));
         data.setMethodology(subsection("Study design", "Monthly sampling at two landing sites."));
@@ -179,7 +165,6 @@ class TerminalReportContentPostgresTest {
         return data;
     }
 
-    /** A captioned table with a header row and one data row. */
     private TerminalReportTable table() {
         TerminalReportTable table = new TerminalReportTable();
         table.setCaption("Catch per unit effort by site");
@@ -190,7 +175,6 @@ class TerminalReportContentPostgresTest {
         return table;
     }
 
-    /** The core narrative only, as a minimum valid submission. */
     private TerminalReportData coreContent() {
         TerminalReportData data = new TerminalReportData();
         data.setProjectTitle("Fish Landing Survey");
@@ -200,8 +184,6 @@ class TerminalReportContentPostgresTest {
         return data;
     }
 
-
-    // 1. A terminal draft stores the structured report on its own row.
     @Test
     void aTerminalDraftStoresTheStructuredReport() {
         QuarterlyProgressReport saved = service.create(request(terminalReport(), "DRAFT"));
@@ -214,7 +196,6 @@ class TerminalReportContentPostgresTest {
         assertNotNull(saved.getTerminalReport());
     }
 
-    // 2. Every section, including the numbered subsections and the tables, survives a reload.
     @Test
     void everySectionIncludingSubsectionsAndTablesIsPreserved() {
         QuarterlyProgressReport saved = service.create(request(terminalReport(), "DRAFT"));
@@ -254,13 +235,10 @@ class TerminalReportContentPostgresTest {
                 reloaded.getOutputs().getTables().get(0).getCaption());
     }
 
-    // 3. A saved draft can be reopened and updated, and an update that does not carry the
-    //    content never wipes what the proponent already entered.
     @Test
     void aDraftCanBeReopenedAndIsNeverWipedByAnUnrelatedUpdate() {
         QuarterlyProgressReport draft = service.create(request(terminalReport(), "DRAFT"));
 
-        // An update without the terminal report (for example attaching a file only).
         QuarterlyProgressReportRequest attachOnly = new QuarterlyProgressReportRequest();
         attachOnly.setProposalId(proposal.getId());
         attachOnly.setStatus("DRAFT");
@@ -271,7 +249,6 @@ class TerminalReportContentPostgresTest {
         assertNotNull(afterAttachOnly);
         assertEquals("Fisheries Program", afterAttachOnly.getProgramTitle());
 
-        // The proponent reopens the draft, changes a section and saves again.
         TerminalReportData edited = terminalReport();
         edited.getResultsAndDiscussion().setText("A total of 31 species were recorded.");
         edited.getConclusions().getSubsections().get(0)
@@ -288,7 +265,6 @@ class TerminalReportContentPostgresTest {
                 reloaded.getAbstractText(), "the untouched sections stay as they were");
     }
 
-    // 4. Submitting without any Terminal Report content is rejected.
     @Test
     void submittingWithoutContentIsRejected() {
         IllegalStateException ex = assertThrows(IllegalStateException.class,
@@ -302,12 +278,9 @@ class TerminalReportContentPostgresTest {
                 .count(), "no terminal row is created for a rejected submission");
     }
 
-    // 5. A report written as numbered subsections (the official format) satisfies the
-    //    submission gate, and the optional sections may stay empty.
     @Test
     void submittingSubsectionWrittenSectionsIsAccepted() {
         TerminalReportData content = coreContent();
-        // The introduction and the results are written as subsections, as in the sample.
         content.setIntroduction(subsection("Background", "Fish landing surveys document catch."));
         content.setResultsAndDiscussion(subsection("Landings", "24 species were recorded."));
 
@@ -321,8 +294,6 @@ class TerminalReportContentPostgresTest {
         assertTrue(submitted.getTerminalReport().getLiteratureCited().isEmpty());
     }
 
-    // 6. The abstract may not exceed the one-page limit when submitting, but a draft with
-    //    the same text still saves.
     @Test
     void anAbstractOverTheLimitIsRejectedOnSubmissionOnly() {
         TerminalReportData tooLong = coreContent();
@@ -337,8 +308,6 @@ class TerminalReportContentPostgresTest {
                 "the actual count is reported: " + ex.getMessage());
     }
 
-    // 7. A submitted report can no longer be edited, and a legacy uploaded file still
-    //    satisfies the stage.
     @Test
     void aSubmittedReportIsImmutableAndALegacyFileStillSubmits() {
         QuarterlyProgressReport submitted = service.create(request(coreContent(), "SUBMITTED"));
@@ -368,8 +337,6 @@ class TerminalReportContentPostgresTest {
         assertFalse(reloaded.getTerminalReportFilePath().isBlank());
     }
 
-    // 8. Submitting the last required stage persists COMPLETED on the proposal, and the
-    //    completed project keeps its reporting stage resolvable (all stages complete).
     @Test
     void theFinalTerminalReportPersistsTheCompletedProjectStatus() {
         service.create(request(coreContent(), "SUBMITTED"));
@@ -388,8 +355,6 @@ class TerminalReportContentPostgresTest {
         assertEquals(1, audited);
     }
 
-    // 9. Saving a terminal draft leaves the project at APPROVED: only the final
-    //    submitted report completes the project.
     @Test
     void aTerminalDraftLeavesTheProjectApproved() {
         service.create(request(coreContent(), "DRAFT"));
@@ -399,10 +364,6 @@ class TerminalReportContentPostgresTest {
         assertFalse(service.getNextStage(proposal.getId()).isAllStagesComplete());
     }
 
-    // 10. The path the form actually takes: the draft is saved first, then the proponent
-    //     presses Submit, which sends the update that stores the report as SUBMITTED.
-    //     That submission completes the project, and the completed project keeps all four
-    //     reports listed and readable while refusing to start a fifth stage.
     @Test
     void submittingTheSavedTerminalDraftThroughTheFormCompletesTheProject() {
         QuarterlyProgressReport draft = service.create(request(coreContent(), "DRAFT"));

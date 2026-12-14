@@ -1,12 +1,6 @@
 /**
- * apaReferences.test.js
- * ---------------------------------------------------------------------------
- * Covers the APA 7th edition reference builder of section 23 (Literature Cited):
- * every supported source type, the author/date/edition/DOI rules, the italics of the
- * rich-text rendering, the validation messages, and the entry helpers that keep a
- * list of references (plain text + structured entries) in sync with the proposal.
- *
- * Run with: npm test
+ * APA 7th edition reference builder (Literature Cited): source types, author/date/
+ * edition/DOI rules, rich-text italics, validation, and entry sync helpers.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -91,10 +85,6 @@ test('section 23 shows the required instruction and the Add Reference action', (
   assert.equal(ADD_REFERENCE_LABEL, '+ Add Reference')
 })
 
-// ===========================================================================
-// Scenario 1 - journal article with a DOI
-// ===========================================================================
-
 test('a journal article is formatted with the journal title and volume in italics', () => {
   const { text, html } = build('journal', {
     authors: 'Dela Cruz, J. P.\nSantos, M. L.',
@@ -167,10 +157,6 @@ test('a DOI is shown as a resolvable URL whatever the proponent pasted', () => {
   assert.equal(text.endsWith('https://doi.org/10.1000/xyz123'), true)
 })
 
-// ===========================================================================
-// Scenarios 2 and 3 - webpages, with and without a date
-// ===========================================================================
-
 test('a webpage with an author and a full date is formatted, site name dropped when identical', () => {
   const { text, html } = build('website', {
     authors: 'World Health Organization',
@@ -242,10 +228,6 @@ test('a retrieval date is added only when it is provided', () => {
   )
 })
 
-// ===========================================================================
-// Scenario 4 - book
-// ===========================================================================
-
 test('a book is formatted with the title in italics and the edition ordinal', () => {
   const { text, html } = build('book', {
     authors: 'Dela Cruz, J. P.',
@@ -277,10 +259,6 @@ test('the edition is written as an ordinal and an already written one is kept', 
   assert.equal(editionLabel('Revised'), 'Revised ed.')
   assert.equal(editionLabel(''), '')
 })
-
-// ===========================================================================
-// Chapter, report, conference, thesis, government, newspaper, other
-// ===========================================================================
 
 test('a chapter in an edited book puts the editors initials-first with (Eds.)', () => {
   const { text, html } = build('chapter', {
@@ -476,10 +454,6 @@ test('an "Other Source" reference is best effort and never invents a missing par
   assert.equal(withoutAuthor.text, 'Community-based mangrove rehabilitation. (2021). Field notes.')
 })
 
-// ===========================================================================
-// Names, validation, escaping
-// ===========================================================================
-
 test('authors are joined with commas and an ampersand, and the 21+ rule is applied', () => {
   assert.equal(personName('Dela Cruz, J. P.'), 'Dela Cruz, J. P.')
   assert.equal(personName('Dela Cruz, J.P.'), 'Dela Cruz, J. P.')
@@ -588,10 +562,6 @@ test('values are HTML-escaped, so nothing typed can inject markup', () => {
   // The plain text keeps what the proponent typed.
   assert.equal(text.includes('<script>'), true)
 })
-
-// ===========================================================================
-// Scenarios 6, 7, 8 - manual entry, several references, editing
-// ===========================================================================
 
 test('a manually entered reference is kept exactly as the proponent wrote it', () => {
   const pasted =

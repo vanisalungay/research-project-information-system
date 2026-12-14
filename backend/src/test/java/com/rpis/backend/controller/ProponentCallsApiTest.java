@@ -32,9 +32,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The complete published Call for Proposals list behind the dashboard's View All
- * action. It must contain every open, scheduled and closed call - never only the five
- * the dashboard previews - while drafts and un-published records stay hidden.
+ * Complete published Call for Proposals listing behind the dashboard's View All action:
+ * every open, scheduled and closed call, never only the five previewed, while drafts
+ * and unpublished records stay hidden.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -99,7 +99,6 @@ class ProponentCallsApiTest {
         java.util.List<String> names = new java.util.ArrayList<>();
         listing.forEach((node) -> names.add(node.get("name").asText()));
 
-        // All six open calls are present: the full listing is not the dashboard's five.
         for (int i = 1; i <= 6; i++) {
             assertTrue(names.contains("Open call " + i), "the listing must include open call " + i);
         }

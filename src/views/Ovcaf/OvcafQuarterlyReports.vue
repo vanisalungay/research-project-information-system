@@ -132,7 +132,6 @@
       </div>
     </div>
 
-    <!-- Structured Terminal Report, read as a document. Read only. -->
     <div v-if="terminalDoc" class="modal-overlay" @click.self="terminalDoc = null">
       <div class="modal modal--terminal-doc">
         <div class="modal-header">
@@ -145,7 +144,6 @@
       </div>
     </div>
 
-    <!-- Legacy uploaded terminal-report file, read only. -->
     <TerminalReportPreviewModal
       v-if="terminalFile"
       :report-id="terminalFile.reportId"

@@ -1,7 +1,6 @@
 <template>
   <div class="profile-settings-container">
     
-    <!-- Profile Header Banner -->
     <div class="profile-header-card">
       <div class="avatar-section">
         <div class="profile-avatar">
@@ -17,7 +16,6 @@
       </div>
     </div>
 
-    <!-- Modern Tab Menu Navigation -->
     <div class="tab-navbar">
       <button
         class="tab-link"
@@ -65,10 +63,8 @@
       </button>
     </div>
 
-    <!-- Active Tab Configuration Display -->
     <div class="settings-content">
-      
-      <!-- Tab 1: PERSONAL INFO -->
+
       <div v-if="activeTab === 'personal'" class="form-card animate-fade">
         <div class="card-header">
           <h2>Profile Details</h2>
@@ -114,7 +110,6 @@
           </div>
         </div>
 
-        <!-- Checkbox card for Expertise -->
         <div class="checkbox-panel">
           <h3 class="panel-title">Expertise & Specializations</h3>
           <p class="panel-subtitle">Select your research domains and evaluation specialities.</p>
@@ -132,7 +127,6 @@
         </div>
       </div>
 
-      <!-- Tab 2: SECURITY -->
       <div v-if="activeTab === 'security'" class="form-card animate-fade">
         <div class="card-header">
           <h2>Security & Credentials</h2>
@@ -141,7 +135,6 @@
 
         <div class="form-double-grid">
 
-          <!-- Column 1: Name Changes -->
           <div class="form-column">
             <h3 class="column-title">Account Full Name</h3>
             <div class="field-group">
@@ -177,7 +170,6 @@
             </div>
           </div>
 
-          <!-- Column 2: Password Changes -->
           <div class="form-column">
             <h3 class="column-title">Account Password</h3>
             <div class="field-group">
@@ -235,7 +227,6 @@
         </div>
       </div>
 
-      <!-- Tab 3: NOTIFICATIONS -->
       <div v-if="activeTab === 'notifications'" class="form-card animate-fade">
         <div class="card-header">
           <h2>Notifications Routing</h2>
@@ -243,7 +234,6 @@
         </div>
 
         <div class="notification-sections">
-          <!-- Section 1 -->
           <div class="notif-section">
             <h3 class="section-heading">Proposal Submissions & Reviews</h3>
             <p class="section-desc">Select which optional proposal updates you want to receive.</p>
@@ -262,7 +252,6 @@
             </p>
           </div>
 
-          <!-- Section 2 -->
           <div class="notif-section">
             <h3 class="section-heading">Deadlines & Deliverables</h3>
             <p class="section-desc">Set date reminders for deadlines that exist in RPIS.</p>
@@ -293,7 +282,6 @@
         </div>
       </div>
 
-      <!-- Tab 4: ELECTRONIC SIGNATURE -->
       <div v-if="activeTab === 'signature'" class="form-card animate-fade">
         <ElectronicSignaturePanel />
       </div>
@@ -364,7 +352,6 @@ const specializationsList = [
 const proposalOptions = PROPOSAL_OPTIONS
 const deadlineOptions = DEADLINE_OPTIONS
 
-// Security Form Reactive Binding
 const securityForm = reactive({
   newName: '',
   newPassword: '',
@@ -392,7 +379,6 @@ const securitySubmitDisabled = computed(
   () => passwordFieldsTouched.value && !passwordFormValid.value,
 )
 
-// Personal Info Form Reactive Binding
 // The name currently stored on the account. A legacy "Last, First" stored name is
 // preserved as-is: only a newly entered name has to follow the First Name Last Name rule.
 const loadedName = ref('')
@@ -405,13 +391,11 @@ const personalForm = reactive({
   specialization: [],
 })
 
-// Notifications Form Reactive Binding
 const notifications = reactive({
   proposals: [],
   deadlines: [],
 })
 
-// Fetch current user details on mount
 const loadUserProfile = async () => {
   try {
     userStore.hydrate()
@@ -431,7 +415,6 @@ const loadUserProfile = async () => {
       securityForm.oldName = storedUser.name || ''
       assignedCollege.value = storedUser.assignedCollege || ''
 
-      // Load the account from PostgreSQL.
       if (storedUser.id) {
         const response = await api.get(`/api/users/${storedUser.id}`)
         const user = response.data
@@ -634,12 +617,9 @@ const savePersonal = async () => {
 }
 
 /**
- * Saves the Notification Routing selection on the account.
- *
- * The two option lists used to be hardcoded and this button only displayed a
- * confirmation dialog, so nothing was ever stored and the selection was lost on
- * reload. The selection is now written to `notify_proposals` / `notify_deadlines`
- * on the account, which is what makes the page truthful.
+ * Saves the Notification Routing selection to `notify_proposals` / `notify_deadlines`
+ * on the account. Previously the button only showed a confirmation dialog and the
+ * selection was lost on reload.
  */
 const saveNotif = async () => {
   try {
@@ -684,7 +664,6 @@ const saveNotif = async () => {
   gap: 24px;
 }
 
-/* Header banner style */
 .profile-header-card {
   background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
   padding: 32px 40px;
@@ -739,7 +718,6 @@ const saveNotif = async () => {
   margin: 0;
 }
 
-/* Tab Navigation items */
 .tab-navbar {
   display: flex;
   flex-wrap: wrap;
@@ -779,7 +757,6 @@ const saveNotif = async () => {
   height: 18px;
 }
 
-/* Modern Card Layouts */
 .form-card {
   background: var(--color-card-background, #ffffff);
   border: 1px solid var(--color-border, #e2e8f0);
@@ -808,7 +785,6 @@ const saveNotif = async () => {
   margin: 0;
 }
 
-/* Grids configuration */
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -883,7 +859,6 @@ input:focus {
   box-shadow: 0 0 0 3px rgba(36, 82, 255, 0.15);
 }
 
-/* Checkbox tiles panel */
 .checkbox-panel {
   border-top: 1px solid var(--color-border, #f1f5f9);
   padding-top: 24px;
@@ -940,7 +915,6 @@ input:focus {
   font-weight: var(--ui-weight-semibold);
 }
 
-/* Notification Styling list */
 .notification-sections {
   display: flex;
   flex-direction: column;
@@ -1038,7 +1012,6 @@ input:focus {
   color: var(--color-text-soft, #64748b);
 }
 
-/* Action Footer standard */
 .action-footer {
   border-top: 1px solid var(--color-border, #f1f5f9);
   padding-top: 24px;
@@ -1061,7 +1034,6 @@ input:focus {
   cursor: not-allowed;
 }
 
-/* Fade in effects */
 .animate-fade {
   animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }

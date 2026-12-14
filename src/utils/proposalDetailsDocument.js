@@ -1,25 +1,10 @@
 ﻿/**
- * proposalDetailsDocument.js
- * ---------------------------------------------------------------------------
- * The single, role-neutral "Download Proposal Details" document used by every
- * authorized screen (Office of the Chancellor, OVCRIGE, OVCAF, RPS and the
- * Proponent's own proposal).
- *
- * It is a cover/summary page followed by the official Full-Blown R&D Proposal
- * form, generated from the proposal record at click time:
- *
- *   1. identification and proponent information
- *   2. research details
- *   3. a readable digest of the proposal description
- *   4. evaluation and approval / Special Order details
- *   5. the current status
- *   6. the official form, rendered by the existing renderer
- *
- * The download pipeline is shared end to end: this module only composes HTML and
- * hands it to savePdfDocument(), which the backend renders to a PDF. No server
- * endpoint composes a document and no value is hardcoded - every field comes from
- * the proposal, its reviews or its remarks. Nothing in the document identifies the
- * role of the person who downloaded it.
+ * Role-neutral "Download Proposal Details" document for all authorized screens.
+ * A cover page (identification, research details, description digest, evaluation/SO
+ * details, current status) followed by the official form from the existing renderer.
+ * This module composes HTML and hands it to savePdfDocument() for backend PDF rendering;
+ * all values come from the proposal, reviews or remarks, and nothing identifies the
+ * downloading role.
  */
 
 import sealImage from '@/assets/images/msu-naawan-seal.jpg?inline'
@@ -31,7 +16,7 @@ import { reviewDecisionLabel } from '@/utils/statusCatalog'
 import { isSoDraft, soDraftFileLabel } from '@/utils/soDraft'
 import { REVIEW_GROUPS, groupAverage, reviewWeightedScore } from '@/utils/reviewScores'
 
-/* ---------- escaping (same approach as officialProposalForm.js) ---------- */
+/* Escaping (same approach as officialProposalForm.js). */
 
 function esc(value) {
   return String(value ?? '')
@@ -46,14 +31,14 @@ function text(value) {
   return value == null ? '' : String(value).trim()
 }
 
-/** Multi-line safe text; an empty value renders as a dash. */
+/** Multi-line safe text; empty renders as a dash. */
 function val(value, empty = '&mdash;') {
   const content = text(value)
   if (!content) return empty
   return esc(content).replace(/\r?\n/g, '<br />')
 }
 
-/** ISO dates are shown in a readable form; anything else is passed through. */
+/** Formats ISO dates readably; other values pass through. */
 function dateVal(value, empty = '&mdash;') {
   const content = text(value)
   if (!content) return empty
@@ -82,13 +67,13 @@ function list(value) {
   return []
 }
 
-/* ---------- evaluation scores ---------- */
+/* Evaluation scores. */
 
 function score(value) {
   return value == null ? '&mdash;' : value.toFixed(2)
 }
 
-/** The readable label of a review's reviewer (never a computed display name). */
+/** Readable reviewer label (never a computed display name). */
 function reviewerName(review) {
   return text(review?.reviewer?.name) || 'Reviewer'
 }
@@ -97,7 +82,7 @@ function reviewerRole(review) {
   return text(review?.reviewerRole) || text(review?.reviewer?.role) || ''
 }
 
-/* ---------- cover markup ---------- */
+/* Cover markup. */
 
 function row(label, value) {
   return `<tr><th>${esc(label)}</th><td>${value}</td></tr>`
@@ -293,9 +278,7 @@ function approvalSection(proposal, reviews, remarks) {
   const notesLabel = draft || finalized ? "Chancellor's Notes" : 'Remarks on Record'
   const soDocument = draft ? soDraftFileLabel(proposal) : proposal.soFileName
 
-  // Data-driven, never role-driven: a row is printed only when the record actually
-  // holds that value, so an untransacted proposal shows "no Special Order yet"
-  // instead of a table of empty cells.
+  // Data-driven, never role-driven: rows print only when the record holds a value.
   const rows = []
   if (draft || soNumber) {
     rows.push(
@@ -342,7 +325,7 @@ ${coverTable([
 ])}`
 }
 
-/* ---------- cover styles ---------- */
+/* Cover styles. */
 
 export const DETAILS_COVER_STYLES = `
   .oc-cover { color: #000; }
@@ -430,19 +413,17 @@ export const DETAILS_COVER_STYLES = `
   }
 `
 
-/* ---------- assembly ---------- */
+/* Assembly. */
 
 /**
- * Build the complete print document. Kept separate from downloadProposalDetails
- * so the markup can be inspected without opening the print dialog.
+ * Builds the complete print document (kept separate so markup can be inspected).
  *
  * @param {{proposal: object, reviews?: Array, remarks?: object|null, generatedAt?: string}} input
  * @returns {string} a standalone HTML document
  */
 export function buildProposalDetailsHtml({ proposal, reviews, remarks } = {}) {
   const p = proposal || {}
-  // A draft SO document is not an issued attachment; the official form must not
-  // list it as such (the cover already reports it as a draft).
+  // A draft SO document is not an issued attachment; the official form must not list it.
   const officialProposal = isSoDraft(p) ? { ...p, soFileName: null } : p
   const title = `Proposal Details — ${text(p.projectTitle) || text(p.programTitle) || 'Proposal'}`
 
@@ -469,18 +450,10 @@ export function buildProposalDetailsHtml({ proposal, reviews, remarks } = {}) {
 }
 
 /**
- * Render the document and save it as a PDF file.
- *
- * The PDF is generated by the backend from the HTML built here (one shared
- * template for every role), not by the browser's print dialog: Chrome always
- * prints its own automatic header (date + document title) and footer when the
- * dialog's "Headers and footers" option is on, regardless of CSS margins. The
- * server render contains the document only, with the document's own bottom-right
- * "Page n of N" pagination.
- *
- * `generatedAt` is accepted for API compatibility but is deliberately never
- * printed: a download timestamp is browser metadata, not part of the official
- * record (the request explicitly forbids timestamps in the document).
+ * Renders the document to a PDF via the backend (avoids browser print headers/footers;
+ * server render includes only the document and its own "Page n of N" pagination).
+ * `generatedAt` is accepted for compatibility but never printed (no timestamps in the
+ * official record).
  *
  * @param {{proposal: object, reviews?: Array, remarks?: object|null, generatedAt?: string}} input
  * @returns {Promise<void>} resolves once the PDF file has been handed to the browser
@@ -496,19 +469,13 @@ export function downloadProposalDetails({ proposal, reviews, remarks } = {}) {
 }
 
 /**
- * The one entry point every role's Download / Print action calls.
- *
- * - With a `proposalId`, the proposal (and, unless the caller already has them,
- *   its reviews) is re-read from the server first, so the printed document
- *   always matches the record as it stands now rather than a stale page copy.
- * - With an in-memory `proposal` only (the Create / Submit form, where the
- *   record may not be saved yet), it renders exactly the values given - no
- *   fetch, no invented data.
- * - `reviews` and `remarks` are optional and are used as supplied when the
- *   caller already loaded them.
- *
- * It ends in the same savePdfDocument() pipeline as every other export, so the
- * Download PDF and Print actions produce identical documents for every role.
+ * Single entry point for every role's Download / Print action.
+ * - With `proposalId`, re-reads the proposal (and its reviews unless supplied) so the
+ *   document matches the current record rather than a stale page copy.
+ * - With only an in-memory `proposal` (Create/Submit, possibly unsaved), renders exactly
+ *   the given values with no fetch or invented data.
+ * - Optional `reviews`/`remarks` are used as supplied. Uses the same savePdfDocument()
+ *   pipeline as other exports, so Download PDF and Print produce identical documents.
  *
  * @param {{proposalId?: number|string, proposal?: object, reviews?: Array, remarks?: object|null, generatedAt?: string}} input
  * @returns {Promise<void>} resolves once the print dialog closes; rejects when

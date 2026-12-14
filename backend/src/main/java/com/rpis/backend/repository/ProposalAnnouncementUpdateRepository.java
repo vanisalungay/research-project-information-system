@@ -11,9 +11,8 @@ public interface ProposalAnnouncementUpdateRepository
         extends JpaRepository<ProposalAnnouncementUpdate, Long> {
 
     /**
-     * The recorded changes of one Call for Proposal, oldest first (chronological
-     * history): by announcement, then by when it was recorded so several updates made
-     * on the same day still keep their real order.
+     * Chronological history oldest first; the id tie-breaker keeps several updates made the
+     * same day in their real order.
      */
     List<ProposalAnnouncementUpdate> findByAnnouncementIdOrderByCreatedAtAscIdAsc(Long announcementId);
 }

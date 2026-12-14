@@ -13,47 +13,29 @@ import javax.sql.DataSource;
 import java.util.List;
 
 /**
- * Prepares the Priority Agenda master data (section 05 of the Create Proposal form): the
- * constraints Hibernate cannot express, and the framework the form starts from.
+ * Verifies or bootstraps the Priority Agenda master data (section 05 of the Create Proposal
+ * form): constraints Hibernate cannot express and the default framework.
  *
- * <h2>Schema changes are a migration, not a start-up step</h2>
- * This class used to run CREATE UNIQUE INDEX and ALTER TABLE ADD CONSTRAINT on every
- * application start, against whatever database RPIS_DB_URL named. The schema was therefore
- * a side effect of booting the application: every instance of a load-balanced deployment
- * re-applied the same DDL, and a schema change could reach a database without any operator
- * deciding that it should. All of those statements are already shipped as
- * backend/migration-add-priority-agendas.sql, which is where they belong.
- *
- * <p>Start-up now does one of two things:
- * <ul>
- *   <li><strong>Default</strong> (rpis.bootstrap.priority-agendas.enabled=false) - a
- *       read-only check of the constraints and the stored master data. Nothing is created,
- *       inserted, updated or dropped. A missing constraint is reported as a warning naming
- *       the migration file, because the application serves traffic without it.</li>
- *   <li><strong>Explicitly enabled</strong> - the previous behaviour, applied once, by an
- *       operator who asked for it (a new database, or a database built from schema.sql).
- *       Both steps stay idempotent, so an existing row is never overwritten or duplicated.</li>
- * </ul>
- * The step is gated by an explicit property rather than by a profile, so the same rule
- * holds for a developer, for a test run and for a deployment.
+ * <p>Schema DDL belongs to backend/migration-add-priority-agendas.sql. By default
+ * (rpis.bootstrap.priority-agendas.enabled=false) start-up only runs read-only checks and
+ * warns when constraints are missing. When explicitly enabled, it applies the idempotent
+ * DDL and seed once, under the advisory lock. Gating by an explicit property rather than a
+ * profile keeps the same rule for developer, test and deployment.
  */
 @Slf4j
 @Component
 public class PriorityAgendaInitializer {
 
-    /** The framework seeded on a fresh database: the one the form used to hard-code. */
     public static final String DEFAULT_FRAMEWORK_NAME = "MSUN RIIDE";
     public static final int DEFAULT_COVERAGE_START_YEAR = 2025;
     public static final int DEFAULT_COVERAGE_END_YEAR = 2028;
 
-    /** The file that documents the DDL applied only when this step is explicitly enabled. */
     public static final String MIGRATION_FILE = "backend/migration-add-priority-agendas.sql";
 
     /**
-     * The default agenda items, in display order. The keys are exactly the stable
-     * identifiers the proponent form and the Proposal Announcement catalogue already
-     * persist, so every historical proposal and every stored announcement keeps
-     * resolving after the migration.
+     * Default agenda items in display order. The keys are the stable identifiers persisted
+     * by the proponent form and the Proposal Announcement catalogue, so historical proposals
+     * and announcements keep resolving.
      */
     public static final List<Object[]> DEFAULT_AGENDAS = List.of(
             new Object[] { "dagat", "DAGAT Program", "Commodity",
@@ -70,17 +52,11 @@ public class PriorityAgendaInitializer {
     private static final String SINGLE_ACTIVE_INDEX = "uk_priority_agenda_set_single_active";
     private static final String PERIOD_CONSTRAINT = "chk_priority_agenda_period";
 
-    /** How this step is described in cluster-lock log lines. */
     private static final String LOCK_PURPOSE = "the priority agenda master data";
 
     private final JdbcTemplate jdbcTemplate;
     private final DataSource dataSource;
 
-    /**
-     * Whether this start-up may write the schema and seed the master data. Off unless
-     * rpis.bootstrap.priority-agendas.enabled=true, so the default start-up is a read-only
-     * verification and never a surprise migration.
-     */
     private final boolean enabled;
 
     public PriorityAgendaInitializer(JdbcTemplate jdbcTemplate, DataSource dataSource,
@@ -120,11 +96,6 @@ public class PriorityAgendaInitializer {
         }
     }
 
-    /**
-     * Reports the state of the schema objects and the stored master data without touching
-     * either. This is what a normal start-up runs, so a single log line shows whether a
-     * pending migration is actually outstanding. No DDL and no DML is issued.
-     */
     private void verifyWithoutChangingAnything() {
         try {
             boolean constraintsPresent = SchemaVerification.relationExists(jdbcTemplate, SINGLE_ACTIVE_INDEX)
@@ -151,10 +122,8 @@ public class PriorityAgendaInitializer {
     }
 
     /**
-     * Creates the constraints the entity mapping cannot declare. Only reached on an
-     * explicitly enabled bootstrap run. All are idempotent; the partial unique index is the
-     * database-level guarantee that a second active framework can never be stored, even if
-     * two administrators activate a set at the same moment.
+     * Creates the constraints the entity mapping cannot declare. All are idempotent; the
+     * partial unique index guarantees a second active framework can never be stored.
      */
     private void createConstraints() {
         jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS uk_priority_agenda_set_framework_period "
@@ -172,11 +141,6 @@ public class PriorityAgendaInitializer {
                 + " CHECK (coverage_end_year >= coverage_start_year)");
     }
 
-    /**
-     * Seeds the MSUN RIIDE framework only when it is missing, so the form shows the agenda
-     * list it always showed until an administrator configures a new one. Only reached on an
-     * explicitly enabled bootstrap run.
-     */
     private void seedDefaultFramework() {
         int inserted = jdbcTemplate.update(
                 "INSERT INTO priority_agenda_sets "

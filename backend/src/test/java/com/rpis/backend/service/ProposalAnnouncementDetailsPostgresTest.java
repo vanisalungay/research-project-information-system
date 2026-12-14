@@ -20,12 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PostgreSQL-backed tests for the expanded Proposal Announcement form: the RIIDE
- * priority agenda, the standard reminder selection and the optional additional
- * announcement text must be saved, restored and editable without disturbing the
- * existing name/date/status behaviour or the submission-window lookup.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * Persistence of the expanded Proposal Announcement fields (priority agenda, standard
+ * reminders, additional announcement text) against {@code rpis_test}: saved, restored
+ * for editing, and untouched by window/status-only updates.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -52,10 +49,7 @@ class ProposalAnnouncementDetailsPostgresTest {
         return request;
     }
 
-    /**
-     * The payload of an update: only the submission window and the status. The name,
-     * priority agenda, reminders and additional announcement cannot be sent at all.
-     */
+    // Only the submission window and status are settable; the other fields cannot be sent.
     private ProposalAnnouncementUpdateRequest updateRequest(String start, String end, String status) {
         ProposalAnnouncementUpdateRequest request = new ProposalAnnouncementUpdateRequest();
         request.setStartDate(LocalDate.parse(start));
@@ -64,12 +58,10 @@ class ProposalAnnouncementDetailsPostgresTest {
         return request;
     }
 
-    /** Reads the announcement back from the database, so assertions cover persisted values. */
     private ProposalAnnouncement reload(Long id) {
         return announcementRepository.findById(id).orElseThrow();
     }
 
-    // 1. An announcement may be created with no RIIDE program selected.
     @Test
     void newAnnouncementWithoutAgendasIsAccepted() {
         ProposalAnnouncement created =
@@ -80,7 +72,6 @@ class ProposalAnnouncementDetailsPostgresTest {
         assertTrue(saved.getPriorityAgendas().isEmpty());
     }
 
-    // 2. A brand-new announcement defaults to every standard reminder.
     @Test
     void newAnnouncementDefaultsToEveryStandardReminder() {
         ProposalAnnouncement created =
@@ -91,7 +82,6 @@ class ProposalAnnouncementDetailsPostgresTest {
                 reload(created.getId()).getReminderIds());
     }
 
-    // 3. Selecting a single program saves exactly its stable identifier.
     @Test
     void selectedProgramIdentifierIsPersisted() {
         ProposalAnnouncementRequest request =
@@ -103,7 +93,6 @@ class ProposalAnnouncementDetailsPostgresTest {
         assertEquals(List.of("dagat"), reload(created.getId()).getPriorityAgendas());
     }
 
-    // 4. Selecting multiple programs saves every identifier.
     @Test
     void multipleSelectedProgramsAreAllPersisted() {
         ProposalAnnouncementRequest request =
@@ -117,7 +106,6 @@ class ProposalAnnouncementDetailsPostgresTest {
                 reload(created.getId()).getPriorityAgendas());
     }
 
-    // 5. Reminders can be deselected independently of one another.
     @Test
     void remindersCanBeDeselectedIndependently() {
         ProposalAnnouncementRequest request =
@@ -129,7 +117,6 @@ class ProposalAnnouncementDetailsPostgresTest {
         assertEquals(List.of("collaboration"), reload(created.getId()).getReminderIds());
     }
 
-    // 6. An empty additional announcement is accepted.
     @Test
     void blankAdditionalAnnouncementIsAccepted() {
         ProposalAnnouncementRequest request =
@@ -141,7 +128,6 @@ class ProposalAnnouncementDetailsPostgresTest {
         assertNull(reload(created.getId()).getAdditionalAnnouncement());
     }
 
-    // 7. Additional announcement text is stored with its line breaks, trimmed at the ends.
     @Test
     void additionalAnnouncementTextKeepsLineBreaks() {
         ProposalAnnouncementRequest request =
@@ -156,8 +142,6 @@ class ProposalAnnouncementDetailsPostgresTest {
                 reload(created.getId()).getAdditionalAnnouncement());
     }
 
-    // 8. An update keeps the saved selection and text: they are shown read-only and can no
-    //    longer be replaced through the update endpoint.
     @Test
     void anUpdateKeepsTheSavedSelectionsAndText() {
         ProposalAnnouncementRequest createRequest =
@@ -167,14 +151,12 @@ class ProposalAnnouncementDetailsPostgresTest {
         createRequest.setAdditionalAnnouncement("Original note.");
         ProposalAnnouncement created = service.createAnnouncement(createRequest);
 
-        // The Edit form loads the saved selection and text.
         ProposalAnnouncement loaded = service.getAnnouncementById(created.getId());
         assertEquals(List.of("punla"), loaded.getPriorityAgendas());
         assertEquals(List.of("research-plan"), loaded.getReminderIds());
         assertEquals("Original note.", loaded.getAdditionalAnnouncement());
 
-        // An update moves the submission window only: the selection and the text keep the
-        // values the call was created with.
+        // The update cannot replace the selection or text.
         service.updateAnnouncement(created.getId(),
                 updateRequest("2026-10-01", "2026-11-15", "DRAFT"));
 
@@ -185,8 +167,6 @@ class ProposalAnnouncementDetailsPostgresTest {
         assertEquals(LocalDate.parse("2026-11-15"), saved.getEndDate());
     }
 
-    // 9. An update applies the window and the status and leaves the announcement data
-    //    (name, selection, text, creation timestamp) untouched.
     @Test
     void updatingTheWindowLeavesExistingAnnouncementDataUntouched() {
         ProposalAnnouncementRequest createRequest =
@@ -207,12 +187,10 @@ class ProposalAnnouncementDetailsPostgresTest {
         assertEquals(List.of("dagat"), after.getPriorityAgendas());
         assertEquals(List.of("collaboration"), after.getReminderIds());
         assertEquals("Keep this body.", after.getAdditionalAnnouncement());
-        // The permitted fields did change.
         assertEquals(LocalDate.parse("2026-12-20"), after.getEndDate());
         assertEquals("CLOSED", after.getStatus());
     }
 
-    // 10. An update that does not send the new fields never resets them to defaults.
     @Test
     void updatingWithoutTheNewFieldsKeepsTheSavedSelection() {
         ProposalAnnouncementRequest createRequest =
@@ -222,7 +200,6 @@ class ProposalAnnouncementDetailsPostgresTest {
         createRequest.setAdditionalAnnouncement("Keep this text.");
         ProposalAnnouncement created = service.createAnnouncement(createRequest);
 
-        // The update carries only the submission window and the status.
         service.updateAnnouncement(created.getId(),
                 updateRequest("2026-10-02", "2026-11-30", "DRAFT"));
 
@@ -234,7 +211,6 @@ class ProposalAnnouncementDetailsPostgresTest {
         assertEquals(LocalDate.parse("2026-11-30"), saved.getEndDate());
     }
 
-    // 11. Announcements created before this enhancement (NULL columns) stay editable.
     @Test
     void announcementsCreatedBeforeTheEnhancementStayEditable() {
         jdbcTemplate.update(
@@ -250,8 +226,7 @@ class ProposalAnnouncementDetailsPostgresTest {
         assertTrue(legacy.getReminderIds().isEmpty());
         assertNull(legacy.getAdditionalAnnouncement());
 
-        // An update only moves the submission window: a legacy row keeps its empty
-        // selections and its (absent) additional text.
+        // A row created before the new columns existed keeps its NULL-backed values.
         service.updateAnnouncement(legacyId,
                 updateRequest("2026-09-01", "2026-10-15", "CLOSED"));
 
@@ -263,7 +238,6 @@ class ProposalAnnouncementDetailsPostgresTest {
         assertEquals(LocalDate.parse("2026-10-15"), saved.getEndDate());
     }
 
-    // 12. Unknown/duplicated identifiers are dropped and normalised to canonical keys.
     @Test
     void unknownOrDuplicatedIdentifiersAreDroppedAndNormalized() {
         ProposalAnnouncementRequest request =
@@ -278,7 +252,6 @@ class ProposalAnnouncementDetailsPostgresTest {
         assertEquals(List.of("collaboration"), saved.getReminderIds());
     }
 
-    // 13. The ACTIVE submission window still resolves when the new fields are set.
     @Test
     void activeSubmissionWindowStillResolvesWithTheNewFields() {
         LocalDate today = LocalDate.now();

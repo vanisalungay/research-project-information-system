@@ -1,13 +1,6 @@
 /**
- * notificationGroups.test.js
- * ---------------------------------------------------------------------------
- * Guards the notification list split (src/utils/notificationGroups.js).
- *
- * The page groups the proposal updates under their own heading, so the rule must never lose
- * a record and must never reorder the list. The rules are pure functions, verified without
- * a browser.
- *
- * Run with: npm test
+ * Notification list split (src/utils/notificationGroups.js): proposal updates are
+ * grouped under their own heading without losing or reordering records.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -84,11 +77,7 @@ test('a missing or invalid list yields two empty groups', () => {
   assert.deepEqual(groupNotifications([]), { proposalUpdates: [], others: [] })
 })
 
-// ---------------------------------------------------------------------------
-// The wiring, read as text - the technique navigation.test.js and the dashboard
-// guard tests already use, so this needs no browser and no build.
-// ---------------------------------------------------------------------------
-
+// Source-text wiring checks (no browser/build), as in navigation.test.js and dashboard guards.
 const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
 
 test('the page renders the proposal updates expanded, with no collapse control', () => {

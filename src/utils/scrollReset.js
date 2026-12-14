@@ -1,23 +1,9 @@
 /**
- * scrollReset.js
- * Resets the scroll position of the element that actually scrolls in the
- * authenticated app shell.
- *
- * src/layouts/DefaultLayout.vue pins the page body to the viewport
- * (.app-layout { height: 100vh; overflow: hidden }) and scrolls its
- * <main class="app-content"> region instead (.app-content { overflow-y: auto }).
- * That region is never re-created while the router swaps views, so its scrollTop
- * is carried over from the previous page: opening the Quarterly Progress Report
- * right after scrolling down Proposal Monitoring used to start the report
- * half-way down, forcing the proponent to scroll back up manually.
- *
- * Scrolling the window alone does not fix that, because the window is not the
- * element that scrolls - the layout's content region is. These helpers reset the
- * real container (and the document/window as a fallback for layouts that do
- * scroll the page).
- *
- * The DOM access is injectable so the behaviour can be verified without a
- * browser - see scrollReset.test.js.
+ * Resets the scroll position of the element that actually scrolls in the authenticated
+ * app shell. DefaultLayout.vue pins the body (.app-layout 100vh/overflow hidden) and
+ * scrolls `main.app-content` instead; that region persists across route changes and
+ * carries its scrollTop over, so resetting the window alone does not work. DOM access
+ * is injectable for tests.
  */
 
 /** Selector of the scrollable content region of the authenticated layout. */
@@ -55,10 +41,8 @@ export function getScrollContainer(root = defaultDocument()) {
 }
 
 /**
- * Scrolls the layout's content region (and, as a fallback, the document and the
- * window) back to the very top. The reset is an instant jump, never an
- * animation, so the report title and progress indicator are already in view on
- * the first paint after the view is opened or the wizard page changes.
+ * Scrolls the layout's content region (and document/window fallbacks) back to the top.
+ * Instant jump, never an animation, so content is in view on first paint.
  *
  * @param {Document|null} root document to use (injectable for tests)
  * @param {Window|null} win window to use (injectable for tests)

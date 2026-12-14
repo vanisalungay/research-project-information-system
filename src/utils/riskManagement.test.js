@@ -1,12 +1,8 @@
 /**
- * riskManagement.test.js
- * ---------------------------------------------------------------------------
- * Section 21 (Risk Management Plan) as a table: the helpers the Create Proposal form, the
- * Revision form, the Review & Submit step, the review pages and the documents all share.
- *
- * These are executed assertions on the real module - not source-text checks - because the
- * rules they encode are what stops an incomplete or whitespace-only risk entry from being
- * submitted. Run with: npm test
+ * Section 21 (Risk Management Plan) as a table: helpers shared by the Create Proposal
+ * form, Revision form, Review & Submit step, review pages and documents. Executed
+ * assertions on the real module (not source-text checks) cover the rules that stop an
+ * incomplete or whitespace-only risk entry from being submitted.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

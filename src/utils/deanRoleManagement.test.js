@@ -1,15 +1,7 @@
 /**
- * deanRoleManagement.test.js
- * ---------------------------------------------------------------------------
- * The Dean role has a dedicated page (Dean Role Management) and the per-row Manage Dean
- * Role action on User Accounts, both reusing the existing Dean screen and endpoint.
- *
- * Pinned here: the Dean Role Management table has exactly one management action per active
- * appointment - Manage Dean - which opens the modal with the Dean's details and Replace Dean.
- * Revocation is automatic on replacement; the old separate Replace Dean / View Dean Details /
- * Revoke buttons are gone.
- *
- * Run with: npm test
+ * Dean Role Management page and per-row Manage Dean Role action: one management action
+ * per active appointment, automatic revocation on replacement, and no separate Replace /
+ * View / Revoke buttons.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -219,7 +211,6 @@ test('the redesigned page has filter counts, search and a dynamic footer', () =>
   assert.ok(PAGE.includes("String(assignment.email || '').toLowerCase().includes(term)"))
   assert.ok(PAGE.includes("String(assignment.assignedCollege || '').toLowerCase().includes(term)"))
 
-  // The footer count is derived, never hardcoded.
   assert.ok(PAGE.includes('<PaginationBar'), 'the shared pager is used')
   assert.ok(
     PAGE.includes(':total="rows.length"'),
@@ -273,7 +264,6 @@ test('the Manage Dean modal contains the details and the single management actio
   assert.ok(MANAGE_MODAL.includes('class="md-header-icon"'), 'the graduation-cap icon container')
   assert.ok(MANAGE_MODAL.includes('aria-label="Close manage dean"'), 'the close icon is labelled')
 
-  // The real values, not sample data.
   assert.ok(MANAGE_MODAL.includes('initialsFromName(deanName.value)'), 'initials come from the name')
   assert.ok(MANAGE_MODAL.includes('{{ deanName || \'—\' }}'), 'the actual name is shown')
   assert.ok(MANAGE_MODAL.includes('{{ email || \'—\' }}'), 'email comes from the selection')

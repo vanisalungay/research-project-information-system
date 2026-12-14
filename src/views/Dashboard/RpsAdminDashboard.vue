@@ -1,6 +1,5 @@
 <template>
   <div class="dashboard-container animate-fade">
-    <!-- Dashboard Header -->
     <div class="dashboard-header">
       <div class="header-text">
         <h2>RPS Admin Overview</h2>
@@ -14,7 +13,6 @@
       </button>
     </div>
 
-    <!-- User Stats Row -->
     <h3 class="section-title">User Accounts</h3>
     <div class="stats-row">
       <div class="stat-card blue-accent">
@@ -210,7 +208,6 @@
       empty-text="No notifications."
     />
 
-    <!-- Success Toast -->
     <div v-if="showToast" class="toast" :class="toastType">
       {{ toastMessage }}
     </div>
@@ -245,7 +242,6 @@ const showToast = ref(false)
 const toastMessage = ref('')
 const toastType = ref('success')
 
-// User stats
 const totalUsers = computed(() => users.value.length)
 const pendingUsers = computed(() => users.value.filter(u => u.status === 'PENDING').length)
 const approvedUsers = computed(() => users.value.filter(u => u.status === 'APPROVED').length)
@@ -366,7 +362,6 @@ onMounted(loadDashboardData)
   gap: 20px;
 }
 
-/* Header */
 .dashboard-header {
   display: flex;
   justify-content: space-between;
@@ -410,7 +405,6 @@ onMounted(loadDashboardData)
 .refresh-icon { width: 14px; height: 14px; }
 .spinning { animation: spin 1s linear infinite; }
 
-/* Section Title */
 .section-title {
   font-size: var(--ui-font-section-title);
   font-weight: var(--ui-weight-semibold);
@@ -420,7 +414,6 @@ onMounted(loadDashboardData)
   margin: 0;
 }
 
-/* Stats Row */
 .stats-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -484,9 +477,8 @@ onMounted(loadDashboardData)
 .yellow { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
 .red { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
 
-/* ===== Pending Approvals =====
-   One compact card: header (title, live count, View All) -> table -> account rows.
-   Flat surface, thin blue-grey border, no heavy shadow. */
+/* One compact card: header -> table -> account rows. Flat surface, thin blue-grey border,
+   no heavy shadow. */
 .pending-panel {
   background: #ffffff;
   border: 1px solid #dce5f0;
@@ -494,7 +486,6 @@ onMounted(loadDashboardData)
   overflow: hidden;
 }
 
-/* Header */
 .pending-header {
   display: flex;
   align-items: center;
@@ -632,7 +623,6 @@ onMounted(loadDashboardData)
   text-align: right;
 }
 
-/* Applicant: initial avatar + real name */
 .applicant {
   display: flex;
   align-items: center;
@@ -864,7 +854,6 @@ onMounted(loadDashboardData)
   }
 }
 
-/* Toast */
 .toast {
   position: fixed;
   bottom: 24px;
@@ -880,7 +869,6 @@ onMounted(loadDashboardData)
 .toast.success { background: #10b981; color: white; }
 .toast.error { background: #ef4444; color: white; }
 
-/* Animations */
 .animate-fade { animation: fadeIn 0.3s ease; }
 
 @keyframes spin { to { transform: rotate(360deg); } }

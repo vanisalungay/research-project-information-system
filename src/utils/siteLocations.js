@@ -1,19 +1,10 @@
 /**
- * siteLocations.js
- * ---------------------------------------------------------------------------
- * The site location state used by section 03 (Sites of Implementation) of the
- * Create Proposal form.
+ * Site location state for section 03 (Sites of Implementation) of the Create Proposal
+ * form. Dropdowns reuse the same PSGC data and `useAddressCascade` as section 01; this
+ * module only shapes one site row.
  *
- * The dropdowns themselves reuse the same PSGC extract and the same
- * `useAddressCascade` composable as the section 01 Address, so there is one
- * location dataset and one set of parent/child rules. This module only shapes
- * one site row.
- *
- * The country is the Philippines by default: it is the only country with
- * structured data, and defaulting an old draft (or a new row) to it keeps the
- * site editable instead of showing six empty controls that can never cascade.
- * A site that already stored a foreign country keeps it, exactly like the
- * section 01 address keeps a legacy foreign country.
+ * Country defaults to the Philippines (the only country with structured data) so old
+ * drafts stay editable; an existing foreign country is preserved.
  */
 import { PHILIPPINES } from './philippineLocations.js'
 
@@ -34,9 +25,8 @@ export function emptySiteLocation() {
 }
 
 /**
- * One site loaded from a saved proposal. The stored country wins; an empty one
- * becomes the Philippines, which is what the form stores for every new site and
- * what the backend treats an address without a country as.
+ * One site loaded from a saved proposal. The stored country wins; an empty one becomes
+ * the Philippines, matching the form default and backend behavior.
  */
 export function siteLocationFromSaved(saved = {}) {
   return {
@@ -55,13 +45,10 @@ export function isEmptySiteLocation(site) {
 }
 
 /**
- * Whether a site's chosen city still needs a province. Cities recorded directly
- * under a region (NCR, and independent cities) carry no `provinceCode`, so leaving
- * Province blank there is valid. District is optional and never part of this rule.
- *
- * The full city list is passed in so this stays a pure rule and does not load the
- * PSGC data itself; when the data is unavailable, nothing is reported here (step 1
- * and the backend still enforce the normal requirements).
+ * Whether a site's chosen city still needs a province. Cities directly under a region
+ * (NCR, independent cities) carry no `provinceCode`, so a blank Province is valid.
+ * The city list is passed in to keep this pure; when unavailable nothing is reported
+ * here (step 1 and the backend still enforce normal requirements).
  */
 export function siteNeedsProvince(cities, site) {
   const municipality = text(site?.municipality).trim()

@@ -25,10 +25,8 @@ import static org.mockito.Mockito.when;
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * Covers the persistence of section 23 (Literature Cited): the plain-text rendering of
- * the references and the structured entries of the APA reference builder must be stored
- * on the proposal, and a request that does not send them must never wipe what is already
- * there.
+ * Section 23 (Literature Cited) persistence: stores the plain-text references and the
+ * structured APA builder entries; a request that omits them must not wipe stored values.
  */
 class ProposalReferencesSaveTest {
 
@@ -56,7 +54,6 @@ class ProposalReferencesSaveTest {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                 PROPONENT_ID, null, List.of(new SimpleGrantedAuthority("ROLE_PROPONENT"))));
 
-        // A new proposal is only accepted while a call for proposal is active.
         com.rpis.backend.model.ProposalAnnouncement announcement =
                 new com.rpis.backend.model.ProposalAnnouncement();
         announcement.setId(1L);

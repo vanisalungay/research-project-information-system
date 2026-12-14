@@ -1,14 +1,6 @@
 <template>
-  <!--
-    Application header (the reference shell): a dark navy bar with a continuous yellow
-    bottom border, the sidebar toggle and the RPIS brand on the left, and the
-    notification control plus the account dropdown on the right. Everything it shows
-    comes from the existing stores (current user, unread notifications) and every
-    control keeps the behaviour it already had.
-  -->
   <header class="header-root">
     <div class="header-content">
-      <!-- LEFT: sidebar toggle, circular RP logo, brand -->
       <div class="header-left">
         <button
           type="button"
@@ -25,8 +17,8 @@
           </svg>
         </button>
 
-        <!-- The system favicon (public/favicon.ico, the same file declared in index.html). -->
-        <img class="brand-logo" src="/favicon.ico" alt="" aria-hidden="true" />
+        <!-- Official RPS logo, same asset as the tab icon. -->
+        <img class="brand-logo" :src="rpsLogo" alt="" aria-hidden="true" />
 
         <div class="brand-text">
           <p class="brand-name">
@@ -36,7 +28,6 @@
         </div>
       </div>
 
-      <!-- RIGHT: notifications, separator, account -->
       <div class="header-right">
         <button
           type="button"
@@ -50,7 +41,6 @@
             <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
             <path d="M13.73 21a2 2 0 01-3.46 0" />
           </svg>
-          <!-- The count appears only while the account really has unread items. -->
           <span v-if="notificationStore.hasUnread" class="notif-badge" aria-hidden="true">
             {{ notificationBadge }}
           </span>
@@ -88,7 +78,7 @@
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
 
-          <!-- Dropdown Menu: role switching only. Sign Out lives at the sidebar bottom. -->
+          <!-- Role switching only; Sign Out lives at the sidebar bottom. -->
           <div v-if="showDropdown && menuItems.length" class="dropdown-menu" role="menu">
             <button
               v-for="menuItem in menuItems"
@@ -109,7 +99,6 @@
       </div>
     </div>
 
-    <!-- Switch Role Login Dialog -->
     <div v-if="showLoginDialog" class="dialog-overlay" @click.self="closeLoginDialog">
       <div class="dialog-box">
         <button class="dialog-close" @click="closeLoginDialog">×</button>
@@ -144,6 +133,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import rpsLogo from '@/assets/images/rps-logo.png'
 import PasswordInput from '@/components/PasswordInput.vue'
 import { UserRole, useUserDataStore } from '@/stores/userData'
 import { useNotificationStore } from '@/stores/notifications'
@@ -151,7 +141,7 @@ import { useDeanAttentionStore } from '@/stores/deanAttention'
 import { unreadBadgeLabel } from '@/utils/notifications'
 
 defineProps({
-  /** True while the sidebar is collapsed (the hamburger reflects it). */
+  /** True while the sidebar is collapsed. */
   collapsed: { type: Boolean, default: false },
 })
 defineEmits(['toggle-sidebar'])
@@ -177,7 +167,6 @@ const switchRoleLabel = computed(() => {
   return ''
 })
 
-/** The account's role, as it is shown under the name (existing mapping). */
 const formatRole = (role) => {
   const roleMap = {
     'PROPONENT': 'Proponent',
@@ -192,19 +181,18 @@ const formatRole = (role) => {
   return roleMap[role] || role || ''
 }
 
-/** The same capped count the sidebar shows, so the two can never disagree. */
+/** Same capped count as the sidebar, so the two can never disagree. */
 const notificationBadge = computed(() =>
   unreadBadgeLabel(notificationStore.unreadCount),
 )
 
-/** Label of the notification control: it also announces the unread count. */
+/** Notification control label including the unread count. */
 const notificationLabel = computed(() =>
   notificationStore.hasUnread
     ? `Notifications (${notificationStore.unreadCount} unread)`
     : 'Notifications',
 )
 
-/** Opens the same notifications page the sidebar links to. */
 const openNotifications = () => {
   router.push('/notifications')
 }
@@ -277,14 +265,12 @@ const menuItems = computed(() => {
   return items
 })
 
-// Click-outside handler to close dropdown
 const handleOutsideClick = (event) => {
   if (userInfoRef.value && !userInfoRef.value.contains(event.target)) {
     showDropdown.value = false
   }
 }
 
-// Escape key handler to close dialog
 const handleEscapeKey = (event) => {
   if (event.key === 'Escape') {
     if (showLoginDialog.value) {
@@ -309,9 +295,7 @@ onUnmounted(() => {
 
 
 <style scoped>
-/* ===== Header container =====
-   The 67px height includes the 3px yellow bottom border (box-sizing: border-box is
-   global), so the border runs continuously from the left to the right of the viewport. */
+/* Height includes the yellow bottom border, so it runs continuously across the viewport. */
 .header-root {
   height: var(--rpis-header-height);
   width: 100%;
@@ -334,7 +318,6 @@ onUnmounted(() => {
   min-width: 0;
 }
 
-/* ===== Left: sidebar toggle, logo, brand ===== */
 .header-left {
   display: flex;
   align-items: center;
@@ -372,11 +355,10 @@ onUnmounted(() => {
   height: 19px;
 }
 
-/* The favicon keeps its own design and transparency: no circle, border or background is
-   added around it, and object-fit keeps the seal's proportions at header size. */
+/* Transparent PNG shown directly on the header colour; object-fit keeps its proportions. */
 .brand-logo {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
   object-fit: contain;
   display: block;
@@ -415,7 +397,6 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
-/* ===== Right: notifications, separator, account ===== */
 .header-right {
   display: flex;
   align-items: center;
@@ -558,7 +539,7 @@ onUnmounted(() => {
   transform: rotate(180deg);
 }
 
-/* ===== Dropdown menu (unchanged behaviour, kept on the shell palette) ===== */
+/* Kept on the shell palette. */
 .dropdown-menu {
   position: absolute;
   top: calc(100% + 8px);
@@ -618,7 +599,6 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
-/* ===== Login Dialog ===== */
 .dialog-overlay {
   position: fixed;
   inset: 0;
@@ -733,9 +713,7 @@ onUnmounted(() => {
   border: 1px solid #fecaca;
 }
 
-/* ===== Responsive =====
-   The account pill simplifies before anything can overlap: the avatar and the
-   chevron stay, and the dropdown keeps every account action reachable. */
+/* The account pill simplifies before anything overlaps; avatar, chevron and dropdown stay. */
 @media (max-width: 1024px) {
   .header-root {
     padding: 0 14px;
@@ -763,16 +741,15 @@ onUnmounted(() => {
   }
 
   .brand-logo {
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
   }
 
   .brand-subtitle {
     display: none;
   }
 
-  /* The 18px wordmark needs 5px more than a 390px header has beside the bell and
-     avatar; one step down keeps the full name visible without hiding the mark. */
+  /* One size down keeps the full wordmark visible beside the bell and avatar on 390px. */
   .brand-name {
     font-size: var(--ui-control-font-md);
     letter-spacing: var(--ui-tracking-label);

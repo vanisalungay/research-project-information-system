@@ -9,9 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Verifies that the stable identifiers stored on a Proposal Announcement (RIIDE
- * program keys, reminder ids) round-trip through the {@code StringListConverter}
- * backing the new TEXT columns.
+ * Round trip of stable identifiers stored on a Proposal Announcement through
+ * {@code StringListConverter}.
  */
 class StringListConverterTest {
 

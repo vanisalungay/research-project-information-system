@@ -1,14 +1,8 @@
 /**
- * terminalReportDocument.js
- * ---------------------------------------------------------------------------
- * The standalone HTML document of a printed Terminal Report.
- *
- * The body is the markup already rendered on screen by TerminalReportForm.vue (the printed
- * paper shell of reportDocument.css: one .doc-sheet per page, header, footer, page badge),
- * and the stylesheets are inlined, so the printed / PDF report is exactly the document the
- * proponent reviewed - same sections, same order, same page numbering.
- *
- * Pure string building only: no DOM, no report data is generated here.
+ * Standalone HTML document for a printed Terminal Report. Reuses the markup already
+ * rendered on screen by TerminalReportForm.vue and inlines the stylesheets, so the
+ * printed/PDF report matches the reviewed document. Pure string building: no DOM and no
+ * report data is generated here.
  */
 
 /** Escapes text that ends up inside the document markup. */
@@ -21,9 +15,8 @@ export function escapeHtml(value) {
 }
 
 /**
- * A complete HTML document for the print dialog: the rendered report body plus the inlined
- * RPIS document stylesheets (global print guard, printed paper shell, Terminal Report
- * styling).
+ * Complete HTML document for the print dialog: the rendered report body plus the inlined
+ * RPIS document stylesheets.
  */
 export function buildTerminalReportPrintHtml({ title, bodyHtml, css = '' }) {
   return `<!doctype html>

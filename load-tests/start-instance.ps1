@@ -3,21 +3,13 @@
     Starts one RPIS backend instance for a multi-instance verification run.
 
 .DESCRIPTION
-    Starts the backend with the `loadtest` profile, which is the only profile whose
-    datasource points at the isolated `rpis_test` database, and with an explicit
-    per-instance port so several instances can run side by side on one host.
-
-    Two settings are deliberately NOT taken from the profile, because they must be
-    identical across instances and are therefore the caller's responsibility:
-
-      * RPIS_TOKEN_SECRET - tokens are HMAC-signed, so an instance with a different
-        secret would reject a token minted by its neighbour. Passed in, never written to
-        a file in the repository.
-      * RPIS_UPLOAD_DIR - the storage root must be shared, or a document uploaded
-        through one instance would be invisible to the other.
-
-    Everything else comes from application.properties and application-loadtest.properties,
-    so there is only one place that states the database, the pool rule and the DDL mode.
+    Starts the backend with the `loadtest` profile (points at isolated `rpis_test`)
+    and an explicit per-instance port. Two settings must be identical across
+    instances and are supplied by the caller:
+      * RPIS_TOKEN_SECRET - tokens are HMAC-signed; a different secret rejects
+        neighbouring instances' tokens. Never written to a repository file.
+      * RPIS_UPLOAD_DIR - must be shared, or uploads are invisible to other instances.
+    Everything else comes from application.properties and application-loadtest.properties.
 
 .PARAMETER Port
     Port this instance listens on. Also names the log files.
@@ -64,14 +56,13 @@ if (-not (Test-Path $jar)) { throw "The backend jar is not built: $jar" }
 $java = Join-Path $repoRoot 'backend/jdk-17.0.11+9/bin/java.exe'
 if (-not (Test-Path $java)) { $java = 'java' }
 
-# The child inherits this process environment, so these are the instance settings.
+# Child inherits this environment.
 $env:SPRING_PROFILES_ACTIVE = 'loadtest'
 $env:RPIS_SERVER_PORT       = "$Port"
 $env:RPIS_DB_POOL_SIZE      = "$PoolSize"
 $env:RPIS_TOKEN_SECRET      = $TokenSecret
 $env:RPIS_UPLOAD_DIR        = $UploadDir
-# Stated explicitly rather than inherited, so an ambient RPIS_PASSWORD_MIGRATION=true
-# cannot make a load-test instance start converting passwords.
+# Explicit so ambient RPIS_PASSWORD_MIGRATION=true cannot trigger password conversion.
 $env:RPIS_PASSWORD_MIGRATION = 'false'
 
 $outLog = Join-Path $LogDirectory "inst-$Port-out.log"

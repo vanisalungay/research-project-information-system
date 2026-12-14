@@ -1,11 +1,6 @@
 /**
- * announcementForm.test.js
- * Verifies the validation and payload rules of the ORPS Call for Proposal modal: creating a
- * call still requires an announcement name, updating an existing call never does (the name
- * and the other restricted fields are not editable and are never sent), and the submission
- * window keeps its existing rules.
- *
- * Run with: npm test
+ * Validation and payload rules of the ORPS Call for Proposal modal: creates require a name;
+ * updates never do and never send restricted fields; the submission window rules are shared.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -17,11 +12,7 @@ import {
   announcementUpdatePayload,
 } from './announcementForm.js'
 
-/**
- * The agenda keys of the active framework. They are master data now (the Priority
- * Agenda admin page), so the caller passes them in instead of the module hard-coding
- * the five programs.
- */
+/** Agenda keys of the active framework, now master data passed in by the caller. */
 const AGENDA_KEYS = ['dagat', 'punla', 'kalikasan', 'negosyo', 'tanglaw']
 
 /** The state of the modal when an existing call is being updated. */

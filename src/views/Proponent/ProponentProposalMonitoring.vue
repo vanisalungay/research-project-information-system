@@ -1,6 +1,5 @@
 <template>
   <div class="monitoring-page">
-    <!-- Header -->
     <div class="page-header">
       <div>
         <h1>Proposal Monitoring</h1>
@@ -8,7 +7,6 @@
       </div>
     </div>
 
-    <!-- Stats Cards -->
     <div class="stats-grid">
       <div class="stat-card total">
         <div class="stat-info">
@@ -48,7 +46,6 @@
       </div>
     </div>
 
-    <!-- Filters -->
     <div class="filters-card">
       <div class="filters-row">
         <div class="filter-group">
@@ -84,23 +81,19 @@
       </div>
     </div>
 
-    <!-- Loading State -->
     <div v-if="loading" class="loading-state">
       <div class="spinner"></div>
       <p>Loading your proposals...</p>
     </div>
 
-    <!-- Error State -->
     <div v-else-if="error" class="error-state">
       <p>{{ error }}</p>
       <button class="btn-secondary" @click="fetchProposals">Retry</button>
     </div>
 
-    <!-- Proposals List -->
     <template v-else-if="filteredProposals.length > 0">
       <div class="proposals-list">
         <div v-for="proposal in pageItems" :key="proposal.id" class="proposal-card">
-        <!-- Card Header -->
         <div class="card-header">
           <div class="header-left">
             <h3 class="proposal-title">{{ proposal.projectTitle || 'Untitled Project' }}</h3>
@@ -113,7 +106,6 @@
           </div>
         </div>
 
-        <!-- Card Body -->
         <div class="card-body">
           <div class="proposal-meta">
             <span><strong>Project Leader:</strong> {{ proposal.projectLeader || 'N/A' }}</span>
@@ -121,7 +113,6 @@
             <span><strong>Submitted:</strong> {{ formatDate(proposal.createdAt) }}</span>
           </div>
 
-          <!-- Progress Timeline -->
           <div class="timeline-container">
             <div class="timeline-header">
               <span class="timeline-title">Progress Timeline</span>
@@ -151,7 +142,6 @@
             </p>
           </div>
 
-          <!-- Progress Bar -->
           <div class="progress-bar-container">
             <div class="progress-bar">
               <div class="progress-fill" :style="{ width: timelineFor(proposal).progress + '%' }"></div>
@@ -159,7 +149,6 @@
           </div>
         </div>
 
-        <!-- Card Actions -->
         <div class="card-actions">
           <button class="btn-view" @click="viewDetails(proposal.id)">
             View Details
@@ -189,7 +178,6 @@
       />
     </template>
 
-    <!-- Empty State -->
     <div v-else class="empty-state">
       <div class="empty-icon"></div>
       <h3>No Proposals Found</h3>
@@ -200,7 +188,6 @@
       </button>
     </div>
 
-    <!-- Upload Modal -->
     <div v-if="showUploadModal" class="modal-overlay" @click.self="closeUploadModal">
       <div class="modal-content">
         <div class="modal-header">
@@ -210,7 +197,6 @@
         <div class="modal-body">
           <p class="modal-subtitle">Upload quarterly progress and financial reports for your project</p>
 
-          <!-- Quarterly Progress Report -->
           <div class="upload-section">
             <h3>Quarterly Progress Report</h3>
             <p class="upload-desc">Upload your quarterly progress report (PDF, DOC, DOCX)</p>
@@ -227,7 +213,6 @@
             <input ref="quarterlyFile" type="file" accept=".pdf,.doc,.docx" @change="handleQuarterlyFile" hidden />
           </div>
 
-          <!-- Financial Report -->
           <div class="upload-section">
             <h3>Financial Report</h3>
             <p class="upload-desc">Upload your financial report (PDF, DOC, DOCX, XLS, XLSX)</p>
@@ -245,7 +230,6 @@
               hidden />
           </div>
 
-          <!-- Report Period -->
           <div class="form-group">
             <label>Report Period</label>
             <select v-model="reportPeriod" class="form-select">
@@ -258,7 +242,6 @@
             </select>
           </div>
 
-          <!-- Remarks -->
           <div class="form-group">
             <label>Remarks (Optional)</label>
             <textarea v-model="reportRemarks" placeholder="Add any notes or remarks about this report submission..."
@@ -274,7 +257,6 @@
       </div>
     </div>
 
-    <!-- Success Toast -->
     <div v-if="showSuccess" class="toast success">
       {{ successMessage }}
     </div>
@@ -307,14 +289,12 @@ const router = useRouter()
 // rule, so the dashboard count and the Create Quarterly Report action can never
 // disagree about which projects are in implementation.
 
-// Data
 const proposals = ref([])
 const loading = ref(true)
 const error = ref(null)
 const searchQuery = ref('')
 const statusFilter = ref('')
 
-// Upload Modal
 const showUploadModal = ref(false)
 const selectedProposalId = ref(null)
 const quarterlyReport = ref(null)
@@ -323,11 +303,9 @@ const reportPeriod = ref('')
 const reportRemarks = ref('')
 const uploading = ref(false)
 
-// Success Toast
 const showSuccess = ref(false)
 const successMessage = ref('')
 
-// Computed
 const totalProposals = computed(() => proposals.value.length)
 
 // Each card's timeline, keyed by proposal id. The stored status alone cannot say
@@ -403,7 +381,6 @@ const { page, pageSize, pageItems, setPage, setPageSize, reset } =
   usePagination(filteredProposals)
 watch([searchQuery, statusFilter], reset)
 
-// Methods
 const fetchProposals = async () => {
   loading.value = true
   error.value = null
@@ -597,7 +574,6 @@ onMounted(fetchProposals)
   min-height: 100%;
 }
 
-/* Header */
 .page-header {
   margin-bottom: 24px;
 }
@@ -615,7 +591,6 @@ onMounted(fetchProposals)
   font-size: var(--ui-font-small);
 }
 
-/* Stats Grid */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -635,7 +610,6 @@ onMounted(fetchProposals)
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-/* Left accent colors */
 .stat-card.total {
   border-left: 4px solid #475569;
 }
@@ -686,7 +660,6 @@ onMounted(fetchProposals)
   height: 20px;
 }
 
-/* Icon treatments */
 .stat-card.total .stat-icon {
   background: #f1f5f9;
   color: #475569;
@@ -707,7 +680,6 @@ onMounted(fetchProposals)
   color: #4338ca;
 }
 
-/* Filters */
 .filters-card {
   background: white;
   border: 1px solid #e2e8f0;
@@ -782,7 +754,6 @@ onMounted(fetchProposals)
   background: #cbd5e1;
 }
 
-/* Loading & Error */
 .loading-state,
 .error-state {
   text-align: center;
@@ -810,7 +781,6 @@ onMounted(fetchProposals)
   margin-bottom: 16px;
 }
 
-/* Proposals List */
 .proposals-list {
   display: flex;
   flex-direction: column;
@@ -875,7 +845,6 @@ onMounted(fetchProposals)
   color: #475569;
 }
 
-/* Timeline */
 .timeline-container {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -969,7 +938,6 @@ onMounted(fetchProposals)
   overflow-wrap: anywhere;
 }
 
-/* Timeline States */
 .timeline-step.completed .step-dot,
 .timeline-step.approved .step-dot {
   background: #15803d;
@@ -1042,7 +1010,6 @@ onMounted(fetchProposals)
   color: #b91c1c;
 }
 
-/* Progress Bar */
 .progress-bar-container {
   margin-top: 16px;
 }
@@ -1061,7 +1028,6 @@ onMounted(fetchProposals)
   transition: width 0.3s ease;
 }
 
-/* Card Actions */
 .card-actions {
   display: flex;
   gap: 12px;
@@ -1109,7 +1075,6 @@ onMounted(fetchProposals)
   cursor: pointer;
 }
 
-/* Empty State */
 .empty-state {
   text-align: center;
   padding: 60px 20px;
@@ -1135,7 +1100,6 @@ onMounted(fetchProposals)
   margin: 0 0 20px;
 }
 
-/* Modal */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -1271,7 +1235,6 @@ onMounted(fetchProposals)
   border-top: 1px solid #e2e8f0;
 }
 
-/* Toast */
 .toast {
   position: fixed;
   bottom: 24px;
@@ -1300,7 +1263,6 @@ onMounted(fetchProposals)
   }
 }
 
-/* Responsive */
 @media (max-width: 1024px) {
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -1341,13 +1303,9 @@ onMounted(fetchProposals)
   }
 }
 
-/* ===========================================================================
-   Dark theme
-   ---------------------------------------------------------------------------
-   The timeline colours above are chosen for a white card. Restate them from
-   the theme tokens so completed, current, returned and rejected stages stay
-   distinguishable when the page is dark.
-   =========================================================================== */
+/* Timeline colours are chosen for a white card; restate them from theme tokens
+   so completed, current, returned and rejected stages stay distinguishable in
+   dark mode. */
 @media (prefers-color-scheme: dark) {
   .timeline-title {
     color: var(--ui-text-heading) !important;

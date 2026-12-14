@@ -18,25 +18,14 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Resets the synthetic dataset a completed usability seed created.
- *
- * <p>{@code rpis_usability} is a disposable copy: the setup script copies only the
- * catalogue tables, and every operational row in it was written by the seed or by a
- * tester driving the seeded workflow. The review, endorsement and notification flows
- * write rows that the seeder did not register, so deleting by registered id alone
- * leaves children that block their seeded parents on foreign keys without cascade.
- * The cleanup therefore clears the seed-world tables in foreign-key dependency order.
- * The catalogue tables (statuses, locations, agencies, and the like) are not in the
- * list and are preserved.</p>
- *
- * <p>Deletion follows the foreign-key dependency order: the two circular links
- * ({@code proposals.endorsement_request_id} and
- * {@code endorsement_requests.certification_id}) are nulled first, child rows are removed
- * before their parents, and accounts are removed last.</p>
- *
- * <p>Runs only when {@code rpis.usability.cleanup.enabled} is true, only under the
- * {@code usability} profile, and only after {@link UsabilitySeedSafety} confirms the target
- * is the local {@code rpis_usability} database.</p>
+ * Resets the synthetic dataset a completed usability seed created. Seeded workflow flows
+ * write rows the seeder did not register, so deleting by registered id leaves children
+ * blocking parents on non-cascade foreign keys; cleanup therefore clears seed-world tables
+ * in dependency order, preserving the copied catalogue tables. The two circular links
+ * ({@code proposals.endorsement_request_id}, {@code endorsement_requests.certification_id})
+ * are nulled first and accounts removed last. Runs only when
+ * {@code rpis.usability.cleanup.enabled} is true, under the {@code usability} profile, after
+ * {@link UsabilitySeedSafety} confirms the local {@code rpis_usability} database.
  */
 @Component
 @Profile("usability")
@@ -45,11 +34,7 @@ public class UsabilityDataCleanup implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(UsabilityDataCleanup.class);
 
-    /**
-     * Seed-world tables in safe deletion order: children before parents, accounts last.
-     * Every table here is written only by the seed or by seeded workflow flows; the
-     * copied catalogue tables are deliberately absent.
-     */
+    /** Seed-world tables in deletion order: children before parents, accounts last. */
     private static final List<String> SEED_WORLD_TABLES = List.of(
             "proposal_section_remarks",
             "certifications",

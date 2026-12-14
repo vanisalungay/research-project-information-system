@@ -1,6 +1,5 @@
 <template>
   <div class="revision-wrapper">
-    <!-- HEADER -->
     <div class="revision-header">
       <div class="header-text">
         <h1>Revision Dashboard</h1>
@@ -13,7 +12,6 @@
       </div>
     </div>
 
-    <!-- SEARCH -->
     <div class="revision-search">
       <label
         class="search-label"
@@ -30,32 +28,26 @@
       />
     </div>
 
-    <!-- LOADING -->
     <p v-if="loading">Loading...</p>
 
-    <!-- ERROR -->
     <p v-if="error" class="error-text">
       {{ error }}
     </p>
 
-    <!-- EMPTY STATE -->
     <p v-if="!loading && revisions.length === 0">
       No revisions found.
     </p>
 
-    <!-- NO SEARCH MATCHES -->
     <p v-else-if="!loading && filteredRevisions.length === 0">
       No revision requests match your search.
     </p>
 
-    <!-- CARDS GRID -->
     <div class="revision-grid">
       <div
         v-for="revision in pageItems"
         :key="revision.id"
         class="revision-card"
       >
-        <!-- DAYS LEFT + STATUS/TITLE/ID -->
         <div class="card-header-row">
           <div
             class="days-indicator"
@@ -76,7 +68,6 @@
           </div>
         </div>
 
-        <!-- DEADLINE + RETURNED BY -->
         <div class="meta-row">
           <span class="deadline">
             <svg
@@ -119,7 +110,6 @@
           </span>
         </div>
 
-        <!-- REVIEWER COMMENTS -->
         <div class="comments-box">
           <div class="comments-label">Reviewer Comments</div>
           <p class="comment-text">{{ revision.comment }}</p>
@@ -129,7 +119,6 @@
           </div>
         </div>
 
-        <!-- ACTIONS -->
         <div class="card-actions">
           <button
             class="submit-btn"
@@ -199,27 +188,18 @@ import {
 
 const router = useRouter()
 
-/**
- * EMPTY STATE (NO MOCK DATA)
- */
 const revisions = ref<any[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
 const searchQuery = ref('')
 
-/**
- * FETCH FROM BACKEND
- * Expected:
- * GET /api/revisions
- */
 function formatDeadline(value) {
   if (!value) return 'No deadline set'
   const d = new Date(value)
   return isNaN(d.getTime()) ? String(value) : d.toLocaleString()
 }
 
-// Build a lowercased, searchable representation of a revision's deadline using
-// both the date format shown on the card and the underlying data format.
+// Match the displayed deadline as well as its raw/locale/ISO forms.
 function deadlineSearchText(revision: any) {
   const displayed = String(revision.deadline || '').toLowerCase()
   if (!revision.deadlineRaw) return displayed
@@ -230,10 +210,7 @@ function deadlineSearchText(revision: any) {
     .toLowerCase()
 }
 
-// Client-side search across the fields shown on each revision card: formatted
-// proposal ID, proposal title, project/team leader, and the revision deadline.
-// Matching is case-insensitive and supports partial matches. Clearing the input
-// restores the full list of revision requests the user is authorized to see.
+// Case-insensitive partial search over proposal ID, title, project leader, and deadline.
 const filteredRevisions = computed(() => {
   const term = searchQuery.value.trim().toLowerCase()
   if (!term) return revisions.value
@@ -256,12 +233,8 @@ const { page, pageSize, pageItems, setPage, setPageSize, reset } =
   usePagination(filteredRevisions)
 watch(searchQuery, reset)
 
-// Header summary: only the revision requests the proponent can still revise and resubmit.
-// The queue already holds just the RPS-forwarded revision requests (the status rule in
-// fetchRevisions), so the remaining condition is the deadline: a request whose deadline
-// has passed is no longer counted, even though it stays visible further down the list.
-// `overdue` is set from the shared deadline rule, so the count, the ordering and the
-// expired card styling all agree.
+// Only requests still within deadline count as actionable; overdue ones stay visible
+// below. `overdue` comes from the shared deadline rule so count, order, and styling agree.
 const actionableRevisions = computed(() =>
   revisions.value.filter(revision => !revision.overdue)
 )
@@ -274,14 +247,13 @@ async function fetchRevisions() {
     const requestUserId = currentUserId()
     revisions.value = []
     if (requestUserId) {
-      // The backend scopes this response to the authenticated proponent, so no
-      // client-side owner filtering is used.
+      // Backend scopes /api/proposals to the authenticated proponent.
       const res = await api.get('/api/proposals')
       // Discard a response if the session changed while it was in flight.
       if (currentUserId() !== requestUserId) return
       const myProposals = Array.isArray(res.data) ? res.data : []
 
-      // Only RPS-forwarded revision requests should appear in the proponent's queue.
+      // Only RPS-forwarded revision requests belong in the proponent's queue.
       revisions.value = myProposals
         .filter(p => p.status === 'RPS_RETURNED')
         .map(p => ({
@@ -300,16 +272,13 @@ async function fetchRevisions() {
         deadlineTs: p.revisionDeadline ? new Date(p.revisionDeadline).getTime() : NaN
       }))
 
-      // Display order for the proponent: revision requests that can still be revised and
-      // resubmitted come first (nearest deadline first), followed by deadline-expired
-      // requests (most recently expired first). The shared deadline rule decides what
-      // counts as expired, and a copy is sorted so the fetched data is never modified.
+      // Actionable requests first (nearest deadline), then expired; sort a copy so fetched
+      // data is never modified.
       revisions.value = revisions.value
         .slice()
         .sort((a, b) => compareRevisionDeadlines(a.deadlineRaw, b.deadlineRaw))
 
-      // Visual emphasis only: identify the revision with the nearest upcoming
-      // deadline (does not change the displayed order).
+      // Visual emphasis only: marks the nearest upcoming deadline without changing order.
       let nearestTs = Infinity
       revisions.value.forEach(r => {
         if (!r.overdue && !isNaN(r.deadlineTs) && r.deadlineTs < nearestTs) {
@@ -331,9 +300,6 @@ async function fetchRevisions() {
   }
 }
 
-/**
- * ROUTING (backend-ready)
- */
 const submitRevision = (id: number) => {
   router.push(`/submit-revision/${id}`)
 }
@@ -358,7 +324,6 @@ onMounted(() => {
   color: #1f1f3d;
 }
 
-/* HEADER */
 .revision-header {
   display: flex;
   justify-content: space-between;
@@ -404,7 +369,6 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
-/* SEARCH */
 .revision-search {
   display: flex;
   flex-direction: column;
@@ -436,7 +400,6 @@ onMounted(() => {
   box-shadow: 0 0 0 3px rgba(255, 216, 3, 0.25);
 }
 
-/* GRID */
 .revision-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -444,7 +407,6 @@ onMounted(() => {
   align-items: stretch;
 }
 
-/* CARD */
 .revision-card {
   background: #ffffff;
   border: 1px solid #e5e7eb;
@@ -455,7 +417,6 @@ onMounted(() => {
   flex-direction: column;
 }
 
-/* CARD HEADER ROW (days-left indicator + proposal info) */
 .card-header-row {
   display: flex;
   align-items: center;
@@ -467,7 +428,6 @@ onMounted(() => {
   min-width: 0;
 }
 
-/* DAYS LEFT INDICATOR */
 .days-indicator {
   width: 64px;
   height: 64px;
@@ -508,7 +468,7 @@ onMounted(() => {
   color: #f9fafb;
 }
 
-/* STATUS — revision uses the shared amber "returned" tone. */
+/* Revision uses the shared amber "returned" status tone. */
 .status-row {
   display: flex;
   align-items: center;
@@ -530,7 +490,6 @@ onMounted(() => {
   letter-spacing: var(--ui-tracking-caps);
 }
 
-/* TITLE & ID */
 .proposal-title {
   margin: 0.5rem 0 0;
   font-size: var(--ui-font-body-lg);
@@ -547,7 +506,6 @@ onMounted(() => {
   overflow-wrap: anywhere;
 }
 
-/* META */
 .meta-row {
   display: flex;
   justify-content: space-between;
@@ -595,7 +553,6 @@ onMounted(() => {
   color: #9ca3af;
 }
 
-/* COMMENTS */
 .comments-box {
   background: #f8fafc;
   border-radius: 0.5rem;
@@ -635,7 +592,6 @@ onMounted(() => {
   font-size: var(--ui-font-small);
 }
 
-/* ACTIONS */
 .card-actions {
   display: flex;
   gap: 0.625rem;
@@ -681,7 +637,6 @@ onMounted(() => {
   color: #dc2626;
 }
 
-/* RESPONSIVE */
 @media (max-width: 820px) {
   .revision-grid {
     grid-template-columns: 1fr;

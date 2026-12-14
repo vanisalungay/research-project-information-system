@@ -8,13 +8,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Section 19 - the interactive GAD Checklist 2 (Project Identification and Design Stages),
- * stored as JSON inside the {@code gad_checklist_json} column of {@link Proposal}.
- *
- * <p>{@code responses} and {@code comments} are keyed by the assessment item id ("1.1" ...
- * "10.3"). The {@code totalScore}, {@code interpretation} and {@code completed} values are
- * DERIVED: the backend always recalculates them from the responses (see
- * {@code GadChecklistScoring}), so a client can never persist a wrong score.</p>
+ * Section 19 - the interactive GAD Checklist 2, stored as JSON in the
+ * {@code gad_checklist_json} column of {@link Proposal}. {@code responses} and
+ * {@code comments} are keyed by assessment item id ("1.1" ... "10.3"). The score,
+ * interpretation and completed flag are always recalculated by the backend (see
+ * {@code GadChecklistScoring}) so a client can never persist a wrong score.
  */
 @Data
 @NoArgsConstructor
@@ -23,7 +21,6 @@ public class GadChecklistData {
     /** One response per assessment item: NO / PARTLY / YES. */
     private Map<String, String> responses = new LinkedHashMap<>();
 
-    /** The proponent's notes / identified gender issues, one entry per assessment item. */
     private Map<String, String> comments = new LinkedHashMap<>();
 
     /** The total GAD score out of 20 (derived; never trusted from the client). */

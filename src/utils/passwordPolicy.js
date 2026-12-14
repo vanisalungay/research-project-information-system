@@ -1,22 +1,8 @@
 /**
- * passwordPolicy.js
- * ---------------------------------------------------------------------------
- * The one description of the RPIS password policy, shared by every screen that
- * creates or changes a password:
- *
- *   - first-login / temporary-password change  (views/Auth/ChangePassword.vue)
- *   - Manage Profile -> Security & Access      (views/Shared/ProfileSettings.vue)
- *   - administrator password reset             (views/Admin/UserAccounts.vue)
- *   - account registration                     (views/Auth/CreateAccount.vue,
- *                                               views/Auth/ProponentRegister.vue)
- *
- * The backend enforces the same rules in PasswordPolicy.java; this module only
- * drives the live checklist and the disabled state of the submit button. It
- * never sends, stores or logs the password.
- *
- * The lower-case rule predates the explicit requirement list: the existing
- * backend policy already required it, and removing it would weaken a control.
- * The example password satisfies every rule.
+ * Description of the RPIS password policy shared by every password screen. Backend
+ * PasswordPolicy.java enforces the same rules; this only drives the live checklist and
+ * submit state and never sends, stores or logs the password. The lower-case rule is
+ * kept because the backend policy already requires it.
  */
 
 /** The shortest accepted new password. */
@@ -66,8 +52,7 @@ export const PASSWORD_FIELD_HINTS = Object.freeze({
 })
 
 /**
- * Every requirement paired with whether `value` satisfies it. The result is a new
- * array, so a caller can render it directly and it changes with the value.
+ * Every requirement paired with whether `value` satisfies it.
  *
  * @param {string} value the password being typed
  * @returns {{ key: string, label: string, met: boolean }[]}

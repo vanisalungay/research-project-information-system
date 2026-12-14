@@ -1,15 +1,6 @@
 /**
- * terminalSummarySheet.test.js
- * ---------------------------------------------------------------------------
- * Guards the summary sheet of the Terminal Report.
- *
- * The summary sheet is three labelled tables - Project Information Details, Major
- * Accomplishments and Financial Information Details - and the proponent edits the Details
- * column of each. Every edited value is stored on the Terminal Report itself, so the original
- * project record is never touched. The files are read as text / pure functions, like the
- * other guards.
- *
- * Run with: npm test
+ * Guards the Terminal Report summary sheet (three tables). Edited Details values live on
+ * the report itself, so the original project record is never touched.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

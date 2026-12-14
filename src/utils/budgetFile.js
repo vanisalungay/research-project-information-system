@@ -1,26 +1,12 @@
 /**
- * budgetFile.js
- * ---------------------------------------------------------------------------
- * Rules of the "Upload Filled Budget File" control of the Create Proposal form
- * (section 25 - "Line-Item Budget Requirement").
- *
- * The proponent uploads the filled-out line-item budget instead of entering the
- * budget details into the form: a PDF or a DOCX of at most 10 MB
- * (10 x 1024 x 1024 bytes). The file is validated the moment it is chosen - size,
- * extension, declared MIME type and the real file signature - so an unsupported
- * or oversized file never reaches the form state. The very same rules are
- * enforced again by the backend (POST /api/proposals/{id}/budget-file) because a
- * request can always bypass the browser.
- *
- * A file name or a declared MIME type is only a hint: `verifyBudgetFile` also
- * reads the first bytes of the file, so an image renamed to ".pdf" is rejected
- * instead of being accepted on its extension.
- *
- * Run the rules with: npm test
+ * Rules for the "Upload Filled Budget File" control (section 25, Line-Item Budget
+ * Requirement): a PDF or DOCX up to 10 MB (10 x 1024 x 1024 bytes), validated on
+ * selection by size, extension, declared MIME type and real file signature. The
+ * backend re-enforces the same rules. Name/MIME are hints only; the first bytes
+ * are verified so a renamed image is rejected.
  */
 import api from './api.js'
-// One implementation of the human readable file size, shared with the Technology
-// Map upload, so both upload fields report a size in exactly the same way.
+// Shared with the Technology Map upload so both report sizes identically.
 import { formatFileSize } from './technologyMap.js'
 
 /** Accepted file extensions, lower case and without the dot. */
@@ -41,10 +27,8 @@ export const BUDGET_FILE_DOCX_ALIAS_MIME_TYPES = ['application/zip', 'applicatio
 /** 10 MB, exactly as the limit is documented: 10 x 1024 x 1024 bytes. */
 export const BUDGET_FILE_MAX_BYTES = 10 * 1024 * 1024
 
-/** Visible label of the upload control. */
 export const BUDGET_FILE_LABEL = 'Upload Filled Budget File'
 
-/** The two rule lines shown under the instruction. */
 export const BUDGET_FILE_FORMATS_LABEL = 'Accepted file formats:'
 export const BUDGET_FILE_FORMATS_VALUE = 'PDF (.pdf) and Word Document (.docx)'
 export const BUDGET_FILE_SIZE_LABEL = 'Maximum file size:'

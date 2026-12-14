@@ -34,12 +34,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * The Office of the Chancellor's final approval, at the service boundary. OC is the
- * final approving authority in both paths of the corrected workflow and records the
- * Special Order; it does not choose the budget route (OVCRIGE did, when forwarding).
- * Validation happens before anything is written, the SO record and status change
- * happen together, and a failure leaves neither a changed proposal nor a stray file
- * behind.
+ * OC final approval at the service boundary: OC does not choose the budget route
+ * (OVCRIGE did); validation happens before any write, the SO record and status change
+ * commit together, and a failure leaves neither a changed proposal nor a stray file.
  */
 class ProposalServiceOcApprovalTest {
 
@@ -206,11 +203,9 @@ class ProposalServiceOcApprovalTest {
     }
 
     /**
-     * The entity is mutated before the write, exactly as inside the transaction; the
-     * database change is undone by the rollback (verified at HTTP level in
-     * OcOvcafWorkflowApiTest). What this test can and must prove is the filesystem
-     * half: the stored document is deleted again, so the failed write leaves no
-     * orphaned upload and no proposal can reference it.
+     * The entity is mutated before the write, as inside the transaction; the database
+     * rollback is covered in OcOvcafWorkflowApiTest. This proves the filesystem half:
+     * the stored document is deleted, leaving no orphaned upload.
      */
     @Test
     void aDatabaseFailureAfterStoringTheFileLeavesNoOrphanedUpload() {
@@ -242,8 +237,7 @@ class ProposalServiceOcApprovalTest {
 
     /**
      * A retry after a failed attempt is a fresh operation: the first attempt
-     * compensated its stored file and recorded nothing, and the retry records the
-     * SO exactly once.
+     * compensated its stored file, and the retry records the SO once.
      */
     @Test
     void aRetryAfterAFailureRecordsTheSoOnce() {
@@ -271,9 +265,9 @@ class ProposalServiceOcApprovalTest {
     }
 
     /**
-     * Once the first approval committed, the proposal is no longer at
-     * FOR_OC_APPROVAL. A second (double-clicked or retried) request is refused and
-     * cannot overwrite the recorded SO or store a second file.
+     * After the first approval commits the proposal is no longer at FOR_OC_APPROVAL;
+     * a second request is refused and cannot overwrite the recorded SO or store a
+     * second file.
      */
     @Test
     void aDuplicateApprovalIsRefused() {
@@ -301,8 +295,8 @@ class ProposalServiceOcApprovalTest {
     }
 
     /**
-     * Every approval writes exactly one audited transition, with the office that made
-     * it and its notes - this is what the proposal history page reads.
+     * Every approval writes one audited transition with its actor and notes, which the
+     * proposal history page reads.
      */
     @Test
     void anApprovalRecordsOneAuditedStatusTransitionWithItsActor() {
@@ -329,9 +323,8 @@ class ProposalServiceOcApprovalTest {
     }
 
     /**
-     * The Chancellor's WITHOUT BUDGET classification sends the proposal straight to
-     * implementation. Finance must not receive the "ready for budget endorsement"
-     * notification, because no budget was recorded for it.
+     * WITHOUT BUDGET sends the proposal straight to implementation, so Finance must
+     * not receive the "ready for budget endorsement" notification.
      */
     @Test
     void aWithoutBudgetApprovalDoesNotAskFinanceToEndorseABudget() {
@@ -347,10 +340,8 @@ class ProposalServiceOcApprovalTest {
     }
 
     /**
-     * The OC approval ends the workflow: the Proponent is told the proposal is
-     * approved for implementation, and Finance is not asked to review anything. OVCAF
-     * already validated the budget (or was never involved) before the proposal
-     * reached the Chancellor.
+     * The OC approval ends the workflow: the Proponent is notified and Finance is not
+     * asked to review; OVCAF already validated the budget earlier.
      */
     @Test
     void anApprovalTellsTheProponentAndDoesNotAskFinanceToReviewTheProposal() {

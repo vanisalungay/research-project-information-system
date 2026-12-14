@@ -1,23 +1,11 @@
--- Migration: Performance indexes for RPIS
--- ---------------------------------------------------------------------------
--- Adds the indexes justified by the repository query patterns. This project has
--- no automatic migration runner (no Flyway/Liquibase); like the other
--- backend/migration-*.sql files it must be applied manually, e.g.:
---
+-- Migration: Performance indexes for RPIS.
+-- Indexes justified by repository query patterns; no automatic migration runner
+-- (no Flyway/Liquibase), so apply manually:
 --   psql -h localhost -U postgres -d rpis_db -f migration-add-performance-indexes.sql
---
--- Characteristics:
---   * Idempotent        -> CREATE INDEX IF NOT EXISTS; safe to re-run.
---   * Non-destructive   -> adds indexes only. No table, row, constraint or
---                          sequence is created, altered, deleted or reset.
---   * No duplicates     -> verified against pg_indexes: no existing primary-key,
---                          unique-constraint or equivalent index covers these
---                          column sets.
---
--- For large production tables, replace each statement with its CONCURRENTLY form
--- (CREATE INDEX CONCURRENTLY IF NOT EXISTS ...). CONCURRENTLY cannot run inside a
--- transaction block, so execute each statement on its own (psql autocommit), then
--- confirm no invalid indexes remain:
+-- Idempotent (IF NOT EXISTS), adds indexes only, and covers column sets not
+-- already covered by primary-key or unique-constraint indexes.
+-- For large production tables use CONCURRENTLY (cannot run in a transaction;
+-- execute each statement in psql autocommit), then confirm no invalid indexes:
 --   SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
 --    WHERE NOT i.indisvalid;
 
@@ -77,10 +65,8 @@ CREATE INDEX IF NOT EXISTS idx_proposal_limitations_proposal
     ON proposal_limitations (proposal_id);
 
 -- 8) Users: role lookup for status-change notifications.
---    Query: UserRepository.findByRoleIn (ProposalService.recipientsFor).
---    Before this index, a proposal status change loaded every user in the system
---    (userRepository.findAll()); it now fetches only the accounts in the roles the
---    status concerns, which this index makes a cheap lookup.
+--    Query: UserRepository.findByRoleIn (ProposalService.recipientsFor) avoids
+--    loading every user on a status change.
 CREATE INDEX IF NOT EXISTS idx_users_role
     ON users (role);
 

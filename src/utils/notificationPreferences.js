@@ -1,11 +1,7 @@
 /**
- * notificationPreferences.js
- * ---------------------------------------------------------------------------
- * The stable vocabulary for Profile Settings -> Notifications.
- *
- * The two account lists store these keys. Older accounts stored the visible labels;
- * normalizeKeys maps them so no database rewrite is needed. The labels are display
- * text only - changing a label must never change what a saved preference means.
+ * Stable vocabulary for Profile Settings -> Notifications. Older accounts stored visible
+ * labels; normalizeKeys maps them so no database rewrite is needed. Labels are display
+ * text only.
  */
 
 export const PREFERENCE_KEYS = Object.freeze({

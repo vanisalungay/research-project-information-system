@@ -1,12 +1,4 @@
-/**
- * passwordChangeUi.test.js
- * ---------------------------------------------------------------------------
- * Guards the wiring of the password-change experience across every interface:
- * the shared checklist and field hints are present, the submit buttons wait for
- * the same policy, and the backend remains the authority.
- *
- * Run with: npm test
- */
+/** Guards password-change UI wiring across interfaces; the backend remains the authority. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

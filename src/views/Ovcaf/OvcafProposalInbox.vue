@@ -46,7 +46,6 @@
         </button>
       </div>
 
-      <!-- Loading / error -->
       <p v-if="loading" class="ovcaf-state">Loading proposals...</p>
       <div v-else-if="error" class="ovcaf-error" role="alert">
         <span>{{ error }}</span>
@@ -271,12 +270,8 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* ============================================================================
-   OVCAF Proposals page. The shared .end-* layer (assets/endorsement.css) owns the
-   page shell, toolbar, table, badges, buttons and pager. Only the OVCAF-specific
-   column proportions and responsive wrapping are declared here.
-   ============================================================================ */
-
+/* Shared .end-* layer (assets/endorsement.css) owns page shell, toolbar, table, badges,
+   buttons and pager; only OVCAF column proportions and wrapping are declared here. */
 .ovcaf-proposals-card {
   padding: 18px;
 }

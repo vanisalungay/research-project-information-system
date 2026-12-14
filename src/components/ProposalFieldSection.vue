@@ -2,7 +2,6 @@
   <div class="pf-section" :id="`pf-section-${section.key}`">
     <h3>({{ Number(section.key) }}) {{ section.label }}</h3>
 
-    <!-- Grid layout (Project Profile) -->
     <div v-if="section.layout === 'grid'" class="grid-2">
       <div v-for="field in fieldsOf(section)" :key="field.key" :class="{ 'full-width': field.full }">
         <span class="pf-label">{{ field.label }}</span>
@@ -16,7 +15,6 @@
       </div>
     </div>
 
-    <!-- Stack layout (most narrative sections) -->
     <template v-else-if="section.layout === 'stack'">
       <div v-for="field in fieldsOf(section)" :key="field.key" class="pf-field">
         <h4 class="pf-subhead">{{ field.label }}</h4>
@@ -29,14 +27,11 @@
           </template>
           <span v-else class="pf-empty">No file uploaded.</span>
         </div>
-        <!-- Section 19: the interactive GAD Checklist 2, rendered read-only. It is data,
-             not a file, so there is no "No file uploaded." state for it. -->
+        <!-- Section 19 is data, not a file, so it has no "No file uploaded." state. -->
         <div v-else-if="field.kind === 'gadChecklist'" class="pf-checklist">
           <GadChecklist :model-value="gadValue" readonly />
         </div>
-        <!-- A document that may be attached to an older proposal for a section that is
-             now text/structured data. It is shown (with DOWNLOAD) only when it exists;
-             a missing optional document is never reported as an error. -->
+        <!-- Legacy attachment for older proposals: shown with DOWNLOAD only when present. -->
         <div v-else-if="field.kind === 'optionalFile'" class="pf-file">
           <template v-if="displayValue(field)">
             <span>📄 {{ displayValue(field) }}</span>
@@ -55,7 +50,6 @@
       </div>
     </template>
 
-    <!-- Table layout (repeated entries: sites, logical framework, personnel) -->
     <template v-else-if="section.layout === 'table'">
       <table v-if="collectionState.rows.length" class="proposal-table">
         <thead>
@@ -93,9 +87,8 @@
       <p v-else class="pf-empty">No entries provided.</p>
     </template>
 
-    <!-- Keyed agenda entries (Priority Agenda, section 05): the registry's default
-         agendas plus every agenda the proposal itself stores, so an agenda that is no
-         longer offered still shows its value and its own remark control. -->
+    <!-- Registry defaults plus the proposal's own agendas, so an agenda no longer offered
+         still shows its value and remark control. -->
     <template v-else-if="section.layout === 'agenda'">
       <div v-for="field in agendaFields" :key="field.key" class="pf-field">
         <h4 class="pf-subhead">{{ field.label }}</h4>
@@ -109,7 +102,6 @@
       </div>
     </template>
 
-    <!-- SDG checklist -->
     <template v-else-if="section.layout === 'sdg'">
       <SdgChecklist :value="proposal.sdg" />
       <FieldRemarkControl
@@ -122,12 +114,10 @@
       />
     </template>
 
-    <!-- Informational section -->
     <p v-else class="pf-value pf-long">
       Please refer to the attached documents for additional necessary documents.
     </p>
 
-    <!-- Repeated collection attached to a non-table section (limitations, budget) -->
     <template v-if="section.collection && section.layout !== 'table'">
       <h4 class="pf-subhead">{{ section.collection.entryLabel }}s</h4>
       <table v-if="collectionState.rows.length" class="proposal-table">
@@ -205,9 +195,7 @@ import {
 } from '@/utils/proposalFields'
 
 const props = defineProps({
-  /** A section object from PROPOSAL_FIELD_SECTIONS. */
   section: { type: Object, required: true },
-  /** The proposal returned by GET /api/proposals/{id}. */
   proposal: { type: Object, required: true },
   proposalId: { type: [Number, String], required: true },
   /** { fieldKey: [remark, ...] } for the active round. */
@@ -218,27 +206,21 @@ const props = defineProps({
 
 const emit = defineEmits(['remark-saved', 'remark-removed', 'download'])
 
-// Local overlay so a saved/removed remark shows immediately without a full refetch.
+// Local overlay so saved/removed remarks show without a full refetch.
 const overrides = ref({})
 const removedIds = ref([])
 
 const index = computed(() => ({ ...props.remarkIndex, ...overrides.value }))
 
-/** Section 05: the registry's default agendas plus the proposal's own agenda rows. */
 const agendaFields = computed(() => agendaFieldsFor(props.proposal, props.section))
 
-/**
- * Section 19: the stored checklist in the shape the shared component reads. A proposal
- * saved before the checklist existed has no value, which renders as an unanswered
- * checklist rather than an error.
- */
+/** A proposal saved before the checklist existed renders as unanswered, not an error. */
 const gadValue = computed(() => gadChecklistFromSaved(props.proposal?.gadChecklist))
 
 /**
- * The registry's fields for a section, minus the ones that do not apply to this proposal.
- * A field may declare `when(proposal)`; section 21 uses it to show the single-text Risk
- * Management Plan only while the proposal carries no structured risk entries, so a
- * reviewer never sees the old plan and the new table side by side.
+ * Registry fields minus those whose `when(proposal)` excludes them. Section 21 shows the
+ * single-text Risk Management Plan only when no structured risk entries exist, so a reviewer
+ * never sees the old plan and new table side by side.
  */
 const fieldsOf = (section) =>
   (section.fields || []).filter(
@@ -270,10 +252,8 @@ const displayValue = (field) => {
 }
 
 /**
- * One repeated-table cell as text. A column may declare `format` (the registry's
- * "% Time Devoted" column does), which turns the stored value into what the reviewer
- * should read - so an older record that stored "50%" and a new one that stores "50" are
- * both shown as "50%". Without a formatter the stored value is shown as it is.
+ * One repeated-table cell as text. A column's `format` normalizes stored values ("50%" and
+ * "50" both show as "50%"); without one the stored value is shown as-is.
  */
 const cellText = (row, column) => {
   const value = row ? row[column.key] : null
@@ -285,10 +265,8 @@ const cellText = (row, column) => {
 }
 
 /**
- * What a Download hands to the parent: the stored relative path when the proposal carries
- * one (a document uploaded into a subfolder such as technology-maps/ can only be fetched by
- * that path through the authorized /api/files route), otherwise the display name the row
- * already shows. The label and the on-screen value are unchanged.
+ * Download target: the stored relative path when present (required to fetch subfolder uploads
+ * through /api/files), otherwise the display name. The label and on-screen value stay unchanged.
  */
 const downloadTarget = (field) => {
   const pathKey = String(field.key).replace(/FileName$/, 'FilePath')
@@ -338,10 +316,8 @@ const entryControlProps = (collection, row, index) => ({
 })
 
 /**
- * Places every stored remark of this section's repeated collection beside the row it
- * belongs to, using the agreed ladder (entry id -> snapshot -> primary field ->
- * position). Remarks that cannot be matched confidently are surfaced separately and
- * are never attached to a different entry.
+ * Matches remarks to rows by entry id -> snapshot -> primary field -> position. Unmatched
+ * remarks are surfaced separately and never attached to a different entry.
  */
 const collectionState = computed(() => {
   const collection = props.section.collection
@@ -568,8 +544,7 @@ const collectionState = computed(() => {
    come last on purpose: they override the older flat styling above for the same selectors, so
    the section markup, its fields and its remark controls did not have to change at all. */
 
-/* Section card with the navy header band. The band bleeds to the card edges through
-   negative margins, so no wrapper element was needed. */
+/* Navy header band bleeds to the card edges through negative margins, needing no wrapper. */
 .pf-section {
   position: relative;
   padding: 20px;
@@ -597,9 +572,7 @@ const collectionState = computed(() => {
   letter-spacing: var(--ui-tracking-tight);
 }
 
-/* Two columns where the section asks for one, with a divider under every field so long
-   values stay readable and each field is separate from the next. A remark still never
-   stretches the field beside it. */
+/* Two columns with a divider under every field; a remark never stretches its neighbour. */
 .grid-2 {
   gap: 0 24px;
   align-items: start;
@@ -630,7 +603,6 @@ const collectionState = computed(() => {
   color: #1c1a3c;
 }
 
-/* Narrative sections read better lighter, with a roomier line height. */
 .pf-long {
   line-height: var(--ui-line-body);
   font-weight: var(--ui-weight-regular);
@@ -679,7 +651,6 @@ const collectionState = computed(() => {
   color: #6b6b8c;
 }
 
-/* Repeated entries: a light band with dark text, readable whatever else is on the page. */
 .proposal-table {
   font-size: var(--ui-font-body);
   margin-top: 10px;
@@ -699,8 +670,7 @@ const collectionState = computed(() => {
   color: #4b4b6b;
 }
 
-/* One column on a phone, with the card padding tightened to match, so no field is squeezed
-   and nothing overflows horizontally. */
+/* One column on a phone with tightened padding to avoid squeezing or overflow. */
 @media (max-width: 640px) {
   .pf-section {
     padding: 16px;

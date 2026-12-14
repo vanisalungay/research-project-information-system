@@ -1,13 +1,7 @@
 /**
- * technologyMap.test.js
- * ---------------------------------------------------------------------------
- * Covers the Technology Map upload rules of the Create Proposal form (section
- * 13): the label and instruction text, the 10 MB limit (10 x 1024 x 1024 bytes,
- * the limit itself is still accepted), the PNG/JPEG check by MIME type and by
- * extension, and - the important part - the content check that rejects a
- * non-image file which only carries a .png/.jpg name or an image MIME type.
- *
- * Run with: npm test
+ * Technology Map upload rules: 10 MB limit (inclusive), PNG/JPEG by MIME type or
+ * extension, and the content check that rejects a non-image carrying a .png/.jpg
+ * name or image MIME type.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -169,7 +163,6 @@ test('a valid image replaces the previous selection and clears the error', () =>
     nextTechnologyMapSelection(first, { valid: true, error: '' }, second),
     { file: second, error: '' },
   )
-  // The first image of a fresh form has nothing to replace.
   assert.deepEqual(nextTechnologyMapSelection(null, { valid: true, error: '' }, first), {
     file: first,
     error: '',
@@ -184,7 +177,6 @@ test('an invalid file is never accepted, so the previous selection survives', ()
     nextTechnologyMapSelection(kept, { valid: false, error: TECHNOLOGY_MAP_FORMAT_ERROR }, rejected),
     { file: kept, error: TECHNOLOGY_MAP_FORMAT_ERROR },
   )
-  // Nothing was selected before, so an invalid pick leaves the field empty.
   assert.deepEqual(
     nextTechnologyMapSelection(null, { valid: false, error: TECHNOLOGY_MAP_SIZE_ERROR }, rejected),
     { file: null, error: TECHNOLOGY_MAP_SIZE_ERROR },

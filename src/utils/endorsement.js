@@ -1,19 +1,8 @@
 /**
- * endorsement.js
- * ---------------------------------------------------------------------------
- * The Dean / Department Chair endorsement workflow: the Request for Endorsement a
- * Faculty Proponent raises before starting the full proposal submission, the Dean's
- * decision on it, and the official endorsement letter that is filed in the
- * Proponent's Certifications section.
- *
- * The presentation rules and the client-side validation live here so they can be
- * verified without a browser (npm test), and every request goes through the shared
- * axios client (utils/api.js), which attaches the bearer token. Nothing is decided
- * on the client: the backend re-checks ownership, the Dean's scope, the request
- * status and the letter template on every call, so a modified request cannot bypass
- * what this module shows.
- *
- * Run the rules with: npm test
+ * Dean / Department Chair endorsement workflow: the Request for Endorsement, the
+ * Dean's decision, and the issued endorsement letter filed under Certifications.
+ * Presentation rules and client-side validation live here; the backend re-checks
+ * ownership, Dean scope, status and letter template on every call.
  */
 import api from './api.js'
 import {
@@ -80,9 +69,8 @@ export function endorsementStatusDescription(status) {
 /** Tone class of a state, from the one shared mapping (utils/statusTone.js). */
 export function endorsementStatusTone(status) {
   const normalized = normalizeEndorsementStatus(status)
-  // The workflow has exactly three states; anything else is still awaiting the Dean, which
-  // is how this helper has always treated it. Approved is green, rejected red and pending
-  // amber (the awaiting-approval colour of the approved palette).
+  // Exactly three states; anything else is treated as pending. Approved is green,
+  // rejected red, pending amber.
   if (normalized === ENDORSEMENT_STATUS.APPROVED) return statusTone(ENDORSEMENT_STATUS.APPROVED)
   if (normalized === ENDORSEMENT_STATUS.REJECTED) return statusTone(ENDORSEMENT_STATUS.REJECTED)
   return statusTone(ENDORSEMENT_STATUS.PENDING)
@@ -104,9 +92,7 @@ export function isRejected(status) {
 }
 
 /**
- * The counts the dashboard shows for the Proponent's endorsement requests: the total and
- * one count per business state. A request whose status is not one of the three states is
- * counted in the total only, so the numbers never claim more than the records.
+ * Dashboard counts per business state. An unknown status is counted in the total only.
  */
 export function endorsementSummaryCounts(requests) {
   const list = Array.isArray(requests) ? requests : []
@@ -121,12 +107,8 @@ export function endorsementSummaryCounts(requests) {
 }
 
 /**
- * How many of the given requests have an issued endorsement letter.
- *
- * <p>Only an approved request carries one - the backend creates the letter (and its
- * Certifications entry) inside the approval transaction - so a pending or rejected
- * request is never counted as an issued document here, and no separate Certifications
- * request is needed to know the number.
+ * Count of requests with an issued letter. Only approved requests carry one; the
+ * backend creates the letter and its Certifications entry in the approval transaction.
  */
 export function issuedLetterCount(requests) {
   return (Array.isArray(requests) ? requests : []).filter(
@@ -143,12 +125,8 @@ export const ENDORSEMENT_FILTERS = [
 ]
 
 /**
- * The Dean's request list filtered by the search box.
- *
- * <p>The query is matched case-insensitively against the reference number, the proponent's
- * name and e-mail and the two titles the table shows. An empty query returns the list
- * unchanged. The page applies this to the complete result set before slicing it for the
- * table, so a search finds a request on any page, not only the page already on screen.
+ * Case-insensitive search over reference number, proponent name/email and both titles.
+ * Applied to the full result set before table slicing so search spans all pages.
  */
 export function filterEndorsementRequests(requests, query) {
   const list = Array.isArray(requests) ? requests : []
@@ -167,12 +145,8 @@ export function filterEndorsementRequests(requests, query) {
 }
 
 /**
- * The sections of the consolidated My Endorsements page, in the order they are shown.
- *
- * <p>They are declared here - not inside the page - so the page, the `?tab=` deep links
- * (the redirects from the old Request for Endorsement and Certifications URLs) and the
- * tests all agree on the ids and the wording, and so a typo cannot quietly hide a whole
- * section of the workflow.
+ * Sections of the consolidated My Endorsements page, in display order. Declared here
+ * so the page, `?tab=` deep links and tests share ids and wording.
  */
 export const ENDORSEMENT_TABS = [
   {
@@ -198,10 +172,7 @@ export const ENDORSEMENT_TABS = [
 /** The section the consolidated page opens on: the tracking list of requests. */
 export const DEFAULT_ENDORSEMENT_TAB = 'requests'
 
-/**
- * The section a `?tab=` query value means. A missing, unknown or non-string value falls
- * back to the default section, so an old or hand-edited link can never open a blank page.
- */
+/** Section for a `?tab=` value; missing/unknown/non-string falls back to the default. */
 export function endorsementTabFromQuery(value) {
   const candidate = typeof value === 'string' ? value.trim() : ''
   return ENDORSEMENT_TABS.some((tab) => tab.id === candidate) ? candidate : DEFAULT_ENDORSEMENT_TAB
@@ -221,12 +192,7 @@ export function fundingProgramLabel(request) {
   return fundingProgramDisplayName(request?.fundingProgram, request?.fundingProgramLabel)
 }
 
-/**
- * Why the Approve action is unavailable, or '' when it is available.
- *
- * The backend is the authority; this only explains the state on screen, so a Dean
- * never clicks Approve and then reads an error.
- */
+/** Why Approve is unavailable, or '' when available. The backend remains the authority. */
 export function approveBlockedReason(request, { hasSignature = true } = {}) {
   if (!isPending(request?.status)) {
     return `This request is already ${endorsementStatusLabel(request?.status).toLowerCase()}.`
@@ -279,14 +245,9 @@ function isBlank(value) {
 export const MAX_PROJECT_TITLE_LENGTH = 500
 
 /**
- * Client-side validation of the Request for Endorsement form. It mirrors the
- * backend rules so the Proponent sees the problem before submitting; the backend
- * validates the same payload again and is the authority.
- *
- * <p>Program Title and Project Title are validated as the two independent fields they
- * are: the Program Title follows the Create Proposal rule (optional, but the
- * "create a new program title" flow must produce a value once it is used) and the
- * Project Title is always required. Neither value can satisfy the other's rule.
+ * Mirrors the backend validation; the backend re-validates and is the authority.
+ * Program Title (optional, but required when creating a new one) and Project Title
+ * (always required) are validated independently and cannot satisfy each other.
  */
 export function validateEndorsementRequest(form = {}) {
   const errors = {}
@@ -322,17 +283,10 @@ export function isEndorsementRequestValid(form = {}) {
 }
 
 /**
- * The payload sent to the backend, trimmed. Program Title and Project Title travel as
- * two separate values - the program title is omitted when the field was left empty
- * (it is optional) and is never copied into the project title.
- *
- * <p>The project title is also sent under the deprecated {@code proposalTitle} field,
- * which the API still reads as the project title. It is a compatibility bridge, not a
- * second title: an instance built before the two titles were split validates that single
- * field only, so without the alias a form whose project title IS filled is refused with
- * "The proposal/program title is required." The current backend reads {@code projectTitle}
- * first and both versions store the value in the same column, so the alias changes
- * nothing on a current server and can never carry the program title.
+ * Trimmed request payload. Program Title (omitted when empty) and Project Title travel
+ * separately and are never substituted for each other. The deprecated `proposalTitle`
+ * alias is still sent for older backend instances that validate only that field; the
+ * current backend reads `projectTitle` first and both store the same column.
  */
 export function buildEndorsementRequestPayload(form = {}) {
   const programTitle = String(form.programTitle ?? '').trim()
@@ -355,13 +309,8 @@ export function buildEndorsementRequestPayload(form = {}) {
 }
 
 /**
- * The values the Create Proposal form is prefilled with from an approved endorsement.
- *
- * <p>The keys are the ones the Create Proposal form's `loadProposal` reads (the proposal
- * DTO shape, camelCase), and the two titles are carried over independently: the program
- * title is never substituted for the project title or the other way round. An
- * endorsement saved before the two fields were split carries its single title as the
- * project title (`proposalTitle`), which is what it always was.
+ * Create Proposal prefill values (camelCase DTO keys read by `loadProposal`). The two
+ * titles stay independent; legacy records carry their single title as `proposalTitle`.
  */
 export function endorsementProposalPrefill(endorsement = {}) {
   const programTitle = String(endorsement?.programTitle ?? '').trim()
@@ -413,10 +362,8 @@ export function buildRejectionPayload(form = {}) {
   return { rejectionReason: String(form.rejectionReason ?? '').trim() }
 }
 
-// ==================== API ====================
-// Every call goes through the shared axios client, which attaches the bearer token.
-// The backend resolves the caller from that token, so nothing here can act on
-// another account's behalf.
+// Calls use the shared axios client (bearer token); the backend resolves the caller
+// from that token, so nothing here can act on another account's behalf.
 
 /** Every request the authenticated caller may see (own, or Dean-scoped). */
 export async function fetchEndorsementRequests({ status = '' } = {}) {
@@ -438,13 +385,8 @@ export async function fetchEndorsementEvents(id) {
 }
 
 /**
- * The audit trail ordered newest first, for display.
- *
- * The API returns the events oldest first (their chronological order). The Proponent's
- * History and the Dean's Audit History both read the most recent entry first, so the
- * order is applied here instead of changing the endpoint and every other consumer.
- * Entries with a missing or unparseable timestamp sort last; equal timestamps keep the
- * order the API returned, so the list is stable between refreshes.
+ * Audit trail ordered newest first (API returns oldest first). Missing/unparseable
+ * timestamps sort last; equal timestamps keep API order for stable refreshes.
  */
 export function sortEndorsementEventsNewestFirst(events) {
   const list = Array.isArray(events) ? [...events] : []
@@ -506,8 +448,8 @@ export async function fetchEndorsementDocument(id, { download = false } = {}) {
 }
 
 /**
- * The preserved versions of an issued letter, newest first. The current version is
- * flagged; older versions remain viewable and downloadable after a reissue.
+ * Preserved letter versions, newest first; the current version is flagged and older
+ * versions remain viewable/downloadable after a reissue.
  */
 export async function fetchEndorsementLetterVersions(id) {
   const response = await api.get(`${ENDORSEMENTS_ENDPOINT}/${id}/document/versions`)
@@ -536,9 +478,8 @@ export async function fetchCertificationDocument(id, { download = false } = {}) 
 }
 
 /**
- * Opens a fetched document Blob in a new tab (the in-app preview) or saves it
- * (the download). Preview and download request the same stored file, so what the
- * user sees is what they get.
+ * Opens a fetched Blob in a new tab (preview) or saves it (download); both request
+ * the same stored file.
  */
 export function openDocumentBlob(blob, fileName) {
   const url = window.URL.createObjectURL(blob)

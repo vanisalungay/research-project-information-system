@@ -15,14 +15,9 @@ import javax.sql.DataSource;
 import java.util.Map;
 
 /**
- * Starts the (optional) synthetic data steps from a request.
- *
- * <p>This endpoint used to live on {@code UserController} as a public, unconditional
- * route, which let anyone create the seven demonstration accounts - with published
- * passwords - in whatever database the application was pointed at. It now requires
- * an explicit opt-in ({@code rpis.seed.default-users.enabled}), the {@code RPS_ADMIN}
- * role is enforced in {@code SecurityConfig}, and the target database must be the
- * isolated test database, so a misconfiguration cannot write into production.
+ * Starts the optional synthetic data seeding from a request. Requires the
+ * {@code rpis.seed.default-users.enabled} opt-in, the {@code RPS_ADMIN} role
+ * (enforced in {@code SecurityConfig}), and the isolated test database.
  */
 @Slf4j
 @RestController

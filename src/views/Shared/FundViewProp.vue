@@ -1,9 +1,7 @@
 <template>
   <div>
     <div class="layout">
-      <!-- CONTENT -->
       <div>
-        <!-- HEADER -->
         <div class="page-header">
           <div>
             <h2>Community Development Program 2024</h2>
@@ -18,9 +16,7 @@
         </div>
 
         <div class="grid">
-          <!-- LEFT COLUMN -->
           <div class="left">
-            <!-- PROPOSAL INFO -->
             <section class="card">
               <h3>Proposal Information</h3>
 
@@ -67,7 +63,6 @@
               </div>
             </section>
 
-            <!-- TIMELINE -->
             <section class="card">
               <h3>Proposal History & Timeline</h3>
 
@@ -106,7 +101,6 @@
               </ul>
             </section>
 
-            <!-- OVCRIGE DECISION -->
             <section class="card highlight">
               <div class="decision-header">
                 <h3>OVCRIGE Decision</h3>
@@ -125,7 +119,6 @@
               </p>
             </section>
 
-            <!-- ACTIONS -->
             <section class="card">
               <h3>RII Actions</h3>
 
@@ -140,7 +133,6 @@
             </section>
           </div>
 
-          <!-- RIGHT COLUMN -->
           <aside class="right">
             <section class="card">
               <h3>Attachments</h3>
@@ -168,18 +160,14 @@
         </div>
       </div>
     </div>
-    <!-- DETAILED PROPOSAL MODAL -->
     <div v-if="showModal" class="modal-overlay">
       <div class="proposal-modal">
-        <!-- HEADER -->
         <div class="proposal-header">
           <button class="download-btn btn-download" @click="downloadForm">DOWNLOAD</button>
           <button class="close-btn" @click="showModal = false">✕</button>
         </div>
 
-        <!-- BODY -->
         <div class="proposal-body">
-          <!-- 1. PROJECT PROFILE -->
           <h4>1. PROJECT PROFILE</h4>
 
           <div class="two-column">
@@ -209,7 +197,6 @@
             College of Engineering – Department of Environmental Engineering
           </p>
 
-          <!-- 2. COOPERATING AGENCY/IES -->
           <h4>2. COOPERATING AGENCY/IES</h4>
           <p>
             <strong>A.</strong> Barangay San Miguel Local Government Unit<br />
@@ -220,7 +207,6 @@
             Quezon City, Metro Manila
           </p>
 
-          <!-- 3. SITE(S) OF IMPLEMENTATION -->
           <h4>3. SITE(S) OF IMPLEMENTATION</h4>
 
           <table class="impl-table">
@@ -257,11 +243,9 @@
             </tbody>
           </table>
 
-          <!-- 4. TYPE OF RESEARCH -->
           <h4>4. TYPE OF RESEARCH</h4>
           <p>◯ Basic &nbsp;&nbsp;&nbsp; ⬤ Applied</p>
 
-          <!-- 5. PRIORITY AGENDA -->
           <h4>5. PRIORITY AGENDA</h4>
           <p>◯ DAGAT PROGRAM – Commodity:</p>
           <p>◯ PUNLA PROGRAM – Priority Topic:</p>
@@ -269,21 +253,17 @@
           <p>◯ NEGOSYO PROGRAM – Sector:</p>
           <p>◯ TANGLAW PROGRAM – Sector:</p>
 
-          <!-- 6. INNOVATION GOALS -->
           <h4>6. INNOVATION GOALS</h4>
           <p>
             To develop a low-cost, community-operated water filtration system using locally
             available materials that improves access to clean drinking water in rural barangays.
           </p>
 
-          <!-- 7. SECTOR RELEVANCE -->
           <h4>7. SECTOR RELEVANCE</h4>
           <p>Environment; Public Health; Community Development</p>
 
-          <!-- 8. SDG -->
           <h4>8. APPLICABLE SUSTAINABLE DEVELOPMENT GOAL (SDG) ADDRESSED</h4>
 
-          <!-- 9. EXECUTIVE SUMMARY -->
           <h4>9. EXECUTIVE SUMMARY</h4>
           <p>
             This project aims to design, build, and implement a sustainable community-based water
@@ -295,7 +275,6 @@
             sustainability.
           </p>
 
-          <!-- 10. INTRODUCTION -->
           <h4>10. INTRODUCTION</h4>
 
           <p><strong>10.1 Rationale / Significance</strong></p>
@@ -326,14 +305,12 @@
             <li>To train local residents on system operation and maintenance.</li>
           </ul>
 
-          <!-- 11. REVIEW OF LITERATURE -->
           <h4>11. REVIEW OF LITERATURE</h4>
           <p>
             Previous studies highlight the effectiveness of slow-sand filtration and activated
             carbon in improving microbial and chemical water quality.
           </p>
 
-          <!-- 12. METHODOLOGY -->
           <h4>12. METHODOLOGY</h4>
           <ul>
             <li>Site assessment and community consultation</li>
@@ -391,13 +368,11 @@ export default {
 </script>
 
 <style scoped>
-/* BASE */
 * {
   box-sizing: border-box;
   font-family: var(--ui-font-ui);
 }
 
-/* LAYOUT */
 .layout {
   display: flex;
   /* Fill the content column (main.app-content) and let the page grow downward
@@ -406,14 +381,12 @@ export default {
   width: 100%;
 }
 
-/* CONTENT */
 .content {
   max-width: 1200px;
   margin: 0 auto;
   padding: 30px;
 }
 
-/* HEADER */
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -429,14 +402,12 @@ export default {
   margin-left: 10px;
 }
 
-/* GRID */
 .grid {
   display: grid;
   grid-template-columns: 3fr 1.2fr;
   gap: 20px;
 }
 
-/* CARDS */
 .card {
   background: white;
   border-radius: 12px;
@@ -448,7 +419,6 @@ export default {
   background: #f0fff6;
 }
 
-/* INFO GRID */
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -460,7 +430,6 @@ label {
   color: gray;
 }
 
-/* TIMELINE */
 .timeline {
   list-style: none;
   padding-left: 0;
@@ -488,14 +457,12 @@ label {
   background: #f1c40f;
 }
 
-/* BADGES */
 .badge {
   padding: 4px 10px;
   border-radius: 12px;
   font-size: var(--ui-font-caption);
 }
 
-/* DECISION */
 .score-bar {
   background: #ddd;
   border-radius: 6px;
@@ -510,7 +477,6 @@ label {
   border-radius: 6px;
 }
 
-/* ACTIONS */
 .actions {
   display: flex;
   gap: 10px;
@@ -532,7 +498,6 @@ label {
   font-weight: var(--ui-weight-bold);
 }
 
-/* FILES */
 .files {
   list-style: none;
   padding-left: 0;
@@ -551,7 +516,6 @@ label {
   border-radius: 8px;
 }
 
-/* MODAL */
 .modal-overlay {
   position: fixed;
   inset: 0;

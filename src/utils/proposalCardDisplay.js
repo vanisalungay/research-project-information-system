@@ -1,15 +1,6 @@
 /**
- * proposalCardDisplay.js
- * ---------------------------------------------------------------------------
- * Small presentation helpers for the OVCAF proposal information card. Every value the
- * card shows must come from the saved proposal record, so these helpers only reshape
- * data the card already has - they never invent a name, a college or a file.
- *
- *   initialsFromName('Andrea Mae Villanueva')            -> 'AV'
- *   collegeDisplayParts('College of ... (CELS)')         -> { name: 'College of ...', abbreviation: 'CELS' }
- *   fileTypeDescription('line-item-budget.pdf')          -> 'PDF document'
- *
- * Kept in one place so the card can be tested without parsing a Vue single-file component.
+ * Presentation helpers for the OVCAF proposal information card. They only reshape data
+ * from the saved proposal record and never invent a name, college or file.
  */
 
 // Honorifics and academic suffixes are not part of a person's initials.
@@ -46,13 +37,9 @@ export function initialsFromName(name) {
 const ABBREVIATION_STOP_WORDS = new Set(['of', 'and', 'the', 'for', 'in', 'on', 'at', 'to', 'a', 'an', '&'])
 
 /**
- * Split a saved college value into the full name and the abbreviation badge.
- *
- * The Create Proposal form stores the official value with its abbreviation in
- * parentheses, e.g. "College of Environment and Life Sciences (CELS)". The card shows
- * the name without the parentheses and the abbreviation as its own pill. A record
- * without the parentheses gets an abbreviation derived from the significant words, so
- * no value is invented. 'Unknown' (the OVCAF fallback) has no badge.
+ * Splits a saved college value into name and abbreviation badge. The official value
+ * stores the abbreviation in parentheses; without them an abbreviation is derived from
+ * significant words. 'Unknown' has no badge.
  *
  * @param {string} [college]
  * @returns {{ name: string, abbreviation: string }}

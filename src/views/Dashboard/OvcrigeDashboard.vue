@@ -1,6 +1,5 @@
 <template>
   <div class="end-page end-page--fluid dash-page">
-    <!-- ===================== HEADER ===================== -->
     <section class="dash-banner ovc-banner">
       <span class="dash-avatar" aria-hidden="true" v-html="icons.office"></span>
       <div class="dash-banner-text">
@@ -11,7 +10,6 @@
       </div>
     </section>
 
-    <!-- ===================== STATISTICS ===================== -->
     <section class="dash-stats ovc-stats">
       <div class="dash-stat dash-stat--blue">
         <div class="dash-stat-head">
@@ -46,9 +44,7 @@
       </div>
     </section>
 
-    <!-- ===================== PROPOSALS + NOTIFICATIONS ===================== -->
     <div class="dash-row dash-row--main ovc-main">
-      <!-- Latest Endorsed Proposals -->
       <section class="dash-section ovc-panel ovc-proposals">
         <header class="dash-section-head">
           <span class="dash-section-icon" v-html="icons.proposals"></span>
@@ -117,7 +113,6 @@
         </div>
       </section>
 
-      <!-- Notifications -->
       <section class="dash-section ovc-panel ovc-notifications-panel">
         <NotificationPreview
           compact
@@ -145,18 +140,12 @@ import NotificationPreview from '@/components/NotificationPreview.vue'
 import { statusTone } from '@/utils/statusTone.js'
 import { proposalStatusLabel } from '@/utils/proposalStatus.js'
 
-// The shared design layer of the role dashboards: the welcome banner, the statistic cards,
-// the section cards, the grid and the pastel accents (dashboard.css) plus the buttons, the
-// status pills and the table (endorsement.css). Importing them changes how this page looks
-// and nothing else - every request, binding and action below is unchanged.
+// Shared design layer for the role dashboards (dashboard.css + endorsement.css); these
+// imports change only how this page looks.
 import '@/assets/dashboard.css'
 import '@/assets/endorsement.css'
 
-/**
- * The icons of the page. They are inline SVGs on purpose: the application ships no icon
- * dependency, and one helper keeps every icon the same size, stroke and alignment. The map
- * is presentation only - no statistic, proposal or notification depends on it.
- */
+/** Inline SVGs because the app ships no icon dependency; presentation only. */
 const svg = (paths) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ` +
   `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
@@ -186,14 +175,10 @@ const icons = {
   ),
 }
 
-/**
- * The status pill tone comes from the one shared mapping (utils/statusTone.js); the status
- * text shown stays exactly what the record carries.
- */
+/** Status pill tones come from the shared mapping (utils/statusTone.js); text is unchanged. */
 
 const router = useRouter()
 
-// Dashboard data (will come from backend)
 const stats = ref({
   endorsed: 0,
   underReview: 0,
@@ -204,10 +189,8 @@ const stats = ref({
 const proposals = ref([])
 
 /**
- * The preview shows the five latest proposals that are in OVCRIGE's pipeline, newest
- * submission first. The full array remains the source of the statistic cards; this only
- * removes proposals that have not been endorsed to OVCRIGE (and finished projects) from
- * the table, and shortens it to five.
+ * The preview shows the five latest proposals in OVCRIGE's pipeline, newest submission
+ * first; the full array still feeds the statistic cards.
  */
 const latestEndorsed = computed(() =>
   latestProposalSnippets(
@@ -220,11 +203,9 @@ const loading = ref(true)
 
 const loadDashboard = async () => {
   try {
-    // Fetch proposals relevant to the OVCRIGE workflow. Ordering is done by the server
-    // on the real submission event (submitted_at), so a record's last edit or the order
-    // the rows happen to be stored in can never decide what appears first. The returned
-    // statuses are included only because the "For Revision" card counts them; the table
-    // itself is filtered to the pipeline below.
+    // Ordered by the server on the real submission event (submitted_at), so last edits or
+    // stored row order never decide what appears first. The extra statuses are fetched
+    // only for the "For Revision" card count; the table filters to the pipeline below.
     const proposalResponse = await api.get('/api/proposals', {
       params: {
         statusIn: [...OVCRIGE_DASHBOARD_FETCH_STATUSES],
@@ -274,14 +255,7 @@ const goToReview = id => {
 </script>
 
 <style scoped>
-/* ============================================================================
-   OVCRIGE dashboard presentation.
-
-   The page reuses the shared design layer: assets/dashboard.css provides the welcome
-   banner, the statistic cards, the section cards, the grid and the pastel accents, and
-   assets/endorsement.css provides the buttons, the status pills and the table. Only what
-   is specific to this screen is declared here, so nothing can leak into another page.
-   ============================================================================ */
+/* Reuses assets/dashboard.css and endorsement.css; only this screen's rules live here. */
 
 /* The banner avatar carries an icon injected with v-html, so it is reached through :deep(). */
 .dash-avatar :deep(svg) {
@@ -290,9 +264,8 @@ const goToReview = id => {
   stroke-width: 1.8;
 }
 
-/* ===== Banner =====
-   A compact content-area heading: the shared branded gradient and gold hairline stay,
-   with a tighter vertical rhythm so it reads as a section heading, not a hero block. */
+/* Compact content-area heading: the shared branded gradient and gold hairline stay, with a
+   tighter vertical rhythm so it reads as a section heading, not a hero block. */
 .dash-banner.ovc-banner {
   padding: 18px 22px;
   gap: 16px;
@@ -318,9 +291,8 @@ const goToReview = id => {
   max-width: 72ch;
 }
 
-/* ===== Statistic cards =====
-   Four in one row on wide screens, two-up then one-up as space tightens. The count is the
-   dominant element; the icon sits in a small tinted container beside the label. */
+/* Four in one row on wide screens, two-up then one-up as space tightens; the count is
+   dominant and the icon sits in a tinted container beside the label. */
 .dash-stats.ovc-stats {
   gap: 14px;
 }
@@ -377,10 +349,8 @@ const goToReview = id => {
   }
 }
 
-/* ===== Panels =====
-   The proposal panel gets the larger share because the table needs horizontal room; the
-   notification panel gets the remaining third. Both reuse the shared .dash-section shell
-   (background, border, shadow and dark theme) and only tighten its spacing. */
+/* The proposal panel gets the larger share for the table; the notification panel gets the
+   remaining third. Both reuse .dash-section and only tighten its spacing. */
 .dash-row--main.ovc-main {
   align-items: stretch;
 }
@@ -413,7 +383,6 @@ const goToReview = id => {
   }
 }
 
-/* ===== Section links (the "View All" controls) ===== */
 .section-link {
   display: inline-flex;
   align-items: center;
@@ -444,10 +413,9 @@ const goToReview = id => {
   line-height: var(--ui-line-none);
 }
 
-/* ===== Endorsed proposals table =====
-   Fixed column widths keep the title readable and stop the status/action columns from
-   being squeezed. When the panel is narrower than the 880px six-column minimum, the table
-   scrolls inside .end-table-scroll; the page itself never scrolls sideways. */
+/* Fixed column widths keep the title readable and stop the status/action columns from being
+   squeezed. Below the six-column minimum the table scrolls inside .end-table-scroll; the
+   page itself never scrolls sideways. */
 .end-page--fluid .ovc-table {
   width: 100%;
   min-width: 800px;
@@ -566,7 +534,6 @@ const goToReview = id => {
   white-space: nowrap;
 }
 
-/* ===== Small screens ===== */
 @media (max-width: 720px) {
   .dash-banner.ovc-banner {
     padding: 16px 18px;

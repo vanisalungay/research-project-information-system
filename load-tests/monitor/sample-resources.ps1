@@ -3,17 +3,10 @@
     Samples backend CPU/memory and PostgreSQL connection usage during a load test.
 
 .DESCRIPTION
-    k6 reports what the clients experienced. This sampler records what the server was
-    doing at the same time, which is what turns "it was slow" into "the connection
-    pool was exhausted":
-
-      * the backend JVM: CPU seconds used, working set (RSS), thread count, handles;
-      * PostgreSQL: how many backends are connected, how many are active versus idle,
-        how many are waiting on a lock, and the longest running query.
-
-    One CSV row is appended per interval. The database is only ever read
-    (pg_stat_activity / pg_stat_database), so this is safe to run against any
-    database, including production.
+    Samples server-side metrics alongside k6: backend JVM CPU, RSS, threads and
+    handles, and PostgreSQL connection counts, lock waits and longest query.
+    Appends one CSV row per interval. Read-only (pg_stat_activity /
+    pg_stat_database), so safe against any database, including production.
 
 .PARAMETER BackendProcessId
     PID of the backend JVM to sample. Defaults to the newest java process whose
@@ -87,10 +80,8 @@ while (((Get-Date) - $startedAt).TotalSeconds -lt $DurationSeconds) {
     $cpuSeconds = $process.TotalProcessorTime.TotalSeconds
     $elapsed = [math]::Round(($now - $startedAt).TotalSeconds, 1)
 
-    # One read-only query that returns every connection figure at once.
-    # clock_timestamp() (not now()) is used because now() is the transaction start
-    # time, which makes a query that began during the transaction look like it has
-    # negative duration.
+    # One read-only query returns all connection figures at once. clock_timestamp()
+    # (not now(), the transaction start time) avoids negative query durations.
     $sql = @"
 SELECT
   (SELECT count(*) FROM pg_stat_activity WHERE datname = '$Database')::text || ',' ||

@@ -25,53 +25,32 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The activity history of the signed-in administrator.
- *
- * <p>Two responsibilities, both keyed to the authenticated principal:
- *
- * <ul>
- *   <li><b>Recording.</b> {@link #success} / {@link #failed} are called by the
- *       business services after an operation has actually happened. The actor is
- *       read from the Spring Security context - never from a request body - so an
- *       entry can only ever name the caller who really performed the action.</li>
- *   <li><b>Reading.</b> {@link #page} and {@link #find} are scoped to that same
- *       principal, which is what stops one administrator seeing another's
- *       history. No query in this class can return somebody else's rows.</li>
- * </ul>
- *
- * <p>Recording joins the caller's transaction: the activity row and the administrative
- * change commit together, so the log never reports an action that was rolled back. A
- * refused audit insert therefore fails the operation too - which is why the allowed
- * action/module vocabulary is kept in step with the database CHECK constraints by
- * {@code ActivityLogConstraintCoverageTest}, and why the new values are added by a
- * migration before the code that writes them is deployed.
- *
- * <p>Nothing sensitive is ever recorded. Callers pass the account or object name
- * and the change that was made; a password, a temporary password, a token and a
- * signature are not parameters of any method here.
+ * Activity history of the authenticated administrator: the actor is read from the Spring
+ * Security context (never a request body) and reads are scoped to that principal.
+ * Recording joins the caller's transaction, so a rolled-back action leaves no log and a
+ * refused audit insert fails the operation. The action/module vocabulary must stay in
+ * sync with the database CHECK constraints via {@code ActivityLogConstraintCoverageTest}.
+ * Passwords, tokens and signatures are never recorded.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ActivityLogService {
 
-    /** One page of the table, when the caller does not ask for a size. */
     static final int DEFAULT_PAGE_SIZE = 10;
 
-    /** The largest page a caller may ask for, so one request cannot pull the whole history. */
+    /** Caps one request so it cannot pull the whole history. */
     static final int MAX_PAGE_SIZE = 100;
 
     private final ActivityLogRepository activityLogRepository;
     private final UserRepository userRepository;
     private final CurrentUser currentUser;
 
-    /** Records a completed action for the authenticated caller. */
     @Transactional
     public void success(String action, String module, String description, String details) {
         record(action, module, description, details, ActivityLog.STATUS_SUCCESS);
     }
 
-    /** Records an action that was attempted and failed, where that is worth keeping. */
     @Transactional
     public void failed(String action, String module, String description, String details) {
         record(action, module, description, details, ActivityLog.STATUS_FAILED);
@@ -82,8 +61,7 @@ public class ActivityLogService {
         try {
             Long actorId = currentUser.getUserId();
             if (actorId == null) {
-                // Background or seeding work with no signed-in actor: there is nobody to
-                // attribute it to, and a nameless entry would be misleading.
+                // Background or seeding work has no signed-in actor to attribute.
                 return;
             }
             ActivityLog entry = new ActivityLog();
@@ -96,22 +74,13 @@ public class ActivityLogService {
             entry.setStatus(status == null ? ActivityLog.STATUS_SUCCESS : status);
             activityLogRepository.save(entry);
         } catch (Exception e) {
-            // The row is written in the caller's transaction, so this normally means the
-            // action is about to roll back with it. The reason is logged rather than lost;
-            // the vocabulary is kept valid by the migration + coverage test above.
+            // The row shares the caller's transaction, so this normally means the action
+            // is about to roll back with it.
             log.warn("Could not record the activity '{}' ({}): {}", action, module, e.getMessage());
         }
     }
 
-    /**
-     * One page of the caller's own history, newest first.
-     *
-     * @param search free text matched against the description and the module
-     * @param module exact module name, or {@code null} for every module
-     * @param status {@code SUCCESS} / {@code FAILED}, or {@code null} for both
-     * @param from   inclusive start date, or {@code null}
-     * @param to     inclusive end date, or {@code null}
-     */
+    /** One page of the caller's own history, newest first; dates are inclusive. */
     @Transactional(readOnly = true)
     public ActivityLogPageResponse page(String search, String module, String status,
             LocalDate from, LocalDate to, Integer page, Integer size) {
@@ -156,18 +125,13 @@ public class ActivityLogService {
         return ActivityLogPageResponse.of(activityLogRepository.findAll(specification, pageable));
     }
 
-    /** The modules the caller has entries for, so the filter offers real values only. */
+    /** Distinct modules present in the caller's entries. */
     @Transactional(readOnly = true)
     public List<String> modules() {
         return activityLogRepository.findDistinctModulesForUser(currentUser.requireUserId());
     }
 
-    /**
-     * One entry of the caller's own history.
-     *
-     * @throws ResponseStatusException 404 when the entry belongs to somebody else, so
-     *         the endpoint never confirms that another administrator's entry exists
-     */
+    /** Returns 404 for another administrator's entry so its existence is not confirmed. */
     @Transactional(readOnly = true)
     public ActivityLog find(Long id) {
         Long actorId = currentUser.requireUserId();
@@ -176,13 +140,7 @@ public class ActivityLogService {
                         "Activity not found."));
     }
 
-    /**
-     * The authenticated caller's id, or {@code null}.
-     *
-     * <p>Used by callers that need to compare the actor with the record they just
-     * changed - updating your own profile is not the same activity as updating
-     * somebody else's account.
-     */
+    /** Lets callers compare the actor with the record being changed (own vs. someone else's profile). */
     public Long currentActorId() {
         return currentUser.getUserId();
     }

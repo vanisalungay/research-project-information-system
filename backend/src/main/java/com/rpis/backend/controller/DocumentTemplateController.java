@@ -40,8 +40,6 @@ public class DocumentTemplateController {
 
     private final DocumentTemplateService documentTemplateService;
 
-    // ==================== READ ====================
-
     /** The templates the authenticated caller may see. */
     @GetMapping
     public ResponseEntity<List<DocumentTemplateResponse>> list() {
@@ -83,8 +81,6 @@ public class DocumentTemplateController {
                 versionNumber), download);
     }
 
-    // ==================== REPLACE ====================
-
     /**
      * Replaces the active template of a scope with a new PDF. The role and ownership
      * checks run here in the service, not only in the UI; the previous version is kept
@@ -96,8 +92,6 @@ public class DocumentTemplateController {
         return ResponseEntity.ok(documentTemplateService.replace(DocumentTemplateType.fromSlug(type),
                 file));
     }
-
-    // ==================== SUPPORT ====================
 
     private static ResponseEntity<InputStreamResource> stream(
             DocumentTemplateService.StoredTemplate template, boolean download) {

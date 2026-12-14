@@ -4,7 +4,6 @@ import lombok.Data;
 
 import java.util.List;
 
-/** One page of submitted reports visible to OVCAF. */
 @Data
 public class OvcafQuarterlyReportPageResponse {
 

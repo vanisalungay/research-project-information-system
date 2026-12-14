@@ -1,14 +1,6 @@
 /**
- * proposalActionLabels.test.js
- * ---------------------------------------------------------------------------
- * Guards the proposal action button labels of the REC and OVCRIGE modules.
- *
- * The labels were shortened to REVIEW and VIEW. What must not change with them is the
- * behaviour behind the buttons: each one still calls the same handler, which still opens the
- * same page for the same proposal id. The files are read as text - the technique
- * navigation.test.js and the dashboard guard tests already use - so this needs no browser.
- *
- * Run with: npm test
+ * Guards REC and OVCRIGE proposal action labels (REVIEW/VIEW) and that each still calls
+ * the same handler and destination. Pages are read as text.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

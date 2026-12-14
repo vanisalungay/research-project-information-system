@@ -9,14 +9,10 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * On application startup, backfills a "Version 1 – Original Submission" snapshot
- * for proposals that were submitted before the version-history feature existed.
- *
- * <p>Both steps are idempotent, but they read the whole proposal table and write
- * wherever they find a gap. With several instances starting together behind a load
- * balancer that is duplicated work on the shared database, so the runner is off by
- * default and enabled deliberately (for example for a single maintenance instance)
- * through {@code rpis.bootstrap.proposal-version-backfill.enabled}.
+ * On startup, backfills a "Version 1 – Original Submission" snapshot for proposals submitted
+ * before version history existed. Both steps are idempotent but scan the whole proposal
+ * table, so the runner is off by default and enabled deliberately (for example on a single
+ * maintenance instance) via {@code rpis.bootstrap.proposal-version-backfill.enabled}.
  */
 @Slf4j
 @Component

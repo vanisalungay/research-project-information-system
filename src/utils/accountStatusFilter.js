@@ -1,23 +1,12 @@
 /**
- * accountStatusFilter.js
- * ---------------------------------------------------------------------------
- * The status filter of the administrator's User Accounts page.
+ * Client-side status filter for the administrator's User Accounts page. GET /api/users
+ * returns the whole list and the page pages/searches locally, so search, status filter
+ * and pagination operate on one result set and the page counter stays accurate.
  *
- * The filter is client-side: GET /api/users returns the whole account list and the
- * page already pages and searches it locally, so a status filter belongs in the same
- * pass rather than in a second request. That keeps the search, the status filter and
- * the pagination working on ONE result set - the page counter always describes the
- * rows the selected filter actually produced.
- *
- * The values are the account statuses the backend really stores
- * (UserService: PENDING, APPROVED, REJECTED, INACTIVE). The wording and the colour
- * of each one come from the shared status catalog, never from this file.
- *
- * `REVOKED` is deliberately NOT an account status here: it is the state of a Dean
- * *appointment* (DeanAssignment), not of the account, which stays APPROVED. A filter
- * for it would have to invent an account status the system does not have.
- *
- * Verifiable without a browser - see accountStatusFilter.test.js.
+ * Values are the stored account statuses (PENDING, APPROVED, REJECTED, INACTIVE);
+ * wording and colour come from the shared status catalog. `REVOKED` is deliberately
+ * not an account status: it is a Dean *appointment* state (DeanAssignment), while the
+ * account stays APPROVED.
  */
 import {
   ACCOUNT_STATUS_LABELS,
@@ -47,10 +36,8 @@ export function matchesAccountStatus(user, status) {
 }
 
 /**
- * The filter options, with the real number of accounts in each. Every status the
- * backend supports is offered even when no account currently holds it (so an empty
- * queue is visible as empty), and a status found in the data but not in the catalog
- * is appended rather than hidden. No status is invented.
+ * Filter options with real per-status counts. Every supported status is offered even
+ * when empty, and uncatalogued statuses found in the data are appended, not hidden.
  *
  * @param {Array<object>} users the loaded account list
  * @returns {Array<{value: string, label: string, count: number}>}

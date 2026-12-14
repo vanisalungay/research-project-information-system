@@ -9,14 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Serializes a list of stable string identifiers — the RIIDE priority-agenda
- * program keys and the standard announcement reminder ids of a Proposal
- * Announcement — to/from a TEXT column holding a JSON array.
- * <p>
- * Follows the same persistence pattern as {@link ObjectiveListConverter} and
- * {@link WorkplanDataConverter}: a null or unreadable column yields an empty
- * list, so announcement rows created before these columns existed stay readable
- * and editable.
+ * Serializes a list of stable string identifiers (RIIDE priority-agenda program keys,
+ * announcement reminder ids) to/from a TEXT column holding a JSON array. A null or
+ * unreadable column yields an empty list so older rows stay readable and editable.
  */
 @Converter
 public class StringListConverter implements AttributeConverter<List<String>, String> {

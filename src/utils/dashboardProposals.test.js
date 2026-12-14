@@ -1,10 +1,6 @@
 /**
- * dashboardProposals.test.js
- * ---------------------------------------------------------------------------
- * Pins down the dashboard preview rule: at most five distinct proposals, newest
- * first, without changing the full list the dashboard uses for its counts.
- *
- * Run with: npm test
+ * Dashboard preview rule: at most five distinct proposals, newest first, without
+ * changing the full list used for counts.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -46,12 +42,10 @@ test('the requested date field wins, with the known fields as fallbacks', () => 
     { id: 1, createdAt: '2026-11-01T10:00:00', updatedAt: '2026-11-09T10:00:00' },
     { id: 2, createdAt: '2026-11-05T10:00:00', updatedAt: '2026-11-02T10:00:00' },
   ]
-  // Newest submission first.
   assert.deepEqual(
     latestProposalSnippets(rows, { dateField: 'createdAt' }).map((p) => p.id),
     [2, 1],
   )
-  // Newest status change first.
   assert.deepEqual(
     latestProposalSnippets(rows, { dateField: 'updatedAt' }).map((p) => p.id),
     [1, 2],

@@ -8,20 +8,16 @@
     </div>
     <p v-if="downloadError" class="error-text download-error" role="alert">{{ downloadError }}</p>
 
-    <!-- Loading -->
     <div v-if="loading" class="card center">
       <p>Loading proposal details...</p>
     </div>
 
-    <!-- Error -->
     <div v-else-if="error" class="card center">
       <p class="error-text">{{ error }}</p>
       <BackButton label="Back to Dashboard" to="/oc-dashboard" style="margin-top:12px;" />
     </div>
 
-    <!-- Proposal Content -->
     <div v-else class="layout">
-      <!-- LEFT COLUMN -->
       <div class="left-col">
         <div class="card proposal-card">
           <div class="proposal-header">
@@ -80,7 +76,6 @@
         </div>
       </div>
 
-      <!-- RIGHT COLUMN -->
       <div class="right-col">
         <!-- Status Timeline: the real audited status transitions, newest first. The
              entries are built from GET /api/proposals/{id}/status-history in
@@ -165,7 +160,6 @@
       </div>
     </div>
 
-    <!-- CONFIRMATION MODAL -->
     <div v-if="showConfirm" class="modal-overlay" @click.self="closeConfirm">
       <div class="modal so-modal">
         <div class="modal-header">
@@ -176,7 +170,6 @@
           <div class="check-icon">&#10003;</div>
           <h4>Approve This Proposal?</h4>
 
-          <!-- Special Order Fields -->
           <div class="so-section">
             <div class="so-field">
               <label class="so-label">Special Order (SO) Number <span class="required">*</span></label>
@@ -290,7 +283,6 @@
       </div>
     </div>
 
-    <!-- RETURN CONFIRMATION MODAL -->
     <div v-if="showReturnConfirm" class="modal-overlay" @click.self="closeReturn">
       <div class="modal">
         <div class="modal-header">
@@ -319,7 +311,6 @@
       </div>
     </div>
 
-    <!-- REJECTION CONFIRMATION MODAL -->
     <div v-if="showRejectConfirm" class="modal-overlay" @click.self="closeReject">
       <div class="modal">
         <div class="modal-header">
@@ -362,7 +353,6 @@
       </div>
     </div>
 
-    <!-- SUCCESS MODAL -->
     <div v-if="showSuccess" class="modal-overlay" @click.self="handleSuccessClose">
       <div class="modal success-modal">
         <div class="modal-body">
@@ -437,7 +427,6 @@ export default {
       loading: true,
       error: null,
       showConfirm: false,
-      /** The Special Order template preview/replace modal. */
       showSoTemplate: false,
       showReturnConfirm: false,
       showRejectConfirm: false,
@@ -454,20 +443,16 @@ export default {
       returnError: '',
       rejectRemarks: '',
       rejectError: '',
-      // Audited status transitions for the Approval Trail, newest first from the API.
       statusHistory: [],
       historyError: '',
-      // SO draft state
       draftSaving: false,
       draftError: '',
       draftMessage: '',
       removeSavedSoFile: false,
       showDiscardConfirm: false,
       formSnapshot: '',
-      // Proposal details document
       downloadLoading: false,
       downloadError: '',
-      // Field-level remarks of the active revision round.
       PROPOSAL_FIELD_SECTIONS,
       remarksResponse: null,
       remarksError: '',
@@ -478,23 +463,18 @@ export default {
       return buildFieldRemarkIndex(this.remarksResponse)
     },
     /**
-     * The Approval Trail: recorded status transitions plus the workflow milestones the
-     * card has always shown, ordered newest first by the raw event timestamp. The
-     * builder also keeps every history row that is not folded into a milestone, so no
-     * recorded event is dropped by the display.
+     * Recorded transitions plus the workflow milestones, newest first by raw event
+     * timestamp; no recorded history row is dropped by the display.
      */
     approvalTrail() {
       return buildProposalTimeline(this.proposal, this.statusHistory)
     },
-    /** True only while the proposal is still waiting for the Chancellor. */
     atOc() {
       return String(this.proposal?.status ?? '').trim().toUpperCase() === 'FOR_OC_APPROVAL'
     },
-    /** The SO document saved by an earlier draft (empty when there is none). */
     savedSoFileName() {
       return isSoDraft(this.proposal) ? soDraftFileLabel(this.proposal) : ''
     },
-    /** The file the form currently represents, saved or newly picked. */
     currentSoFileName() {
       if (this.soFile) return this.soFile.name
       if (this.removeSavedSoFile) return ''
@@ -514,10 +494,8 @@ export default {
       return this.draftSaving || this.soUploading || this.actionLoading
     },
     /**
-     * The approval is a single workflow action in both routes: it records the Special
-     * Order and moves the proposal to Implementation Approved. The budget route was
-     * already decided by OVCRIGE, so the label never promises a forwarding that the
-     * Chancellor's Office does not perform.
+     * Both routes record the Special Order and move to Implementation Approved; the
+     * budget route was decided by OVCRIGE, so the label never promises forwarding.
      */
     approvalActionLabel() {
       return 'Approve & Issue Special Order'
@@ -545,9 +523,8 @@ export default {
     // opened it.
     isSoDraft,
     /**
-     * The audited status transitions of this proposal. The endpoint already returns
-     * them newest first; the timeline builder re-sorts by the raw timestamp so the
-     * display never depends on the order a formatted date string happened to produce.
+     * Fetches the audited transitions; the timeline builder re-sorts by raw timestamp
+     * so display order never depends on a formatted date string.
      */
     async loadStatusHistory() {
       if (!this.proposal.id) return
@@ -574,7 +551,6 @@ export default {
         minute: '2-digit',
       })
     },
-    /** A readable size for the selected attachment (e.g. "1.4 MB"). */
     formatFileSize(bytes) {
       const size = Number(bytes)
       if (!Number.isFinite(size) || size <= 0) return '0 KB'
@@ -638,13 +614,10 @@ export default {
       }
     },
     /**
-     * Restores the SO form from the proposal. Only a saved draft (or a proposal
-     * being reopened) owns `remarks`: on an untouched proposal that field may hold
-     * the REC reviewer's comment and must never appear as the Chancellor's notes.
-     *
-     * The budget route is a stored property of the record (needs_budget) decided by
-     * OVCRIGE when it forwarded the proposal. The page only displays it; an unrecorded
-     * route (legacy record) is simply shown as such.
+     * Restores the SO form from the proposal. On an untouched proposal `remarks` may
+     * hold the REC reviewer's comment and must never appear as Chancellor's notes.
+     * The budget route is the stored `needs_budget` property; an unrecorded legacy
+     * route is shown as such.
      */
     applyProposalPrefill() {
       const draft = isSoDraft(this.proposal)
@@ -752,7 +725,6 @@ export default {
     },
     confirmDiscard() {
       this.showDiscardConfirm = false
-      // Restore the values that are actually saved on the proposal.
       this.applyProposalPrefill()
       this.hideConfirm()
     },
@@ -844,10 +816,6 @@ export default {
         this.downloadLoading = false
       }
     },
-    /**
-     * "Approve & Issue Special Order" opens the confirmation. The budget route was
-     * already decided by OVCRIGE, so there is nothing to select first.
-     */
     openApproval() {
       if (this.busy || !this.atOc) return
       this.approvalError = ''
@@ -876,9 +844,8 @@ export default {
       this.rejectError = ''
     },
     /**
-     * Re-read the proposal after an action so the page shows the status the server
-     * actually stored. Deliberately quiet: a failed refresh must not replace the
-     * confirmed result with a page error.
+     * Re-reads the stored proposal so the page shows the status the server actually
+     * saved; a failed refresh must not replace the confirmed result with a page error.
      */
     async refreshProposalState() {
       const proposalId = this.proposal.id || this.$route.params.id
@@ -1093,7 +1060,6 @@ export default {
   padding: 60px 40px !important;
 }
 
-/* Layout */
 .layout {
   display: grid;
   grid-template-columns: 1fr 420px;
@@ -1107,7 +1073,6 @@ export default {
   }
 }
 
-/* Cards */
 .card {
   background: #fff;
   border-radius: 14px;
@@ -1126,7 +1091,6 @@ export default {
   border-bottom: 2px solid #f1f5f9;
 }
 
-/* Proposal Header */
 .proposal-header {
   display: flex;
   justify-content: space-between;
@@ -1153,7 +1117,6 @@ export default {
   flex-shrink: 0;
 }
 
-/* Meta Grid */
 .proposal-meta {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr 1fr;
@@ -1181,7 +1144,6 @@ export default {
   font-size: var(--ui-font-small);
 }
 
-/* Summary */
 .summary-text {
   font-size: var(--ui-font-body);
   color: #475569;
@@ -1190,7 +1152,6 @@ export default {
   margin: 0;
 }
 
-/* Textarea */
 textarea {
   width: 100%;
   min-height: 130px;
@@ -1209,7 +1170,6 @@ textarea:focus {
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
 }
 
-/* Timeline */
 .timeline {
   display: flex;
   flex-direction: column;
@@ -1297,7 +1257,7 @@ textarea:focus {
   color: #b45309 !important;
 }
 
-/* Budget Route (read-only: OVCRIGE decided it before the proposal arrived) */
+/* Read-only: OVCRIGE decided the route before the proposal arrived. */
 .budget-desc {
   font-size: var(--ui-font-caption);
   color: var(--ui-text-muted);
@@ -1338,7 +1298,6 @@ textarea:focus {
   text-transform: uppercase;
 }
 
-/* Action Buttons */
 .action-buttons {
   display: flex;
   gap: 12px;
@@ -1415,13 +1374,11 @@ textarea:focus {
   color: #475569;
 }
 
-/* Error */
 .error-text {
   color: #dc2626;
   font-size: var(--ui-font-small);
 }
 
-/* Modal */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -1545,7 +1502,6 @@ textarea:focus {
   cursor: not-allowed;
 }
 
-/* SO Modal Styles */
 .so-modal {
   width: 500px;
 }
@@ -1629,7 +1585,6 @@ textarea:focus {
   line-height: var(--ui-line-body);
 }
 
-/* The selected file's size sits beside its name. */
 .file-size {
   flex-shrink: 0;
   font-size: var(--ui-font-caption);
@@ -1719,7 +1674,6 @@ textarea:focus {
   color: #991b1b;
 }
 
-/* The SO document already stored by a draft. */
 .saved-file {
   background: #eff6ff;
   border-color: #bfdbfe;
@@ -1756,7 +1710,6 @@ textarea:focus {
   color: #b45309;
 }
 
-/* Draft save feedback inside the modal. */
 .draft-success {
   margin-top: 14px !important;
   padding: 10px 14px;

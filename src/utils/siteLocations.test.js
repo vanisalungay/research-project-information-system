@@ -1,10 +1,5 @@
 /**
- * siteLocations.test.js
- * ---------------------------------------------------------------------------
- * The one-row shape of a Site of Implementation. The dropdown data and cascade
- * are the section-01 ones; this only checks the defaults and the saved values.
- *
- * Run with: npm test
+ * Defaults and saved-value shaping for a Site of Implementation row.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

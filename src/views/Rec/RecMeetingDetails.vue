@@ -1,6 +1,5 @@
 <template>
   <div class="meeting-container">
-    <!-- HEADER -->
     <div class="meeting-header">
       <div>
         <h2 class="title">
@@ -27,23 +26,18 @@
       </div>
     </div>
 
-    <!-- LOADING -->
     <div v-if="loading" class="loading-state">
       <p>Loading proposal details...</p>
     </div>
 
-    <!-- ERROR -->
     <div v-else-if="error" class="error-state">
       <p>{{ error }}</p>
       <BackButton :navigate="false" @click="goBack" />
     </div>
 
-    <!-- CONTENT -->
     <div v-else class="content-grid">
-      <!-- LEFT -->
       <div class="left">
 
-        <!-- PROJECT PROFILE -->
         <div class="card">
           <h3>Project Profile</h3>
 
@@ -104,13 +98,11 @@
           </div>
         </div>
 
-        <!-- COOPERATING AGENCIES -->
         <div class="card">
           <h3>Cooperating Agencies</h3>
           <p>{{ proposal.cooperatingAgencies || 'Not provided' }}</p>
         </div>
 
-        <!-- SITES -->
         <div class="card">
           <h3>Sites of Implementation</h3>
 
@@ -141,25 +133,21 @@
           </p>
         </div>
 
-        <!-- EXECUTIVE SUMMARY -->
         <div class="card">
           <h3>Executive Summary</h3>
           <p>{{ proposal.executiveSummary || 'Not provided' }}</p>
         </div>
 
-        <!-- METHODOLOGY -->
         <div class="card">
           <h3>Methodology</h3>
           <p>{{ proposal.methodology || 'Not provided' }}</p>
         </div>
 
-        <!-- EXPECTED OUTPUTS -->
         <div class="card">
           <h3>Expected Outputs</h3>
           <p>{{ proposal.expectedOutputs || 'Not provided' }}</p>
         </div>
 
-        <!-- MEETING DETAILS -->
         <div class="card">
           <h3>Meeting Details</h3>
 
@@ -190,7 +178,6 @@
         </div>
       </div>
 
-      <!-- RIGHT -->
       <div class="right">
         <div class="card">
           <h3>Attachments</h3>

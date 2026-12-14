@@ -1,14 +1,7 @@
 /**
- * ovcafQuarterlyReports.test.js
- * ---------------------------------------------------------------------------
- * Guards the OVCAF Quarterly Reports page and its read-only contract:
- *  - the sidebar item and route replace "Financial Reports";
- *  - the page lists real submitted reports through OVCAF's own read-only API;
- *  - the table columns and filters required by the office are present;
- *  - ordering defaults to Date Submitted, newest first;
- *  - reports are viewed with the shared components and never edited.
- *
- * Run with: npm test
+ * OVCAF Quarterly Reports source-text checks: read-only endpoint listing, required
+ * columns and filters, default Date Submitted newest first, shared read-only viewers,
+ * and the sidebar/route replacing "Financial Reports".
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

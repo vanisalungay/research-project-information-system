@@ -1,16 +1,6 @@
 /**
- * ocDashboard.test.js
- * ---------------------------------------------------------------------------
- * Guards the Chancellor dashboard's structure (src/views/Dashboard/OCDashboard.vue) after
- * its restyle to match the other role dashboards.
- *
- * The page is a Vue component, so nothing type-checks the things a redesign can break: a
- * statistic turned into a hardcoded number, a status filter dropped from either fetch, a
- * table column renamed, or the Review & Approve action losing its route. The file is read
- * as text here - the technique the other dashboard tests use - and each check states the
- * mistake it prevents.
- *
- * Run with: npm test
+ * Chancellor dashboard (OCDashboard.vue) source-text checks: data-bound statistics,
+ * status filters on both fetches, table columns and the Review & Approve route.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

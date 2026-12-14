@@ -46,18 +46,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The wire contract of the Request for Endorsement endpoint, exercised through the real
- * Spring MVC and Spring Security stack.
- *
- * <p>It pins Program Title and Project Title as two separate JSON fields: they are
- * accepted and returned independently, and the deprecated single-title field
- * ({@code proposalTitle}) is still read and written as the PROJECT title. This is the
- * contract the Request for Endorsement form posts, the Dean screens display and the
- * Create Proposal carry-over reads, so a rename or a swap on either side fails here
- * instead of silently showing the wrong title to the Proponent or the Dean.
- *
- * <p>Runs against the isolated {@code rpis_test} database only, and every request is
- * rolled back with the test transaction.
+ * Wire contract of the Request for Endorsement endpoint through the real MVC/security
+ * stack. Pins Program Title and Project Title as separate fields, with deprecated
+ * {@code proposalTitle} still mapping to the project title, shared by the form, Dean
+ * screens and Create Proposal carry-over. Runs against {@code rpis_test} and rolls back.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -94,8 +86,7 @@ class EndorsementRequestApiTest {
     void setUp() {
         jdbcTemplate.execute("TRUNCATE TABLE endorsement_request_events RESTART IDENTITY CASCADE");
         jdbcTemplate.execute("TRUNCATE TABLE certifications RESTART IDENTITY CASCADE");
-        // Plain request-id column, so the Hibernate-built test schema has no FK to cascade
-        // through; clear the version history explicitly.
+        // Plain request-id column has no FK cascade in the Hibernate test schema.
         jdbcTemplate.execute("TRUNCATE TABLE endorsement_letter_versions RESTART IDENTITY CASCADE");
         jdbcTemplate.execute("TRUNCATE TABLE endorsement_requests RESTART IDENTITY CASCADE");
         jdbcTemplate.execute("TRUNCATE TABLE proposal_announcements RESTART IDENTITY CASCADE");
@@ -112,8 +103,6 @@ class EndorsementRequestApiTest {
         proponentId = proponent.getId();
         proponentToken = tokenService.generateToken(proponent.getId(), proponent.getRole());
 
-        // The Dean authorized for the college of the request below, with the electronic
-        // signature the official letter is signed with.
         User dean = new User();
         dean.setName("Dean Maria Santos");
         dean.setEmail("api.dean@msunaawan.edu.ph");
@@ -135,7 +124,6 @@ class EndorsementRequestApiTest {
         callId = announcementRepository.saveAndFlush(call).getId();
     }
 
-    /** A real PNG, so the signature service accepts it exactly like an upload. */
     private MockMultipartFile signatureUpload() {
         BufferedImage image = new BufferedImage(200, 70, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
@@ -153,11 +141,7 @@ class EndorsementRequestApiTest {
         }
     }
 
-    /**
-     * Removes the files an approval wrote. The database rows roll back with the test
-     * transaction; the stored letter and signature snapshots do not, so the test cleans
-     * them up itself.
-     */
+    /** Stored letters/signatures do not roll back with the transaction, so tests clean them up. */
     private void removeStoredFiles(Long requestId, Long deanAccountId) {
         for (String stored : jdbcTemplate.queryForList(
                 "SELECT letter_file_path FROM endorsement_requests WHERE id = ?",
@@ -184,7 +168,7 @@ class EndorsementRequestApiTest {
         try {
             Files.deleteIfExists(resolved);
         } catch (Exception ignored) {
-            // A leftover test file is not worth failing a test for.
+            // Best-effort cleanup of leftover test files.
         }
     }
 
@@ -192,7 +176,6 @@ class EndorsementRequestApiTest {
         return builder.header(HttpHeaders.AUTHORIZATION, "Bearer " + proponentToken);
     }
 
-    /** A JSON payload carrying exactly the fields the form sends. */
     private String payload(String programTitleField, String projectTitleField) {
         return "{"
                 + programTitleField
@@ -228,7 +211,6 @@ class EndorsementRequestApiTest {
         // The deprecated alias is the project title - never the program title.
         assertEquals(PROJECT_TITLE, JsonPath.read(body, "$.proposalTitle"));
 
-        // Both values survive the round trip to the database and back.
         Object id = JsonPath.read(body, "$.id");
         MvcResult reread = mockMvc.perform(withToken(get("/api/endorsements/" + id)))
                 .andExpect(status().isOk())
@@ -243,7 +225,6 @@ class EndorsementRequestApiTest {
         String body = create(payload(field("programTitle", ""), field("projectTitle", PROJECT_TITLE)))
                 .getResponse().getContentAsString();
 
-        // The optional Program Title stays empty: it is not filled from the project title.
         assertNull(JsonPath.read(body, "$.programTitle"));
         assertEquals(PROJECT_TITLE, JsonPath.read(body, "$.projectTitle"));
     }
@@ -266,17 +247,13 @@ class EndorsementRequestApiTest {
                 .andReturn();
 
         String message = JsonPath.read(refused.getResponse().getContentAsString(), "$.error");
-        // A Program Title can never stand in for the required Project Title.
         assertTrue(message.contains("project title"), message);
     }
 
     /**
-     * The Dean's decision, exercised exactly as the Dean screen calls it: the same
-     * endpoint, method, payload and bearer token. It pins the facts the screen depends on
-     * afterwards - the response reports the issued letter, the letter is served as a PDF -
-     * and the notification target that made clicking the Dean's notification open the
-     * Proponent's announcement page (403 "not authorized to view this announcement")
-     * instead of the endorsement request.
+     * The Dean screen's exact approve call: response reports the issued PDF letter, and
+     * notifications target the endorsement request rather than the Proponent's announcement
+     * page (which returned 403 when clicked).
      */
     @Test
     void theDeanApprovesThroughTheApiAndTheLetterIsIssued() throws Exception {
@@ -285,8 +262,7 @@ class EndorsementRequestApiTest {
         Object id = JsonPath.read(created, "$.id");
         Long requestId = Long.valueOf(String.valueOf(id));
 
-        // The Dean was notified of the request waiting for a decision, and the
-        // notification carries that request - not only its Call for Proposals.
+        // The notification targets the endorsement request, not just its Call for Proposals.
         List<Notification> deanNotifications = notificationRepository
                 .findByUserOrderByCreatedAtDesc(userRepository.findById(deanId).orElseThrow());
         Notification waiting = deanNotifications.stream()
@@ -312,7 +288,6 @@ class EndorsementRequestApiTest {
         assertEquals(Boolean.TRUE, JsonPath.read(body, "$.hasLetter"));
         assertNotNull(JsonPath.read(body, "$.letterDocumentCode"));
 
-        // The issued letter is served by the existing document endpoint, for its owner.
         MvcResult document = mockMvc.perform(get("/api/endorsements/" + requestId + "/document")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + proponentToken))
                 .andExpect(status().isOk())
@@ -322,7 +297,6 @@ class EndorsementRequestApiTest {
         assertTrue(document.getResponse().getContentAsByteArray().length > 0,
                 "the issued letter must be a real document");
 
-        // The Proponent is told the outcome, and that notification opens the request too.
         Notification endorsed = notificationRepository
                 .findByUserOrderByCreatedAtDesc(userRepository.findById(proponentId).orElseThrow())
                 .stream()
@@ -335,7 +309,6 @@ class EndorsementRequestApiTest {
         removeStoredFiles(requestId, deanId);
     }
 
-    /** The upload root the test profile pins: a target-relative, test-only directory. */
     private static Path testUploadRoot() {
         return Paths.get("target", "test-uploads").toAbsolutePath().normalize();
     }

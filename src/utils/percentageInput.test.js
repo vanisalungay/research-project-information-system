@@ -1,12 +1,4 @@
-/**
- * percentageInput.test.js
- * ---------------------------------------------------------------------------
- * The percentage rules of the Quarterly Progress Report: numeric-only input, the
- * "%" display treatment, persistence without the sign, and the Project Workplan's
- * automatic AVERAGE TOTAL.
- *
- * Run with: npm test
- */
+/** Percentage rules for quarterly reports: numeric input, "%" display, signless persistence, AVERAGE TOTAL. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 

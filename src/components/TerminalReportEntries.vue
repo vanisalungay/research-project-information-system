@@ -1,6 +1,5 @@
 <template>
   <div class="tr-entries">
-    <!-- Document view: the entries as they are printed in the report. -->
     <template v-if="readonly">
       <template v-if="filled.length">
         <template v-if="display === 'references'">
@@ -23,7 +22,6 @@
       </template>
     </template>
 
-    <!-- Form: one card per entry, with add and remove controls. -->
     <template v-else>
       <p v-if="hint" class="tr-hint">{{ hint }}</p>
 
@@ -77,13 +75,10 @@ import { computed } from 'vue'
 import { referenceLine } from '@/utils/terminalReport'
 
 /**
- * Repeatable section editor of the Terminal Report: the lists of the preliminary pages, the
- * literature cited, the appendices and the subsections of a body section all use it.
- *
- * The proponent adds, edits and removes entries; reviewers and the document viewer render
- * the same entries read-only as the printed report (a table for the lists, a hanging-indent
- * paragraph per reference). An entry the proponent leaves completely empty is not part of
- * the report.
+ * Repeatable section editor of the Terminal Report (preliminary lists, literature cited,
+ * appendices, body subsections). Proponents edit entries; reviewers and the viewer render
+ * them read-only (table for lists, hanging-indent paragraph per reference). Completely empty
+ * entries are not part of the report.
  */
 const entries = defineModel({ type: Array, default: () => [] })
 

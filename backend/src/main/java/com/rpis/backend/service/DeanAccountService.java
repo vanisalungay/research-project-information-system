@@ -39,25 +39,18 @@ import java.util.Set;
 /**
  * Administrative management of the Dean / Department Chair role.
  *
- * <p>The Dean is an ordinary RPIS account with the Dean role - never a second
- * account system - so this service either creates one account or assigns the role to
- * an account that already exists (which is the way a sitting Dean who is already
- * registered as faculty is promoted, without a duplicate account).
- *
- * <p>Only an RPS_ADMIN reaches these operations (enforced by SecurityConfig and
- * re-checked here), and only the Dean role can be granted through them, so the
- * endpoint can never be used to hand out staff or administrator privileges. Every
- * assignment, revocation and scope change is written to the audit trail with the
- * responsible administrator.
+ * <p>The Dean is an ordinary RPIS account with the Dean role, never a second account
+ * system: an existing account is promoted without duplication or one new account is
+ * created. Only an RPS_ADMIN reaches these operations (enforced by SecurityConfig and
+ * re-checked here), and only the DEAN role can be granted, so the endpoint cannot hand
+ * out staff or administrator privileges. Assignments, revocations and scope changes are
+ * audited with the responsible administrator.
  */
 @Service
 @RequiredArgsConstructor
 public class DeanAccountService {
 
-    /**
-     * The Dean / Department Chair role identifier. The value comes from
-     * {@link UserRoles#DEAN}: the Dean is an independent role, not an RPS sub-role.
-     */
+    /** The Dean / Department Chair role identifier ({@link UserRoles#DEAN}). */
     public static final String ROLE_DEAN = UserRoles.DEAN;
 
     private static final String STATUS_APPROVED = "APPROVED";
@@ -65,10 +58,8 @@ public class DeanAccountService {
     private static final Set<String> ALLOWED_STATUSES = Set.of(STATUS_APPROVED, STATUS_INACTIVE);
 
     /**
-     * The result of provisioning a Dean: the account (created or reused), whether an
-     * existing account was reused, and the credentials that must be shown once when a new
-     * account was created. A reused account keeps its password: the response carries no
-     * temporary password because the person already has one.
+     * A provisioned Dean account, whether an existing account was reused, and the one-time
+     * temporary password (null when reused, since that account keeps its password).
      */
     public record ProvisionedDean(User user, boolean reused, String email,
             String temporaryPassword, boolean emailAdjusted) {
@@ -83,16 +74,10 @@ public class DeanAccountService {
     private final NotificationService notificationService;
 
     /**
-     * Fills the read-only {@code deanStatus} and the historical Dean role on an account
-     * list. The appointment table stays the only source of truth:
-     * <ul>
-     *   <li>an active appointment reports {@code ACTIVE};</li>
-     *   <li>a closed appointment reports {@code REVOKED}, and the account is shown with a
-     *       <em>Dean (Revoked)</em> role even when the active Dean role has been removed.
-     *       No Proponent role is invented for it;</li>
-     *   <li>an account with no Dean appointment at all keeps no Dean status.</li>
-     * </ul>
-     * Nothing is written to the account.
+     * Fills read-only {@code deanStatus} from the appointment table (the only source of
+     * truth): active appointment -> ACTIVE; closed appointment or lingering Dean role ->
+     * REVOKED with a "Dean (Revoked)" role and no invented Proponent role; no appointment ->
+     * no Dean status. Writes nothing to the account.
      */
     public void attachDeanStatuses(List<User> users) {
         if (users == null || users.isEmpty()) {
@@ -126,21 +111,12 @@ public class DeanAccountService {
         }
     }
 
-    /**
-     * Every Dean account, by name. The role is read from the assignment table as well as
-     * the primary column, so a Proponent who was also appointed Dean is listed here.
-     */
+    /** Every Dean account by name (role read from the assignment table and primary column). */
     public List<User> listDeans() {
         return userRepository.findByAssignedRoleOrderByNameAsc(ROLE_DEAN);
     }
 
-    // ===== Appointment history (Dean Role Management) =====
-
-    /**
-     * The Dean appointment history the administrator's Dean Role Management table shows.
-     *
-     * @param filter {@code ACTIVE} (default), {@code REVOKED} or {@code ALL}
-     */
+    /** Dean appointment history; {@code filter} is {@code ACTIVE} (default), {@code REVOKED} or {@code ALL}. */
     public List<DeanAssignmentResponse> listAssignments(String filter) {
         String normalized = filter == null ? DeanAssignment.STATUS_ACTIVE
                 : filter.trim().toUpperCase(Locale.ROOT);
@@ -152,9 +128,8 @@ public class DeanAccountService {
         } else {
             rows = deanAssignmentRepository.findByStatusOrderByDateAssignedDesc(DeanAssignment.STATUS_ACTIVE);
         }
-        // The account is the source of truth for the person's current name and address, so
-        // both screens show the same values after a rename. The assignment keeps the
-        // snapshot as the fallback for a row whose account cannot be found.
+        // The account supplies current name/address so both screens match after a rename;
+        // the assignment snapshot is the fallback when the account cannot be found.
         Map<Long, User> accounts = new HashMap<>();
         List<Long> userIds = rows.stream()
                 .map(DeanAssignment::getUserId)
@@ -172,14 +147,9 @@ public class DeanAccountService {
     }
 
     /**
-     * The accounts that may be appointed Dean of a college: the sitting Deans who are free to
-     * take up another appointment. Only an approved account whose system role is
-     * {@link UserRoles#DEAN} qualifies - every office role (RPS_ADMIN, RPS_STAFF, OVCRIGE,
-     * OVCAF, REC, OC) and every non-Dean account is excluded - and the account must hold no
-     * active appointment, which excludes the outgoing Dean of the unit being managed and any
-     * Dean already assigned to another college.
-     *
-     * <p>The unit is the appointment's college; it selects the outgoing Dean to exclude.
+     * Accounts free to be appointed Dean of a college: approved accounts with the
+     * {@link UserRoles#DEAN} role and no active appointment, excluding office roles and the
+     * outgoing Dean of the unit.
      */
     public List<User> listCandidates(String college) {
         Set<Long> currentDeans = new HashSet<>();
@@ -189,11 +159,11 @@ public class DeanAccountService {
         List<User> candidates = new ArrayList<>();
         for (User user : userRepository.findAll()) {
             if (currentDeans.contains(user.getId())) {
-                continue; // the outgoing Dean is never a candidate
+                continue;
             }
             if (isEligibleReplacement(user)) {
-                // The password is never serialized (@JsonProperty WRITE_ONLY), so it is left
-                // as-is: clearing it on a managed entity would only dirty the row.
+                // The password is WRITE_ONLY, so leave it untouched: clearing it on a managed
+                // entity would only dirty the row.
                 candidates.add(user);
             }
         }
@@ -201,11 +171,7 @@ public class DeanAccountService {
         return candidates;
     }
 
-    /**
-     * The eligibility rule for a replacement Dean, in one place so the candidate list and the
-     * replacement itself can never disagree: an approved account that holds the {@code DEAN}
-     * role and no active appointment. A direct API call is held to exactly the same rule.
-     */
+    /** Shared eligibility rule (candidates and direct API calls): approved, holds DEAN role, no active appointment. */
     private boolean isEligibleReplacement(User user) {
         return STATUS_APPROVED.equalsIgnoreCase(user.getStatus())
                 && user.hasRole(ROLE_DEAN)
@@ -213,21 +179,11 @@ public class DeanAccountService {
     }
 
     /**
-     * Replaces the sitting Dean of a college (or the institution-wide fallback) with a new
-     * appointment, preserving the previous Dean as history.
-     *
-     * <p>All of it runs in one transaction, so the college can never end up with two active
-     * Deans or with none because of a partial failure:
-     * <ol>
-     *   <li>every ACTIVE appointment of the college (and any other ACTIVE appointment the
-     *       incoming Dean already holds) is closed as {@code REVOKED}, stamped with the
-     *       date and the acting administrator;</li>
-     *   <li>an outgoing Dean who no longer holds any active appointment loses the active
-     *       Dean role (any other role they hold is kept) - their account, its records and the closed appointment
-     *       are all kept;</li>
-     *   <li>the incoming Dean's account is given the Dean role and the college scope, and a
-     *       new ACTIVE appointment is opened for it.</li>
-     * </ol>
+     * Replaces the sitting Dean of a college (or the institution-wide fallback) in one
+     * transaction, so the college never has two active Deans or none: active appointments
+     * (college and incoming Dean's) are closed as REVOKED with date and actor, outgoing
+     * Deans with no remaining appointment lose only the DEAN role, and the incoming Dean
+     * gets the role/scope and an ACTIVE appointment. Accounts, records and history remain.
      */
     @Transactional
     public DeanAssignmentResponse replaceDean(DeanReplacementRequest request, Long actorId,
@@ -249,48 +205,33 @@ public class DeanAccountService {
             throw new IllegalArgumentException(
                     "Only an active Dean appointment can be replaced.");
         }
-        // College and designation come from the stored appointment, never from the
-        // browser: the Dean management screen is not allowed to change either field.
+        // College and designation come from the stored appointment, never the browser.
         String college = blankToNull(outgoingAssignment.getAssignedCollege());
         String designation = blankToNull(outgoingAssignment.getDesignation());
 
         User replacement = requireAccount(request.getUserId());
 
-        // The outgoing Dean of this unit is never the replacement.
         Long currentDeanId = outgoingAssignment.getUserId();
         if (currentDeanId != null && currentDeanId.equals(replacement.getId())) {
             throw new IllegalArgumentException(
                     "The replacement must be a different person from the current Dean.");
         }
-        // The authoritative check: only an active account holding the DEAN role, with no
-        // appointment elsewhere, may be appointed. The candidate list already filters, but
-        // this is what a direct API call is held to, and nothing is written before it passes.
+        // Authoritative check for direct API calls; nothing is written before it passes.
         if (!isEligibleReplacement(replacement)) {
             throw new IllegalArgumentException(
                     "The selected account is not an eligible Dean. Choose an active account with the Dean role that does not already hold another assignment.");
         }
 
-        // The succession itself is shared with the create-and-replace workflow below, so
-        // there is exactly one implementation of "close the outgoing appointment, open the
-        // incoming one".
+        // Shared with create-and-replace so the succession has one implementation.
         DeanAssignment savedAssignment = appointDean(actor, replacement, college, designation);
         return DeanAssignmentResponse.of(savedAssignment, replacement);
     }
 
     /**
-     * Creates the incoming Dean for an existing ACTIVE appointment and completes the
-     * replacement, all in the caller's transaction.
-     *
-     * <p>This is the Create Dean Account step of the Replace Dean workflow: the account is
-     * provisioned exactly as any other Dean account (generated institutional address and
-     * temporary password, hashed password, audit entry), then the sitting appointment is
-     * closed as history and the new account becomes the sitting Dean. Doing it here, rather
-     * than calling the account-creation endpoint and the replacement endpoint in sequence,
-     * means a college can never end up with two active Deans or none because the second call
-     * failed.
-     *
-     * <p>The college is the appointment's college, never the browser's choice: a request that
-     * names another college is refused before anything is written.
+     * Creates the incoming Dean and completes the replacement in the caller's transaction
+     * (Create Dean Account in the Replace Dean workflow), so a failure cannot leave two
+     * active Deans or none. The college is the appointment's college; a different college
+     * in the request is refused before any write.
      */
     @Transactional
     public ProvisionedDean createReplacementDean(DeanReplacementCreateRequest request,
@@ -309,8 +250,7 @@ public class DeanAccountService {
             throw new IllegalArgumentException(
                     "Only an active Dean appointment can be replaced.");
         }
-        // College and designation come from the stored appointment; the browser may send the
-        // locked college but it must agree with the appointment.
+        // College comes from the appointment; a browser-sent college must agree with it.
         String college = blankToNull(outgoingAssignment.getAssignedCollege());
         String requestedCollege = blankToNull(request.getAssignedCollege());
         if (requestedCollege != null && !sameCollege(requestedCollege, college)) {
@@ -328,9 +268,8 @@ public class DeanAccountService {
         }
         name = PersonNameFormatter.format(name);
 
-        // A person who already has an account (typically the Proponent with this
-        // institutional address) is reused rather than duplicated: the Dean role is added
-        // to that account and its address and password are left untouched.
+        // Reuse an existing account (typically the Proponent): add the Dean role, leave
+        // its address and password untouched.
         String baseEmail = InstitutionalCredentialsService.emailFor(name);
         User existing = reusableAccountFor(name, baseEmail);
         User incoming;
@@ -350,9 +289,7 @@ public class DeanAccountService {
             accountRequest.setPassword(temporaryPassword);
             accountRequest.setDesignation(designation);
             accountRequest.setAssignedCollege(college);
-            // The account is created (not yet persisted) with its own validation, hashed
-            // password and first-login password change; appointDean saves it and opens the
-            // appointment in the same transaction.
+            // Not yet persisted; appointDean saves it and opens the appointment together.
             incoming = createAccount(accountRequest);
         }
 
@@ -361,17 +298,15 @@ public class DeanAccountService {
     }
 
     /**
-     * Applies a change of leadership: closes every ACTIVE appointment of the college and any
-     * ACTIVE appointment the incoming Dean already holds, returns the outgoing Deans who are
-     * left without an appointment lose only the Dean role (other roles are kept), and opens the incoming Dean's ACTIVE
-     * appointment. Accounts and closed appointment rows are never deleted.
+     * Applies a change of leadership: closes active appointments of the college and the
+     * incoming Dean, demotes outgoing Deans with no appointment left (only the Dean role),
+     * and opens the incoming Dean's ACTIVE appointment. Accounts and history are kept.
      */
     private DeanAssignment appointDean(User actor, User incoming, String college,
             String designation) {
         LocalDateTime now = LocalDateTime.now();
 
-        // 1. Close the outgoing appointment(s): the sitting Dean of this college, plus any
-        //    other active appointment the incoming Dean already holds (nobody holds two).
+        // 1. Close the sitting Dean's and the incoming Dean's active appointments.
         List<DeanAssignment> toClose = new ArrayList<>(activeAssignmentsForCollege(college));
         if (incoming.getId() != null) {
             toClose.addAll(activeAssignmentsForUser(incoming.getId()));
@@ -392,9 +327,8 @@ public class DeanAccountService {
         // the closes first; they are still part of this transaction and roll back with it.
         deanAssignmentRepository.flush();
 
-        // 2. Activate the incoming Dean and open its appointment, so the transfer below
-        //    has a saved account to point the pending requests at. An existing account keeps
-        //    its primary role and every other assigned role; the Dean role is added.
+        // 2. Activate the incoming Dean and open its appointment; an existing account keeps
+        //    its primary and other roles, with the Dean role added.
         incoming.assignRole(ROLE_DEAN);
         incoming.setAssignedCollege(college);
         incoming.setDesignation(designation);
@@ -412,14 +346,11 @@ public class DeanAccountService {
         active.setCreatedByName(actor.getName());
         DeanAssignment savedAssignment = deanAssignmentRepository.save(active);
 
-        // 3. Transfer the outgoing Dean's pending endorsement requests to the incoming
-        //    Dean BEFORE the outgoing role is removed, inside this same transaction. A
-        //    failure here therefore rolls the whole succession back and leaves the
-        //    outgoing Dean (and their requests) fully intact.
+        // 3. Transfer pending endorsement requests before the outgoing role is removed, in
+        //    this transaction, so failure rolls the whole succession back.
         int transferredRequests = transferPendingEndorsements(outgoingIds, savedIncoming);
 
-        // 4. Demote the outgoing Deans that no longer hold any active appointment. The
-        //    account is kept: only the Dean role and the Dean scope are removed.
+        // 4. Demote outgoing Deans with no active appointment; only the Dean role/scope go.
         List<User> demoted = new ArrayList<>();
         for (Long outgoingId : outgoingIds) {
             if (incoming.getId() != null && incoming.getId().equals(outgoingId)) {
@@ -442,7 +373,6 @@ public class DeanAccountService {
                             + " Pending endorsement requests transferred: " + transferredRequests + ".");
         }
 
-        // 5. Record the succession.
         activityLogService.success(ActivityLog.ACTION_DEAN_REPLACED,
                 ActivityLog.MODULE_DEAN_ROLE_MANAGEMENT,
                 "Replaced the Dean of " + (college == null ? "the institution" : college),
@@ -475,11 +405,8 @@ public class DeanAccountService {
 
     /**
      * Creates a Dean account, or assigns the Dean role (and scope) to an existing account.
-     *
-     * <p>An address that already belongs to the same person - typically the Proponent
-     * account with this institutional address - is not duplicated and never receives a
-     * numbered variant: that account is reused, and the Dean role is added beside the role
-     * it already holds. The password of an existing account is never touched.
+     * An address belonging to the same person is reused rather than duplicated or given a
+     * numbered variant; its password is never touched.
      */
     @Transactional
     public ProvisionedDean save(DeanAccountRequest request, Long actorId, String actorRole) {
@@ -494,8 +421,7 @@ public class DeanAccountService {
         if (request.getUserId() != null) {
             dean = requireAccount(request.getUserId());
             dean.assignRole(ROLE_DEAN);
-            // Dean Role Management exposes the full name for editing. When it is sent,
-            // it is stored in the one RPIS format; the institutional address is not
+            // Name edits use the one RPIS format; the institutional address is not
             // re-derived, so the account keeps the address it was created with.
             if (request.getName() != null && !request.getName().isBlank()) {
                 dean.setName(PersonNameFormatter.format(request.getName()));
@@ -511,8 +437,7 @@ public class DeanAccountService {
             String baseEmail = InstitutionalCredentialsService.emailFor(name);
             User existing = reusableAccountFor(name, baseEmail);
             if (existing != null) {
-                // Reuse the account as it stands: its name, address and password are the
-                // person's existing account data and are not rewritten by the promotion.
+                // Reuse as-is: name, address and password are not rewritten by promotion.
                 dean = existing;
                 dean.assignRole(ROLE_DEAN);
                 reused = true;
@@ -548,9 +473,7 @@ public class DeanAccountService {
 
         User saved = userRepository.save(dean);
 
-        // Keep the appointment history in step with the account. A college can never hold
-        // two active Deans through this path; handing a college from one Dean to another
-        // is the dedicated replace() workflow, so this refuses to shortcut it.
+        // Sync appointment history; a second active Dean is refused here (use replace()).
         syncActiveAssignment(saved, actor);
 
         activityLogService.success(
@@ -581,15 +504,10 @@ public class DeanAccountService {
     }
 
     /**
-     * Revokes the Dean role: the account loses the endorsement scope and the active Dean
-     * role, while every other role it holds is preserved. The account itself is never
-     * deleted, and the closed appointment remains visible as history.
-     *
-     * <p>A Dean appointed to a college cannot be revoked alone. The sitting Dean owns the
-     * college's pending endorsement requests, so the administrator must use Replace Dean,
-     * which appoints a replacement to the same college and transfers those requests in
-     * the same transaction. Only an institution-wide Dean - or a college that already has
-     * a different sitting Dean - can be revoked directly.</p>
+     * Revokes the Dean role, preserving every other role and keeping the account and its
+     * closed appointment as history. A college's sitting Dean cannot be revoked alone (they
+     * own pending endorsement requests) and requires Replace Dean; only an institution-wide
+     * Dean, or a college with another sitting Dean, can be revoked directly.
      */
     @Transactional
     public User revoke(Long userId, Long actorId, String actorRole) {
@@ -630,9 +548,9 @@ public class DeanAccountService {
     }
 
     /**
-     * Brings the account's ACTIVE appointment in line with the account after a create or a
-     * scope update. Refuses to create a second active Dean for a college (that is what
-     * {@link #replaceDean} is for) and closes the appointment of a deactivated account.
+     * Syncs the account's ACTIVE appointment after a create or scope update; refuses a
+     * second active Dean for a college (use {@link #replaceDean}) and closes a deactivated
+     * account's appointment.
      */
     private void syncActiveAssignment(User dean, User actor) {
         if (!STATUS_APPROVED.equalsIgnoreCase(dean.getStatus())) {
@@ -665,10 +583,9 @@ public class DeanAccountService {
     }
 
     /**
-     * Reassigns every PENDING endorsement request routed to an outgoing Dean to the
-     * incoming Dean. Only the owning reference changes: the status, submission data,
-     * decision history and proposal link are untouched, so no request is lost, duplicated
-     * or reset.
+     * Reassigns PENDING endorsement requests from outgoing Deans to the incoming Dean,
+     * changing only the owning reference so status, submission, history and proposal link
+     * stay intact.
      *
      * @return how many requests were transferred
      */
@@ -691,7 +608,6 @@ public class DeanAccountService {
         return transferred;
     }
 
-    /** True when a college already has a different sitting Dean (a replacement exists). */
     private boolean hasOtherActiveDeanForCollege(String college, Long userId) {
         for (DeanAssignment assignment : activeAssignmentsForCollege(college)) {
             if (!userId.equals(assignment.getUserId())) {
@@ -736,13 +652,9 @@ public class DeanAccountService {
     }
 
     /**
-     * The existing account that this generated address identifies, or null when the
-     * address is free. Matching ignores case and surrounding space.
-     *
-     * <p>If the address exists but the account's own name derives a different local part,
-     * the address was assigned to somebody else; that is reported as a conflict instead of
-     * silently merging two people. A non-active account is likewise reported rather than
-     * gaining a role that its status would not let it use.
+     * The existing account for this generated address, or null when free (matching ignores
+     * case/space). A local part derived from a different name is treated as a conflict
+     * rather than merging two people, and a non-active account is reported.
      */
     private User reusableAccountFor(String formattedName, String baseEmail) {
         String normalized = EmailNormalizer.normalize(baseEmail);
@@ -771,11 +683,8 @@ public class DeanAccountService {
     }
 
     /**
-     * Removes the active Dean role from an account while preserving every other role it
-     * holds. No other role is invented: an account that only ever held the Dean role has
-     * no active system role after this, and its revoked Dean appointment remains visible
-     * as history in User Accounts. The primary {@code role} column is left as it is, so
-     * the record still says the account was created as a Dean.
+     * Removes the Dean role while preserving other roles and inventing none; the revoked
+     * appointment remains as history, and the primary {@code role} column is left intact.
      */
     private void demoteFromDean(User user) {
         user.removeRole(ROLE_DEAN);
@@ -810,8 +719,7 @@ public class DeanAccountService {
         User dean = new User();
         dean.setName(name);
         dean.setEmail(email);
-        // The administrator-chosen initial password is hashed before it is stored, so
-        // this path cannot put a readable password in the column either.
+        // Hash before storing so this path never writes a readable password.
         dean.setPassword(passwordService.hash(password));
         dean.setRole(ROLE_DEAN);
         dean.assignRole(ROLE_DEAN);
@@ -839,7 +747,7 @@ public class DeanAccountService {
                         "Account not found."));
     }
 
-    /** Writes an account-level audit entry (no endorsement request involved). */
+    /** Account-level audit entry (no endorsement request). */
     private void audit(User actor, String eventType, String detail) {
         EndorsementRequestEvent event = new EndorsementRequestEvent();
         event.setEndorsementRequestId(null);
@@ -854,10 +762,8 @@ public class DeanAccountService {
     }
 
     /**
-     * Tells the affected account about a Dean-role change. The notification has no
-     * proposal reference: it opens the account's profile, where the role and scope are
-     * shown. It is written in the same transaction as the account change, so a failed
-     * assignment never leaves a misleading message behind.
+     * Notifies the account of a Dean-role change (no proposal reference; opens the profile).
+     * Written in the account-change transaction so a failure leaves no misleading message.
      */
     private void notifyDeanAssignment(User dean, String title, String message) {
         if (dean == null || dean.getId() == null) {

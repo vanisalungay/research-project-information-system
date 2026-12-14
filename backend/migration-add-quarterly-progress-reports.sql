@@ -1,8 +1,6 @@
--- Migration: Quarterly Progress Reports (structured in-system reporting)
--- ---------------------------------------------------------------------------
--- Adds the quarterly_progress_reports table used to store the digital
--- "MSUN Internally-Funded Project Quarterly Progress Report" form. Only
--- approved, SO-issued projects are eligible to have these reports.
+-- Migration: Quarterly Progress Reports (structured in-system reporting).
+-- Stores the digital "MSUN Internally-Funded Project Quarterly Progress Report"
+-- form; only approved, SO-issued projects are eligible.
 CREATE TABLE IF NOT EXISTS quarterly_progress_reports (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT NOT NULL REFERENCES proposals(id) ON DELETE CASCADE,
@@ -29,5 +27,5 @@ CREATE TABLE IF NOT EXISTS quarterly_progress_reports (
     submitted_at TIMESTAMP
 );
 
--- Index for fast lookup of a proposal's quarterly report history.
+-- Proposal quarterly report history lookup.
 CREATE INDEX IF NOT EXISTS idx_qpr_proposal ON quarterly_progress_reports(proposal_id);

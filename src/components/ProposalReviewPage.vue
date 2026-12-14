@@ -8,7 +8,6 @@
       @back="$emit('back')"
       @download="$emit('download')"
     >
-      <!-- The role's own review actions, unchanged, in the header where they belong. -->
       <template #actions><slot name="actions" /></template>
     </ProposalReviewHeader>
 
@@ -58,12 +57,9 @@ import ProposalReviewHeader from '@/components/ProposalReviewHeader.vue'
 import ProposalReviewSidebar from '@/components/ProposalReviewSidebar.vue'
 
 /**
- * The shared shell of every proposal review / detailed-proposal page.
- *
- * It owns the page chrome and the four states a page can be in - loading, a failure, a
- * proposal that is not there, and the proposal itself - so every role shows the same thing
- * in the same place. The page keeps everything that is its own: the fields it renders, the
- * actions it offers, the data it loads and the handlers behind them.
+ * Shared shell of every proposal review / detailed-proposal page. It owns the chrome and the
+ * loading / error / not-found / loaded states; the page keeps its fields, actions, data and
+ * handlers.
  */
 const props = defineProps({
   title: { type: String, default: '' },
@@ -90,10 +86,7 @@ defineEmits(['back', 'download', 'retry'])
 
 const slots = useSlots()
 
-/**
- * The summary column is rendered when it has anything to show - a status, a date, a row or a
- * card the page owns - so no role is left with an empty column.
- */
+/** Render the summary column only when a status, date, row or page-owned card exists. */
 const hasAside = computed(
   () =>
     Boolean(slots.aside) ||

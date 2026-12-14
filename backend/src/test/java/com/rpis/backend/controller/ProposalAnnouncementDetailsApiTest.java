@@ -25,15 +25,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * HTTP-level test for {@code GET /api/proposal-announcements/{id}/details} - the
- * read-only Call for Proposals view a Proponent notification opens.
- * <p>
- * Proves that a proponent can read the announcement that was actually saved by
- * RPS/OVCRIGE (all user-facing fields), that draft announcements stay hidden, that
- * non-proponent and anonymous callers are rejected, and that merely opening an
- * announcement has no side effects (no notification is created).
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * HTTP-level test for {@code GET /api/proposal-announcements/{id}/details}: a proponent
+ * reads the saved announcement fields, drafts stay hidden, non-proponent and anonymous
+ * callers are rejected, and reading has no side effects. Runs against the isolated
+ * {@code rpis_test} database.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -91,7 +86,6 @@ class ProposalAnnouncementDetailsApiTest {
                 + ",\"additionalAnnouncement\":\"" + additionalAnnouncement + "\"}";
     }
 
-    /** Creates the announcement exactly as the RPS/OVCRIGE management page does. */
     private Long createAnnouncement(String name, String start, String end, String status,
             String priorityAgendas, String reminderIds, String additionalAnnouncement)
             throws Exception {
@@ -109,8 +103,6 @@ class ProposalAnnouncementDetailsApiTest {
         return notificationRepository.findByUserOrderByCreatedAtDesc(user);
     }
 
-    // 1. A proponent opens the announcement a notification refers to and sees exactly the
-    //    details saved by RPS/OVCRIGE.
     @Test
     void aProponentReadsTheSavedAnnouncementDetails() throws Exception {
         Long id = createAnnouncement("Details Call", daysFromToday(-1), daysFromToday(5), "ACTIVE",
@@ -133,8 +125,6 @@ class ProposalAnnouncementDetailsApiTest {
                 .andExpect(jsonPath("$.additionalAnnouncement").value("Bring your best proposal."));
     }
 
-    // 2. A closed call stays readable, so an older "call has been closed" notification
-    //    still opens its announcement.
     @Test
     void aClosedAnnouncementIsStillReadableByAProponent() throws Exception {
         Long id = createAnnouncement("Closed Call", daysFromToday(-20), daysFromToday(-10),
@@ -147,7 +137,6 @@ class ProposalAnnouncementDetailsApiTest {
                 .andExpect(jsonPath("$.status").value("CLOSED"));
     }
 
-    // 3. Draft announcements are not published yet and must not be exposed.
     @Test
     void aDraftAnnouncementIsReportedAsNotFound() throws Exception {
         Long id = createAnnouncement("Draft Call", daysFromToday(-1), daysFromToday(5), "DRAFT",
@@ -158,7 +147,6 @@ class ProposalAnnouncementDetailsApiTest {
                 .andExpect(status().isNotFound());
     }
 
-    // 4. A missing announcement is a not-found, never fabricated details.
     @Test
     void anUnknownAnnouncementIsReportedAsNotFound() throws Exception {
         mockMvc.perform(get("/api/proposal-announcements/999999/details")
@@ -166,8 +154,6 @@ class ProposalAnnouncementDetailsApiTest {
                 .andExpect(status().isNotFound());
     }
 
-    // 5. The Proponent view is proponents only: staff keep their own management page and
-    //    anonymous callers are rejected.
     @Test
     void staffAndAnonymousCallersCannotUseTheProponentDetailsEndpoint() throws Exception {
         Long id = createAnnouncement("Restricted Call", daysFromToday(-1), daysFromToday(5),
@@ -181,8 +167,6 @@ class ProposalAnnouncementDetailsApiTest {
                 .andExpect(status().isForbidden());
     }
 
-    // 6. Opening an announcement is read-only: it must not create notifications or change
-    //    the announcement itself.
     @Test
     void openingTheAnnouncementHasNoSideEffects() throws Exception {
         Long id = createAnnouncement("Quiet Call", daysFromToday(-1), daysFromToday(5), "ACTIVE",

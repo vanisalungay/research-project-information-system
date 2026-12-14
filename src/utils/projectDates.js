@@ -1,25 +1,8 @@
 /**
- * projectDates.js
- * ---------------------------------------------------------------------------
- * The End Date rule of the Create Proposal form (section 01 - Project Profile).
- *
- * The End Date is never chosen by the proponent: it is calculated by adding the selected
- * number of months to the Start Date.
- *
- *   October 2026   + 12 months -> October 2027
- *   December 2026  + 12 months -> December 2027
- *   October 2026   +  6 months -> April 2027
- *   January 2027   + 18 months -> July 2028
- *
- * The day of the month is preserved; when the target month is shorter, the last valid day of
- * that month is used (31 January + 1 month -> 28 February). The backend enforces the same
- * rule (ProposalService), so a modified API request cannot store another date.
- *
- * Dates are handled as plain calendar dates in ISO form (yyyy-mm-dd) - exactly the format
- * <input type="date"> reads and writes - and are calculated in UTC, so no local time zone
- * can shift the result by a day.
- *
- * Run the rules with: npm test
+ * End Date rule of the Create Proposal form (section 01): calculated by adding the
+ * selected months to the Start Date, preserving the day and clamping to the target
+ * month's last day. Mirrors ProposalService on the backend. Dates use ISO yyyy-mm-dd
+ * and are calculated in UTC so local time zones cannot shift the day.
  */
 
 /** Durations (in months) the proposal form offers. Mirrors ProposalService.SUPPORTED_DURATIONS. */

@@ -20,12 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * HTTP-level test of the cooperating agency directory endpoints
- * ({@code GET/POST /api/cooperating-agencies}): the checklist data is returned as
- * JSON, a new agency answers 201, a duplicate answers 409 with a message that can be
- * shown as-is, and a blank name answers 400. Authentication and the administrator
- * role required to add an agency are enforced by {@code SecurityConfig} (reading
- * needs an authenticated caller, adding is restricted to the RPS roles).
+ * HTTP contract of {@code GET/POST /api/cooperating-agencies}: JSON checklist, 201 on creation,
+ * 409 on duplicates, 400 on blank name; {@code SecurityConfig} restricts additions to RPS roles.
  */
 class CooperatingAgencyControllerTest {
 

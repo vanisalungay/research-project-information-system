@@ -1,6 +1,5 @@
 <template>
   <div class="notification-page">
-    <!-- HEADER -->
     <header class="page-header">
       <div class="header-left">
         <h1>Notifications</h1>
@@ -17,7 +16,6 @@
       </div>
     </header>
 
-    <!-- FILTERS -->
     <div class="filter-bar">
       <input 
         type="text" 
@@ -41,19 +39,16 @@
       </select>
     </div>
 
-    <!-- LOADING STATE -->
     <div v-if="loading" class="loading-state">
       <div class="spinner"></div>
       <p>Loading notifications...</p>
     </div>
 
-    <!-- ERROR STATE -->
     <div v-else-if="error" class="error-state">
       <p class="error-text">{{ error }}</p>
       <button class="btn-retry btn-secondary" @click="fetchNotifications">Retry</button>
     </div>
 
-    <!-- NOTIFICATIONS LIST -->
     <template v-else>
       <div v-if="filteredNotifications.length > 0">
         <!-- Proposal updates sit under their own heading, but every group is fully
@@ -154,7 +149,6 @@
         />
       </div>
 
-      <!-- EMPTY STATE -->
       <div v-else class="empty-state">
         <div class="empty-icon">
           <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -214,21 +208,18 @@ const filterKind = ref('all')
 const filteredNotifications = computed(() => {
   let result = notifications.value
 
-  // Filter by read/unread
   if (filterStatus.value === 'unread') {
     result = result.filter(n => !n.isRead)
   } else if (filterStatus.value === 'read') {
     result = result.filter(n => n.isRead)
   }
 
-  // Filter by kind (proposal updates, calls, endorsements, ...)
   if (filterKind.value !== 'all') {
     result = result.filter(
       n => notificationKind(n, userStore.user?.role) === filterKind.value,
     )
   }
 
-  // Filter by search query
   if (searchQuery.value.trim()) {
     const keyword = searchQuery.value.toLowerCase()
     result = result.filter(n =>
@@ -243,13 +234,11 @@ const filteredNotifications = computed(() => {
 
 /**
  * The visible notifications, split so the proposal updates sit in their own group. Nothing
- * is dropped: the groups always hold every notification the filters left in, newest first.
- * The groups are always rendered in full - there is no collapsed or compact state.
+ * is dropped, and groups are always rendered in full (no collapsed state).
  *
  * Two feeds are one strict reverse-chronological list: the Proponent's, because a proposal
  * update must never be pushed below an older call or endorsement row, and OVCRIGE's,
- * because every notification that office receives is a proposal update - a "Proposal
- * Updates" heading over the only group is just clutter.
+ * because every notification that office receives is a proposal update.
  */
 const notificationGroups = computed(() => {
   const role = userStore.user?.role
@@ -351,12 +340,10 @@ const getTypeClass = (type) => {
 }
 
 /**
- * The status badge of a Call for Proposals notification, or null when the notification is
- * not about a call. The status is the one the backend derived at read time from the saved
- * call (stored status plus its current dates), so an extended call that is still open
- * reads as "Open" rather than the status it had when the notification was raised. The
- * label is always rendered together with the colour, so the status never relies on colour
- * alone.
+ * Status badge of a Call for Proposals notification, or null when not about a call.
+ * The backend derives the status at read time from the saved call (stored status plus
+ * current dates), so an extended open call still reads as "Open". The label is always
+ * rendered with the colour.
  */
 const callStatus = (notification) => {
   const label = announcementStatusLabel(notification?.proposalAnnouncementStatus)
@@ -378,7 +365,6 @@ onMounted(() => {
   margin: 0 auto;
 }
 
-/* HEADER */
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -433,7 +419,6 @@ onMounted(() => {
   cursor: not-allowed;
 }
 
-/* FILTER BAR */
 .filter-bar {
   display: flex;
   gap: 12px;
@@ -471,7 +456,6 @@ onMounted(() => {
   border-color: #4f46e5;
 }
 
-/* LOADING & ERROR */
 .loading-state, .error-state {
   display: flex;
   flex-direction: column;
@@ -508,7 +492,6 @@ onMounted(() => {
   cursor: pointer;
 }
 
-/* NOTIFICATION GROUPS */
 .notification-group + .notification-group {
   margin-top: 20px;
 }
@@ -542,7 +525,6 @@ onMounted(() => {
   text-align: center;
 }
 
-/* NOTIFICATIONS LIST */
 .notifications-list {
   display: flex;
   flex-direction: column;
@@ -580,7 +562,6 @@ onMounted(() => {
   opacity: 1;
 }
 
-/* ICON */
 .notification-icon {
   width: 40px;
   height: 40px;
@@ -601,7 +582,6 @@ onMounted(() => {
   color: #10b981;
 }
 
-/* CONTENT */
 .notification-content {
   flex: 1;
   min-width: 0;
@@ -640,7 +620,6 @@ onMounted(() => {
   overflow-wrap: anywhere;
 }
 
-/* CALL FOR PROPOSAL STATUS */
 .notification-call {
   display: flex;
   flex-wrap: wrap;
@@ -727,7 +706,6 @@ onMounted(() => {
   transition: all 0.15s;
 }
 
-/* ARROW */
 .notification-arrow {
   color: var(--ui-text-muted);
   flex-shrink: 0;
@@ -738,7 +716,6 @@ onMounted(() => {
   color: #4f46e5;
 }
 
-/* EMPTY STATE */
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -768,7 +745,6 @@ onMounted(() => {
   margin: 0;
 }
 
-/* RESPONSIVE */
 @media (max-width: 640px) {
   .notification-page {
     padding: 16px;

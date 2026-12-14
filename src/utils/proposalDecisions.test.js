@@ -1,15 +1,7 @@
 /**
- * proposalDecisions.test.js
- * ---------------------------------------------------------------------------
- * The Detailed Proposal page must show each office's real decision and remarks, never
- * invented ones. This verifies the builder only reads the stored workflow records, keeps
- * their office/actor/remarks/time intact, orders them newest first, and surfaces the one
- * decision that lives outside the status history (the Dean's endorsement rejection).
- *
- * Source checks keep the component wired to the real endpoints and the shared timeline
- * builder, and keep the detail page rendering it.
- *
- * Run with: npm test
+ * Guards that Detailed Proposal decisions come only from stored workflow records (newest
+ * first, office/actor/remarks/time intact) plus the Dean endorsement rejection, and that
+ * the components stay wired to the real endpoints and shared builders.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

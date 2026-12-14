@@ -12,25 +12,13 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 
 /**
- * Stateless bearer-token service.
- *
- * <p>A token is {@code base64(userId:role:issuedAtMillis:tokenVersion:hmacSha256)}.
- * Nothing is stored in memory, so the same token is accepted by every instance
- * behind the load balancer and a restart or a redeploy does not log anybody out. The
- * only shared requirements are the signing key, which is read from configuration
- * ({@code rpis.security.token-secret}) so all instances can be given the same value,
- * and the account's {@code tokenVersion}, which is stored in the shared database and
- * compared on every request. Signing out increments that column
- * ({@link com.rpis.backend.service.UserService#revokeTokens(Long)}), so every token
- * issued before the sign-out stops authenticating - on every instance - without
- * keeping the tokens themselves anywhere.
- *
- * <p>The signing key and the lifetime used to be compile-time constants. They are
- * now injected, with the previous values as defaults, so an existing deployment
- * keeps validating the tokens it has already handed out. A token issued before the
- * version field existed is still accepted as version 0, which is the value existing
- * accounts are migrated to; such a token is invalidated by the account's first
- * sign-out.
+ * Stateless bearer token {@code base64(userId:role:issuedAtMillis:tokenVersion:hmacSha256)};
+ * shared instances need only the configured signing key and the account's database
+ * {@code tokenVersion}. Signing out increments that version
+ * ({@link com.rpis.backend.service.UserService#revokeTokens(Long)}), invalidating earlier
+ * tokens everywhere. Defaults preserve the old compile-time key/lifetime so existing
+ * tokens still validate; pre-versioning tokens are accepted as version 0 and survive
+ * until the account's first sign-out.
  */
 @Service
 public class TokenService {
@@ -38,7 +26,7 @@ public class TokenService {
     private static final String ALGORITHM = "HmacSHA256";
     private static final String TOKEN_SEPARATOR = ":";
     private static final int TOKEN_PARTS = 5;
-    /** Tokens issued before the version field existed: userId:role:issuedAt:signature. */
+    /** Legacy format: userId:role:issuedAt:signature. */
     private static final int LEGACY_TOKEN_PARTS = 4;
 
     private final byte[] signingKey;
@@ -52,32 +40,19 @@ public class TokenService {
     }
 
     /**
-     * The decoded contents of a token. Parsing once per request replaces the
-     * previous three separate base64 decodes (validate + user id + role), which
-     * ran on every single authenticated request.
-     *
-     * @param tokenVersion the account's token generation this token was issued for
-     * @param versioned    whether the token actually carried a version; a legacy
-     *                     token without one is treated as version 0
+     * Parsed once per request instead of three separate base64 decodes (validate + user id + role).
+     * {@code versioned} is false for legacy tokens without a version segment (treated as 0).
      */
     public record ParsedToken(Long userId, String role, long issuedAtMillis,
                               int tokenVersion, boolean versioned, String signature) {
     }
 
-    /**
-     * Issues a version-0 token. Kept for callers that do not track a version (tests);
-     * sign-in uses {@link #generateToken(Long, String, int)} with the account's
-     * current version, so signing out invalidates the token.
-     */
+    /** Version-0 overload for tests and callers that do not track a version. */
     public String generateToken(Long userId, String role) {
         return generateToken(userId, role, 0);
     }
 
-    /**
-     * Issues a token for an explicit token version. Sign-in passes the version read
-     * from the account; every other caller (tests included) may keep using the
-     * two-argument overload, which means version 0.
-     */
+    /** Sign-in passes the account's current version; the two-argument overload means version 0. */
     public String generateToken(Long userId, String role, int tokenVersion) {
         long timestamp = System.currentTimeMillis();
         String data = userId + TOKEN_SEPARATOR + role + TOKEN_SEPARATOR + timestamp
@@ -87,11 +62,7 @@ public class TokenService {
         return Base64.getEncoder().encodeToString(rawToken.getBytes(StandardCharsets.UTF_8));
     }
 
-    /**
-     * Decodes a token and returns its parts, or {@code null} when the token is not
-     * even well formed. This does not verify the signature or the expiry; use
-     * {@link #validateToken(String)} or {@link #parseValid(String)} for that.
-     */
+    /** Decodes without verifying signature or expiry; {@code null} when malformed. */
     public ParsedToken parse(String tokenStr) {
         if (tokenStr == null || tokenStr.isEmpty()) {
             return null;
@@ -100,7 +71,6 @@ public class TokenService {
             String decoded = new String(Base64.getDecoder().decode(tokenStr), StandardCharsets.UTF_8);
             String[] parts = decoded.split(TOKEN_SEPARATOR);
             if (parts.length == LEGACY_TOKEN_PARTS) {
-                // A token issued before token versioning: it belongs to generation 0.
                 return new ParsedToken(
                         Long.parseLong(parts[0]),
                         parts[1],
@@ -120,17 +90,14 @@ public class TokenService {
                     true,
                     parts[4]);
         } catch (Exception e) {
-            // A malformed token is an expected condition (expired client storage,
-            // hand-edited header), not an error worth a stack trace.
+            // Malformed tokens are expected client input, not an error worth a stack trace.
             return null;
         }
     }
 
     /**
-     * Decodes a token once and returns it only when the signature matches and it
-     * has not expired; {@code null} otherwise. This is the single call the
-     * authentication filter needs, and it halves the work per request compared to
-     * validating and then parsing again.
+     * Returns the parsed token only when the signature matches and it has not expired;
+     * {@code null} otherwise. Decoding once halves the work per request.
      */
     public ParsedToken parseValid(String tokenStr) {
         ParsedToken parsed = parse(tokenStr);
@@ -140,14 +107,12 @@ public class TokenService {
         if (System.currentTimeMillis() - parsed.issuedAtMillis() > expirationTimeMs) {
             return null;
         }
-        // The signed payload of a legacy token has no version segment; rebuilding it
-        // with one would reject every token issued before this change.
+        // Legacy signed payloads have no version segment; adding one would reject them.
         String data = parsed.userId() + TOKEN_SEPARATOR + parsed.role() + TOKEN_SEPARATOR
                 + parsed.issuedAtMillis()
                 + (parsed.versioned() ? TOKEN_SEPARATOR + parsed.tokenVersion() : "");
         String expected = hmacSha256(data);
-        // Constant-time comparison: a byte-by-byte early exit leaks how much of a
-        // forged signature was correct.
+        // Constant-time comparison so a forged signature cannot be probed byte by byte.
         if (!MessageDigest.isEqual(
                 expected.getBytes(StandardCharsets.UTF_8),
                 parsed.signature().getBytes(StandardCharsets.UTF_8))) {
@@ -173,10 +138,7 @@ public class TokenService {
     private String hmacSha256(String data) {
         try {
             Mac mac = Mac.getInstance(ALGORITHM);
-            // Mac is not thread-safe, so one instance is created per call rather
-            // than shared. The cost is negligible next to the database work each
-            // request performs, and it keeps the service free of shared mutable
-            // state.
+            // Mac is not thread-safe, so create one per call.
             mac.init(new SecretKeySpec(signingKey, ALGORITHM));
             byte[] hash = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
             return Base64.getEncoder().encodeToString(hash);

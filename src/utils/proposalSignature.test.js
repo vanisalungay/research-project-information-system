@@ -1,15 +1,6 @@
 /**
- * proposalSignature.test.js
- * ---------------------------------------------------------------------------
- * Covers the rule that decides which saved signature a new proposal starts with,
- * and the small helpers the Certification & Endorsement step uses around it.
- *
- * The default is the signature the proponent created *first*, decided by the
- * creation timestamp - never by the order an API happens to return records in.
- * Reading the account's signatures always goes through the token-scoped endpoint,
- * and nothing in the module can delete or replace an account signature.
- *
- * Run with: npm test
+ * The default signature is the one created first by timestamp, never by API order;
+ * account signatures are read through the token-scoped endpoint only.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -31,7 +22,6 @@ import {
 const record = (id, createdAt, fileName = `${id}.png`) =>
   normalizeSignatureRecord({ id, fileName, createdAt, blob: { size: 10 } })
 
-// Signature A was created first, B second, C third.
 const A = record('A', '2026-01-05T08:00:00Z')
 const B = record('B', '2026-02-11T09:30:00Z')
 const C = record('C', '2026-03-02T14:15:00Z')
@@ -41,7 +31,6 @@ test('the default signature is the one created first', () => {
 })
 
 test('the default does not depend on the order the API returned', () => {
-  // Newest first, oldest first, shuffled - A is always the default.
   assert.equal(pickDefaultSignature([C, B, A]).id, 'A')
   assert.equal(pickDefaultSignature([A, C, B]).id, 'A')
   assert.equal(pickDefaultSignature([B, A, C]).id, 'A')
@@ -58,13 +47,12 @@ test('records are ordered oldest first', () => {
 test('a record without a timestamp keeps the order it was returned in', () => {
   const first = record('first', null)
   const second = record('second', null)
-  // Nothing to compare: the API's own order is kept, so a single-signature account
-  // (the current account store) is unaffected.
+  // Nothing to compare: the API's own order is kept.
   assert.deepEqual(
     sortSignaturesOldestFirst([first, second]).map((signature) => signature.id),
     ['first', 'second'],
   )
-  // A timestamped record is ordered around the untimed ones, which stay stable.
+  // Timestamped records sort around the untimed ones, which keep their order.
   assert.deepEqual(
     sortSignaturesOldestFirst([first, C, second, A]).map((signature) => signature.id),
     ['A', 'C', 'first', 'second'],

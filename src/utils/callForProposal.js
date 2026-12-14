@@ -1,22 +1,8 @@
 /**
- * callForProposal.js
- * ---------------------------------------------------------------------------
- * Presentation rules of the "Call for Proposal" page - step 1 of the Create
- * Proposal workflow (ProponentCallForProposal.vue).
- *
- * The page lists the Calls for Proposal a proponent can see: the ones that are open
- * for submissions right now and the published ones that open later (scheduled). Both
- * come from the backend (GET /api/proposal-announcements/available), which returns
- * only stored status ACTIVE calls that have not passed their deadline - using the
- * status/date rule the whole system already uses: ACTIVE with today inside
- * [startDate, endDate] is Open, ACTIVE with a start date still ahead is Scheduled.
- *
- * Nothing is invented here - the page only formats the real saved values and applies
- * the same rule again before a call is selected, so an expired or not-yet-open call
- * can never be picked. A scheduled call is shown with a disabled button, and the
- * backend re-validates the call on submission (ProposalService.requireOpenAnnouncement).
- *
- * Run the rules with: npm test
+ * Presentation rules of the Call for Proposal page (ProponentCallForProposal.vue).
+ * Calls are ACTIVE announcements: today inside [startDate, endDate] is Open, a start
+ * date still ahead is Scheduled. The same rule is re-applied before selection, and
+ * the backend re-validates on submission (ProposalService.requireOpenAnnouncement).
  */
 import { announcementStatus, localTodayISO } from './announcementStatus.js'
 import { ANNOUNCEMENT_STATUS_LABELS } from './statusCatalog.js'
@@ -27,30 +13,22 @@ export const AVAILABLE_CALLS_ENDPOINT = '/api/proposal-announcements/available'
 /** Endpoint behind the dashboard's View All: every published call (open, scheduled, closed). */
 export const PROPONENT_CALLS_ENDPOINT = '/api/proposal-announcements/proponent-calls'
 
-/** Page heading of step 1. */
 export const CALL_FOR_PROPOSAL_TITLE = 'Call for Proposal'
 
-/** Instruction shown under the heading. */
 export const CALL_FOR_PROPOSAL_INSTRUCTION =
   'Select an open call for proposal that you want to respond to. Review its details and deadline before creating your proposal.'
 
-/** Action of every call card. */
 export const CALL_SELECTION_BUTTON_LABEL = 'Apply to This Call'
 
-/** Shown when no call is open or upcoming. */
 export const NO_AVAILABLE_CALLS_MESSAGE =
   'There are currently no open or upcoming calls for proposals. Please check again later.'
 
-/** Label of the deadline shown on a card. */
 export const CALL_DEADLINE_LABEL = 'Deadline'
 
-/** Label of the submission period shown on a card. */
 export const CALL_WINDOW_LABEL = 'Submission period'
 
-/** Label of the opening date shown on a scheduled card. */
 export const CALL_OPENING_LABEL = 'Opening date'
 
-/** The status a scheduled call shows in its badge. */
 export const CALL_STATUS_SCHEDULED = ANNOUNCEMENT_STATUS_LABELS.SCHEDULED
 
 /**

@@ -1,6 +1,5 @@
 <template>
   <div class="proposal-detail-page">
-    <!-- HEADER -->
     <header class="page-header">
       <div class="header-left">
         <BackButton fallback="/proposals" />
@@ -40,24 +39,20 @@
       </div>
     </header>
 
-    <!-- Loading State -->
     <div v-if="loading" class="loading-state">
       <div class="spinner"></div>
       <p>Loading proposal details...</p>
     </div>
 
-    <!-- Error State -->
     <div v-else-if="error" class="error-state">
       <p>{{ error }}</p>
       <BackButton fallback="/proposals" />
     </div>
 
-    <!-- Content -->
     <template v-else-if="proposal.id">
-      <!-- Make a Copy: above the details and visually separate from them, so it is
-           never read as part of the proposal record. It is offered for a proposal in
-           any status (see utils/proposalStatus.js) because the copy is a brand-new
-           draft that inherits no workflow state. -->
+      <!-- Above the details, separate from the record. Offered in any status
+           (utils/proposalStatus.js) because the copy is a brand-new draft inheriting no
+           workflow state. -->
       <section v-if="isDuplicable(proposal.status)" class="copy-action-bar">
         <div class="copy-action-text">
           <h2>Make a Copy</h2>
@@ -73,9 +68,7 @@
       </section>
 
       <div class="content-grid">
-        <!-- LEFT COLUMN: Main Info -->
         <div class="main-content">
-          <!-- Project Profile Card -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">01</span>
@@ -132,7 +125,6 @@
             </div>
           </section>
 
-          <!-- Cooperating Agencies -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">02</span>
@@ -144,7 +136,6 @@
             </div>
           </section>
 
-          <!-- Sites of Implementation -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">03</span>
@@ -181,7 +172,6 @@
             </div>
           </section>
 
-          <!-- Research Type & Priority Agenda -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">04</span>
@@ -213,7 +203,6 @@
             </div>
           </section>
 
-          <!-- Text Sections -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">06</span>
@@ -258,7 +247,6 @@
             </div>
           </section>
 
-          <!-- Introduction -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">10</span>
@@ -295,7 +283,6 @@
             </div>
           </section>
 
-          <!-- Documents Section -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">11</span>
@@ -304,8 +291,8 @@
             <div class="card-body">
               <p class="text-content">{{ proposal.review || 'Not provided' }}</p>
               <FieldRemarkControl :proposal-id="proposal.id" :section-key="'11'" :field-key="'review'" field-label="Review of Related Literature" :remarks="remarksForField('review')" readonly />
-              <!-- The legacy document is only shown when one was actually uploaded: the
-                   literature is a text section now, so a missing document is not an error. -->
+              <!-- Legacy document: shown only when uploaded; literature is a text section
+                   now, so a missing document is not an error. -->
               <div v-if="proposal.reviewFileName" class="file-attachment">
                 <div class="file-icon">📄</div>
                 <div class="file-info">
@@ -348,7 +335,6 @@
             </div>
           </section>
 
-          <!-- 14. Expected Outputs -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">14</span>
@@ -360,7 +346,6 @@
             </div>
           </section>
 
-          <!-- 15. Potential Outcomes -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">15</span>
@@ -372,7 +357,6 @@
             </div>
           </section>
 
-          <!-- 16. Potential Impacts -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">16</span>
@@ -392,7 +376,6 @@
             </div>
           </section>
 
-          <!-- 17. Target Beneficiaries -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">17</span>
@@ -404,7 +387,6 @@
             </div>
           </section>
 
-          <!-- 18. Sustainability Plan -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">18</span>
@@ -416,7 +398,6 @@
             </div>
           </section>
 
-          <!-- 19. GAD Score -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">19</span>
@@ -443,7 +424,6 @@
             </div>
           </section>
 
-          <!-- 20. Limitations -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">20</span>
@@ -475,7 +455,6 @@
             </div>
           </section>
 
-          <!-- 21. Risk Management Plan -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">21</span>
@@ -511,7 +490,6 @@
             </div>
           </section>
 
-          <!-- 22. Logical Framework -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">22</span>
@@ -538,7 +516,6 @@
             </div>
           </section>
 
-          <!-- 23. Literature Cited -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">23</span>
@@ -549,7 +526,6 @@
             </div>
           </section>
 
-          <!-- 24. Personnel Requirement -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">24</span>
@@ -578,7 +554,6 @@
             </div>
           </section>
 
-          <!-- 25. Line-Item Budget -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">25</span>
@@ -598,7 +573,6 @@
             </div>
           </section>
 
-          <!-- 26. Other Ongoing Projects -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">26</span>
@@ -631,7 +605,6 @@
             </div>
           </section>
 
-          <!-- 27. Other Supporting Documents -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">27</span>
@@ -642,7 +615,6 @@
             </div>
           </section>
 
-          <!-- 28. Certification & Endorsement -->
           <section
             v-if="hasCertificationData"
             class="content-card"
@@ -652,7 +624,6 @@
               <h2>Certification &amp; Endorsement</h2>
             </div>
             <div class="card-body">
-              <!-- Submitted By: entered by the proponent in the Certification step. -->
               <div v-if="hasSubmittedByData" class="certification-block">
                 <h3 class="subsection-title">Submitted By</h3>
                 <p class="text-content">
@@ -694,7 +665,6 @@
                 </div>
               </div>
 
-              <!-- Endorsed By: the office that endorsed the proposal (PDF only). -->
               <div v-if="hasEndorsedByData" class="certification-block">
                 <h3 class="subsection-title">Endorsed By</h3>
                 <p class="text-content">
@@ -739,9 +709,7 @@
           </section>
         </div>
 
-        <!-- RIGHT COLUMN: Sidebar -->
         <aside class="sidebar">
-          <!-- Status Card -->
           <div class="sidebar-card status-card">
             <h3>Proposal Status</h3>
             <div class="status-indicator status-badge" :class="statusTone(proposal.status)">
@@ -754,7 +722,6 @@
             </div>
           </div>
 
-          <!-- Quick Info Card -->
           <div class="sidebar-card">
             <h3>Quick Information</h3>
             <div class="quick-info-list">
@@ -777,7 +744,6 @@
             </div>
           </div>
 
-          <!-- Review Information Card (shows who reviewed the proposal) -->
           <div v-if="proposal.reviewedBy" class="sidebar-card review-info-card">
             <h3>Review Information</h3>
             <div class="review-info-list">
@@ -794,7 +760,6 @@
             </div>
           </div>
 
-          <!-- Documents Card -->
           <div class="sidebar-card">
             <h3>Documents</h3>
             <div class="document-list">
@@ -824,9 +789,8 @@
       <SubmissionHistory v-if="proposal.id" :proposal-id="proposal.id" />
     </template>
 
-    <!-- Step 1 of "Make a Copy": the same Call for Proposal step the Create Proposal
-         workflow uses. No draft is created until an open call is selected here; closing
-         it cancels the copy. -->
+    <!-- Step 1 of "Make a Copy": same Call for Proposal step as Create Proposal. No draft
+         is created until an open call is selected; closing cancels the copy. -->
     <ProponentCallForProposal v-if="showCallPicker" @select="createProposalCopy"
       @close="cancelProposalCopy" />
 
@@ -889,32 +853,25 @@ const fetchFieldRemarks = async (proposalId) => {
 
 const { dialogState, showAlert, showConfirm } = useDialog()
 const duplicating = ref(false)
-/** True while the Call for Proposal picker of "Make a Copy" is open. */
 const showCallPicker = ref(false)
 
 /**
- * "Make a Copy" - step 1: the proponent picks the Call for Proposal the copy belongs
- * to. Nothing is created yet: the same Call for Proposal step the Create Proposal
- * workflow uses is shown, and the draft is only created once an open call is selected.
- * A second click while the picker is open (or while a copy is being created) never
- * starts a second copy.
+ * Step 1 of "Make a Copy": open the Call for Proposal picker; no draft is created yet.
+ * Re-entry is ignored while the picker is open or a copy is being created.
  */
 const startProposalCopy = () => {
   if (duplicating.value || showCallPicker.value) return
   showCallPicker.value = true
 }
 
-/** Closing the picker cancels the copy: no draft is created. */
 const cancelProposalCopy = () => {
   showCallPicker.value = false
 }
 
 /**
- * "Make a Copy" - step 2: a valid open call was selected, so the draft is created under
- * it. The backend re-validates the call (it must still be open) and copies only the
- * reusable content - a new draft with its own identifier, never a submission - and the
- * original proposal is not modified. The copy is opened in the proposal form so the
- * proponent can review it, edit it and upload the required attachments.
+ * Step 2 of "Make a Copy": backend re-validates the selected call is still open and
+ * copies only reusable content into a new draft with its own identifier (never a
+ * submission); the original is unchanged. Opens the draft in the proposal form.
  */
 const createProposalCopy = async (call) => {
   showCallPicker.value = false
@@ -960,9 +917,9 @@ const createProposalCopy = async (call) => {
 }
 
 /**
- * Section 28 only exists once the proponent actually entered certification data. Older
- * proposals (and drafts still at an earlier step) have none, and showing an empty card
- * with "Not provided" everywhere would imply a requirement that never existed for them.
+ * Section 28 exists only once certification data was entered; older proposals and
+ * earlier-step drafts have none, and an empty "Not provided" card would imply a
+ * requirement that never existed.
  */
 const hasSubmittedByData = computed(() => Boolean(
   proposal.value.submittedByName
@@ -985,9 +942,8 @@ const hasCertificationData = computed(
 )
 
 /**
- * The two files of section 28, resolved exactly the way Download already resolves them:
- * the stored path is preferred, and a legacy record that carries only the uploaded name
- * falls back to it. View and Download therefore always address the same file.
+ * Section-28 files resolve like Download: stored path preferred, legacy records with only
+ * the uploaded name fall back to it, so View and Download address the same file.
  */
 const submittedByFile = computed(
   () => proposal.value.submittedByFilePath || proposal.value.submittedByFileName || '',
@@ -1024,10 +980,8 @@ const fetchProposal = async () => {
 onMounted(fetchProposal)
 
 /**
- * The route is the single source of truth. Vue Router reuses this component when only the id
- * changes (/detailed-proposal?id=52 -> ?id=36, or Back/Forward between two proposals), so
- * without this watcher the previous proposal's data stayed on screen under the new id. Every
- * id now reloads its own record and its own field remarks.
+ * Vue Router reuses this component when only the id changes, so watch the route id and
+ * reload each proposal's own record and field remarks.
  */
 watch(
   () => route.query.id,
@@ -1042,17 +996,13 @@ const formatDate = (dateString) => {
   })
 }
 
-/**
- * The file whose preview is being fetched, so a second click cannot open a second tab
- * while the authenticated bytes are still on their way.
- */
+/** Preview being fetched: a second click cannot open a second tab while bytes load. */
 const viewingFile = ref('')
 
 /**
- * Opens one of the section-28 attachments in the browser's own viewer, from the same
- * authenticated `/api/files` route Download uses. A PDF renders in the viewer and an
- * uploaded signature image renders as an image; a format the browser cannot display is
- * reported honestly instead of opening an empty tab, and Download stays available.
+ * Opens a section-28 attachment in the browser viewer through the same authenticated
+ * `/api/files` route Download uses. Unsupported formats alert instead of opening an empty
+ * tab; Download stays available.
  */
 const viewFile = async (path, fileName) => {
   if (!path || viewingFile.value) return
@@ -1084,9 +1034,8 @@ const viewFile = async (path, fileName) => {
 }
 
 const downloadFile = async (fileName) => {
-  // A stored reference that the file route cannot serve (the bytes were moved or lost)
-  // must be reported, never silently ignored: the document is listed as attached, so a
-  // failed download is a retrieval problem the proponent needs to know about.
+  // A stored reference the file route cannot serve must be reported, never silently
+  // ignored: the document is listed as attached, so a failed download needs to be known.
   try {
     await downloadUploadedFile(fileName)
   } catch (err) {
@@ -1100,8 +1049,8 @@ const downloadFile = async (fileName) => {
 
 const printProposal = async () => {
   try {
-    // Re-read by id so the printed proposal matches the saved record, then print the
-    // same shared document every reviewing office downloads.
+    // Re-read by id so the printed proposal matches the saved record and the shared
+    // document every reviewing office downloads.
     await downloadProposalRecord({ proposalId: proposal.value?.id, proposal: proposal.value })
   } catch (err) {
     console.error('Preparing the proposal document failed:', err)
@@ -1140,7 +1089,6 @@ const formatReviewerPosition = (position) => {
      long values wrap (see the overflow safety rules at the end of this block). */
 }
 
-/* HEADER */
 .page-header {
   display: flex;
   flex-wrap: wrap;
@@ -1245,7 +1193,6 @@ const formatReviewerPosition = (position) => {
   cursor: not-allowed;
 }
 
-/* MAKE A COPY — sits above the details, visually separate from the record below. */
 .copy-action-bar {
   display: flex;
   align-items: center;
@@ -1305,7 +1252,6 @@ const formatReviewerPosition = (position) => {
   cursor: not-allowed;
 }
 
-/* LOADING & ERROR */
 .loading-state,
 .error-state {
   display: flex;
@@ -1336,7 +1282,6 @@ const formatReviewerPosition = (position) => {
   font-size: var(--ui-font-small);
 }
 
-/* CONTENT GRID */
 .content-grid {
   display: grid;
   /* minmax(0, …) lets the main column shrink below the natural width of its
@@ -1352,7 +1297,6 @@ const formatReviewerPosition = (position) => {
   min-width: 0;
 }
 
-/* CONTENT CARD */
 .content-card {
   background: #fff;
   border-radius: 12px;
@@ -1394,7 +1338,6 @@ const formatReviewerPosition = (position) => {
   padding: 20px;
 }
 
-/* INFO GRID */
 .info-grid {
   display: grid;
   /* minmax(0, …) keeps both columns inside the card: long values wrap inside
@@ -1432,7 +1375,6 @@ const formatReviewerPosition = (position) => {
   margin: 0;
 }
 
-/* TEXT CONTENT */
 .text-content {
   font-size: var(--ui-font-body);
   line-height: var(--ui-line-body);
@@ -1441,7 +1383,6 @@ const formatReviewerPosition = (position) => {
   white-space: pre-wrap;
 }
 
-/* SUBSECTION */
 .subsection {
   margin-bottom: 20px;
   padding-bottom: 20px;
@@ -1467,7 +1408,6 @@ const formatReviewerPosition = (position) => {
   gap: 12px;
 }
 
-/* CERTIFICATION & ENDORSEMENT (section 28) */
 .certification-block {
   margin-bottom: 20px;
   padding-bottom: 20px;
@@ -1513,7 +1453,6 @@ const formatReviewerPosition = (position) => {
   line-height: var(--ui-line-body);
 }
 
-/* TYPE BADGE */
 .type-badge {
   display: inline-block;
   padding: 6px 16px;
@@ -1534,7 +1473,6 @@ const formatReviewerPosition = (position) => {
   color: #065f46;
 }
 
-/* AGENDA LIST */
 .agenda-list {
   display: flex;
   flex-direction: column;
@@ -1558,7 +1496,6 @@ const formatReviewerPosition = (position) => {
   color: #1e293b;
 }
 
-/* TABLES */
 .table-wrapper {
   overflow-x: auto;
 }
@@ -1588,7 +1525,6 @@ const formatReviewerPosition = (position) => {
   color: #1e293b;
 }
 
-/* FILE ATTACHMENT */
 .file-attachment {
   display: flex;
   align-items: center;
@@ -1639,7 +1575,6 @@ const formatReviewerPosition = (position) => {
   transition: all 0.15s;
 }
 
-/* View + Download of a section-28 attachment, side by side on the right. */
 .file-actions {
   display: flex;
   align-items: center;
@@ -1674,7 +1609,6 @@ const formatReviewerPosition = (position) => {
   cursor: not-allowed;
 }
 
-/* SIDEBAR */
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -1698,7 +1632,6 @@ const formatReviewerPosition = (position) => {
   letter-spacing: var(--ui-tracking-caps);
 }
 
-/* STATUS CARD */
 .status-indicator {
   display: flex;
   align-items: center;
@@ -1721,7 +1654,6 @@ const formatReviewerPosition = (position) => {
 }
 
 /* The `.is-*` tone colours come from the shared status system (assets/status.css). */
-
 .status-meta {
   display: flex;
   flex-direction: column;
@@ -1738,7 +1670,6 @@ const formatReviewerPosition = (position) => {
   color: #475569;
 }
 
-/* QUICK INFO */
 .quick-info-list {
   display: flex;
   flex-direction: column;
@@ -1765,7 +1696,6 @@ const formatReviewerPosition = (position) => {
   font-weight: var(--ui-weight-medium);
 }
 
-/* DOCUMENT LIST */
 .document-list {
   display: flex;
   flex-direction: column;
@@ -1796,14 +1726,12 @@ const formatReviewerPosition = (position) => {
   transform: scale(1.2);
 }
 
-/* EMPTY TEXT */
 .empty-text {
   color: #94a3b8;
   font-style: italic;
   font-size: var(--ui-font-small);
 }
 
-/* REVIEW INFO CARD */
 .review-info-card {
   background: #f0fdf4;
   border-color: #86efac;
@@ -1847,9 +1775,7 @@ const formatReviewerPosition = (position) => {
   max-width: 100%;
 }
 
-/* OVERFLOW SAFETY
-   Project details are free text (titles, descriptions, names, identifiers,
-   remarks) and can contain very long unbroken values. They wrap inside their own
+/* Free-text details can contain very long unbroken values; wrap them inside their
    container instead of widening the card or the page. */
 .header-info h1,
 .document-id,
@@ -1865,7 +1791,6 @@ const formatReviewerPosition = (position) => {
   overflow-wrap: anywhere;
 }
 
-/* RESPONSIVE */
 @media (max-width: 1024px) {
   .content-grid {
     grid-template-columns: 1fr;
@@ -1911,7 +1836,6 @@ const formatReviewerPosition = (position) => {
   box-shadow: 0 6px 18px rgba(38, 35, 66, 0.05);
 }
 
-/* The navy section band from the approved design. */
 .card-header {
   padding: 14px 20px;
   background: linear-gradient(100deg, #262342 0%, #2f2b63 100%);
@@ -1938,7 +1862,6 @@ const formatReviewerPosition = (position) => {
   padding: 20px;
 }
 
-/* Header card: the same shape as the shared review header. */
 .page-header {
   display: flex;
   flex-wrap: wrap;
@@ -1991,7 +1914,6 @@ const formatReviewerPosition = (position) => {
   margin-left: auto;
 }
 
-/* Summary cards in the aside, when the page shows them. */
 .sidebar-card {
   background: #ffffff;
   border: 1px solid #e4e4f2;
@@ -2006,7 +1928,6 @@ const formatReviewerPosition = (position) => {
   color: #1c1a3c;
 }
 
-/* ===== Responsive ===== */
 @media (max-width: 640px) {
   .page-header,
   .header-left {
@@ -2036,15 +1957,10 @@ const formatReviewerPosition = (position) => {
   }
 }
 
-/* ===========================================================================
-   Dark theme
-   ---------------------------------------------------------------------------
-   base.css repaints containers whose class name contains "card", "box",
-   "content" or "wrapper", but an .agenda-item matches none of them: the two
-   priority agenda entries kept their #f8fafc sheet while the shared text rule
-   forced their labels near-white. Surfaces, the accent border and the text are
-   restated from the shared tokens; the light palette above is untouched.
-   =========================================================================== */
+/* base.css repaints containers whose class name contains "card", "box", "content" or
+   "wrapper", but .agenda-item matches none: it kept its light sheet while shared text
+   rules forced labels near-white. Restate surfaces, accent border and text from shared
+   tokens; the light palette above is untouched. */
 @media (prefers-color-scheme: dark) {
   .agenda-item {
     background-color: var(--ui-surface-sunken) !important;

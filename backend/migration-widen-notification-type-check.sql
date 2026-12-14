@@ -1,36 +1,23 @@
--- =============================================================================
--- RPIS migration: align chk_notifications_type with the application vocabulary
--- =============================================================================
+-- RPIS migration: align chk_notifications_type with application vocabulary
 -- migration-01-db-audit-integrity.sql added chk_notifications_type as a NOT VALID
--- CHECK listing only the notification types that existed at that time:
---
---   PROPOSAL_UPDATE, REVIEW_REQUEST, APPROVAL, REVISION, REJECTION, FUNDING,
---   ENDORSEMENT, PROPOSAL_ANNOUNCEMENT
---
--- The application has since started writing additional types defined in
+-- CHECK listing only the types existing then (PROPOSAL_UPDATE, REVIEW_REQUEST,
+-- APPROVAL, REVISION, REJECTION, FUNDING, ENDORSEMENT, PROPOSAL_ANNOUNCEMENT).
+-- The application now writes additional types defined in
 -- com.rpis.backend.util.NotificationTypes. A NOT VALID CHECK is still enforced for
--- every new or updated row, so each of those inserts failed with
+-- every new or updated row, so inserts failed with a check-constraint violation and
+-- aborted the transaction. The RPS -> OVCRIGE endorsement (PROPOSAL_ENDORSED) was
+-- one: its notification insert failed after the proposal row was updated, so
+-- PUT /api/proposals/{id}/endorse rolled back and answered 409 Conflict. The other
+-- newer types (QUARTERLY_REPORT, PROJECT_COMPLETION, DEAN_ASSIGNMENT,
+-- SPECIAL_ORDER_DRAFT, REVISION_DEADLINE_REMINDER) were blocked the same way.
 --
---   new row for relation "notifications" violates check constraint
---   "chk_notifications_type"
---
--- which aborted the surrounding transaction. The RPS -&gt; OVCRIGE endorsement is one
--- of them (PROPOSAL_ENDORSED): its notification insert failed after the proposal
--- row had been updated, so PUT /api/proposals/{id}/endorse rolled back and answered
--- 409 Conflict. The other newer types (QUARTERLY_REPORT, PROJECT_COMPLETION,
--- DEAN_ASSIGNMENT, SPECIAL_ORDER_DRAFT, REVISION_DEADLINE_REMINDER) were blocked
--- the same way.
---
--- This migration replaces the constraint with the full canonical vocabulary:
---   * idempotent - it does nothing when the constraint already allows every type;
+-- Replaces the constraint with the full canonical vocabulary:
+--   * idempotent - does nothing when the constraint already allows every type;
 --   * data-preserving - no existing notification row is read, rewritten or deleted;
---   * NOT VALID, exactly like the constraint it replaces, so historical rows written
---     before the constraint existed are left untouched while every new row is
---     enforced;
---   * kept in step with the Java vocabulary by
---     NotificationTypeConstraintCoverageTest, so a type added to
---     com.rpis.backend.util.NotificationTypes cannot silently miss the database.
--- =============================================================================
+--   * NOT VALID like the constraint it replaces, so historical rows are untouched
+--     while every new row is enforced;
+--   * kept in step with the Java vocabulary by NotificationTypeConstraintCoverageTest,
+--     so a type added to NotificationTypes cannot silently miss the database.
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -93,9 +80,7 @@ END $widen_notification_type$;
 
 COMMIT;
 
--- ===========================================================================
 -- VERIFICATION (read-only)
--- ===========================================================================
 SELECT 'chk_notifications_type present (expected 1)' AS check_name, count(*)::text AS value
   FROM pg_constraint
  WHERE connamespace = 'public'::regnamespace

@@ -1,12 +1,4 @@
-/**
- * personnelTime.test.js
- * ---------------------------------------------------------------------------
- * Section 24 (Personnel Requirement) - the "% Time Devoted" column: a number only, shown
- * with the % symbol, kept between 0 and 100, stored as a plain number and read back
- * correctly for a value an older record saved as "50%".
- *
- * Run with: npm test
- */
+/** Section 24 "% Time Devoted" column: number 0-100, "%" display, plain-number storage, legacy "50%" read-back. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -40,8 +32,6 @@ const FIELD_SECTION = read('../components/ProposalFieldSection.vue')
 const HISTORY = read('../components/SubmissionHistory.vue')
 const DOCUMENT = read('./documentExport.js')
 const OFFICIAL = read('./officialProposalForm.js')
-
-// ============================ the rules ============================
 
 test('the accepted range is 0 - 100 and the column keeps its official heading', () => {
   assert.equal(TIME_DEVOTED_MIN, 0)
@@ -164,8 +154,6 @@ test('an empty cell is left to the section rule that already requires every fiel
   const result = validateTimeDevotedRows([{ position: 'Leader', effort: '', responsibilities: 'x' }])
   assert.equal(result.valid, true)
 })
-
-// ======================= how the field is wired =======================
 
 test('both proponent forms use a number field with the % symbol beside it', () => {
   for (const [name, source] of [['create form', FORM], ['revision form', REVISION]]) {

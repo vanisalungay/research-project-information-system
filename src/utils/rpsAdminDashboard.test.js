@@ -1,19 +1,9 @@
 /**
- * rpsAdminDashboard.test.js
- * ---------------------------------------------------------------------------
- * Guards the RPS administrator dashboard (src/views/Dashboard/RpsAdminDashboard.vue).
- *
- * Three sections were removed from this page because the administrator manages accounts:
- * the proposal overview, the recent submissions table and the quick actions panel. The
- * screens they pointed at were NOT removed - User Accounts, the proposal pages and the
- * notifications page are all still routed and still reachable - so the risk this test
- * covers is the opposite one: that a removed section creeps back in, that the removal takes
- * a page or a route with it, or that another role's dashboard is touched.
- *
- * The files are read as text - the technique navigation.test.js and proponentDashboard.test.js
- * already use - so this needs no browser and no build.
- *
- * Run with: npm test
+ * Guards the RPS administrator dashboard (src/views/Dashboard/RpsAdminDashboard.vue) as
+ * source text: the proposal overview, recent submissions table and quick actions panel
+ * were removed because the administrator manages accounts, while the screens they pointed
+ * at stay routed. The risk guarded is the opposite: a removed section creeping back, the
+ * removal taking a page or route with it, or another role's dashboard being touched.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -28,7 +18,6 @@ const HUB = read('../views/Dashboard/Index.vue')
 const ROUTER = read('../router/index.js')
 
 test('the three removed sections are gone from the administrator dashboard', () => {
-  // The labels each section rendered. None of them may come back.
   for (const removed of [
     'Proposal Overview',
     'Total Proposals',
@@ -46,7 +35,6 @@ test('the three removed sections are gone from the administrator dashboard', () 
     )
   }
 
-  // The classes only those sections used went with them, so no orphaned styling is left.
   for (const removedClass of [
     'quick-actions-panel',
     'quick-action-row',
@@ -63,9 +51,8 @@ test('the three removed sections are gone from the administrator dashboard', () 
 })
 
 test('the code the removed sections used is gone with them', () => {
-  // Those two sections were the only readers of the proposal list, so the request and
-  // everything that existed to render it are dead code on this page. The endpoint itself is
-  // untouched - it is simply not called from here any more.
+  // Those sections were the only readers of the proposal list, so the request and its
+  // rendering helpers are dead code here; the endpoint itself is untouched.
   assert.ok(
     !DASHBOARD.includes("api.get('/api/proposals')"),
     'the dashboard must not request the proposal list',
@@ -85,9 +72,6 @@ test('the code the removed sections used is gone with them', () => {
 })
 
 test('what the administrator dashboard still does is intact', () => {
-  // The account queue: the four user statistics, the pending approvals table with its
-  // approve/reject actions and its link to the full User Accounts page, the refresh action,
-  // and the toast those actions report through.
   for (const kept of [
     'Total Users',
     'Pending Approvals',
@@ -107,8 +91,6 @@ test('what the administrator dashboard still does is intact', () => {
 })
 
 test('the pages the removed sections pointed at are all still routed', () => {
-  // Removing a dashboard section must never take a page with it: these are the destinations
-  // the removed buttons used, plus the dashboard route itself.
   for (const route of ['/user-accounts', 'rps-subproposal', 'notifications', 'rpsadmin-dash']) {
     assert.ok(ROUTER.includes(route), `the ${route} route must still exist`)
   }
@@ -123,8 +105,6 @@ test('the pages the removed sections pointed at are all still routed', () => {
 })
 
 test('every other role keeps its own dashboard', () => {
-  // The administrator's dashboard was the only file changed, so each role must still render
-  // its own component.
   for (const [role, component] of [
     ['OVCRIGE', 'OvcrigeDashboard'],
     ['PROPONENT', 'ProponentDashboard'],

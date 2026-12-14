@@ -1,35 +1,26 @@
--- =============================================================================
 -- RPIS Migration NORM-02: referential-defect observability (READ-ONLY views)
--- =============================================================================
--- PURPOSE
---   NORM-01 closed every foreign key that could be closed safely. The defects
---   that remain CANNOT be expressed as a constraint, because the data itself is
---   invalid and no parent row exists. Those rows must not be deleted, nulled or
---   re-pointed without an owner decision.
+-- NORM-01 closed every FK that could be closed safely; remaining defects cannot be
+-- constraints because the data is invalid and no parent row exists. Such rows must
+-- not be deleted, nulled or re-pointed without an owner decision.
+-- This migration adds only READ-ONLY VIEWS: no table, column, constraint or row is
+-- created, altered, dropped or rewritten. The views measure outstanding defects so
+-- progress towards zero can be tracked and a future NOT VALID FK judged on numbers.
 --
---   This migration therefore adds nothing but READ-ONLY VIEWS. No table, column,
---   constraint or row is created, altered, dropped or rewritten. The views make
---   the outstanding defects measurable, so progress towards zero can be tracked
---   and a future NOT VALID foreign key can be judged on real numbers.
---
--- DELIBERATELY NOT DONE (each with its evidence)
---   * notifications.proposal_id               255 orphan rows   -> no FK added
---   * notifications.proposal_announcement_id  232 orphan rows   -> no FK added
---   * endorsement_request_events.actor_id       2 orphan rows   -> no FK (preserved)
---   * proposal_priority_agendas.agenda_key      36 unmatched    -> no FK (target not unique)
---   * proposal_versions.document_id -> proposals.document_id   -> REJECTED:
---       13 of 35 version rows cite a HISTORICAL document code (REV00/REV01/...)
---       while proposals.document_id holds only the CURRENT code, and
---       ProposalService regenerates proposals.document_id on every revision. An FK
---       would fail against the existing snapshots AND block the revision workflow.
---       It is a historical snapshot, not a relationship.
---   * proposals.reviewer_id - all 26 values NULL, unmapped legacy column -> no FK
---   * proposal_section_remarks.entry_id, proposals.reviewed_by - no parent key
---   * application_cycles - 0 rows, no entity/repository/service/controller, no FK
---       in either direction. Retain-or-retire decision required; NOTHING changed.
+-- DELIBERATELY NOT DONE (evidence):
+--   * notifications.proposal_id (255 orphans), proposal_announcement_id (232): no FK.
+--   * endorsement_request_events.actor_id (2 orphans): no FK (historical preserved).
+--   * proposal_priority_agendas.agenda_key (36 unmatched): no FK (target not unique).
+--   * proposal_versions.document_id -> proposals.document_id: REJECTED - 13 of 35
+--       version rows cite a historical document code (REV00/REV01/...) while
+--       proposals.document_id holds only the current code and ProposalService
+--       regenerates it on every revision. An FK would fail on existing snapshots
+--       and block the revision workflow; it is a historical snapshot, not a link.
+--   * proposals.reviewer_id: all 26 values NULL, unmapped legacy column -> no FK.
+--   * proposal_section_remarks.entry_id, proposals.reviewed_by: no parent key.
+--   * application_cycles: 0 rows, no entity/repository/service/controller, no FK in
+--       either direction; retain-or-retire decision required, nothing changed.
 --
 -- ROLLBACK: rollback-norm-02-relational-observability.sql drops these 5 views.
--- =============================================================================
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -73,9 +64,8 @@ SELECT
   (SELECT count(*) FROM public.v_orphan_notifications_proposal_announcement) AS orphan_notifications_announcement,
   (SELECT count(*) FROM public.v_orphan_endorsement_request_events_actor)    AS orphan_endorsement_event_actor,
   (SELECT count(*) FROM public.v_unmatched_proposal_priority_agendas)        AS unmatched_agenda_keys,
-  -- A blank string is the column's "no SDGs selected" value (the legacy rows
-  -- store '' rather than NULL), so it is not a parse failure and must not be
-  -- reported as one.
+  -- Blank string is the "no SDGs selected" value (legacy rows store '' not NULL),
+  -- so it is not a parse failure.
   (SELECT count(*) FROM public.proposals
     WHERE sdg IS NOT NULL AND btrim(sdg) <> '' AND NOT (sdg IS JSON))
                                                                              AS nonparsable_proposals_sdg,

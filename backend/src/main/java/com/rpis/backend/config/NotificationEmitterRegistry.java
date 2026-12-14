@@ -20,17 +20,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Keeps the open Server-Sent Events streams of every signed-in account.
+ * Keeps the open Server-Sent Events streams of every signed-in account (one account may
+ * have several tabs). Notifications are always persisted first; this registry only carries a
+ * change hint, so a dropped stream never loses a notification.
  *
- * <p>One account may have several open tabs, so each user maps to a set of emitters.
- * A notification row is always persisted first; this registry only carries the hint that
- * something changed, so a dropped stream can never lose a notification.
- *
- * <p><strong>Single-instance limitation:</strong> the registry is in memory. If the
- * application is ever run behind more than one instance without sticky routing, an event
- * committed on one instance is not seen by a stream connected to another. The frontend's
- * periodic reconciliation covers that case; a shared broker (for example Redis pub/sub)
- * would be required for true cross-instance push.
+ * <p><strong>Single-instance limitation:</strong> the registry is in memory. Behind multiple
+ * instances without sticky routing, an event on one instance is not seen by a stream on
+ * another; the frontend's periodic reconciliation covers that case.
  */
 @Slf4j
 @Component
@@ -83,17 +79,13 @@ public class NotificationEmitterRegistry {
         return emitters == null ? 0 : emitters.size();
     }
 
-    /**
-     * Creates a stream for the account and registers it for cleanup. The caller (the
-     * controller) returns the emitter from the request.
-     */
+    /** Creates a stream for the account and registers it for cleanup. */
     public SseEmitter register(Long userId) {
         SseEmitter emitter = new SseEmitter(timeoutMs);
         register(userId, emitter);
         return emitter;
     }
 
-    /** Registers an already-created emitter (also used by tests). */
     public void register(Long userId, SseEmitter emitter) {
         if (!enabled) {
             throw new IllegalStateException("Real-time notifications are disabled.");
@@ -112,10 +104,7 @@ public class NotificationEmitterRegistry {
         sendNow(emitter, "connected", Map.of("userId", userId));
     }
 
-    /**
-     * Queues a frame for every open stream of the account. The send happens on a small
-     * worker pool so the committing workflow thread never waits on a slow client.
-     */
+    /** Queues a frame on a worker pool so the committing thread never waits on a slow client. */
     public void sendToUser(Long userId, String eventName, Object payload) {
         if (!enabled || userId == null) {
             return;
@@ -131,7 +120,6 @@ public class NotificationEmitterRegistry {
         }
     }
 
-    /** Synchronous delivery; package-private so tests can assert without the pool. */
     void deliverToUser(Long userId, String eventName, Object payload) {
         Set<SseEmitter> emitters = emittersByUser.get(userId);
         if (emitters == null) {

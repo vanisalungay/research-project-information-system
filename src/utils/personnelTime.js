@@ -1,17 +1,8 @@
 /**
- * personnelTime.js
- * ---------------------------------------------------------------------------
- * Section 24 (Personnel Requirement) - the "% Time Devoted" column.
- *
- * The proponent types a number only: the form shows the % symbol beside the field, so
- * the symbol is never typed and never stored twice, and the stored value is always a
- * plain number between 0 and 100 (decimals allowed, e.g. 12.5).
- *
- * A row saved before this change may hold "50%", "50 %" or even prose. Loading one is
- * lossless: a value that can be read as a percentage comes back as its number, and a
- * value that cannot (prose) is kept exactly as it is, so an existing proposal still
- * reads correctly - and the row is then flagged for correction instead of being
- * silently rewritten. Run the rules with: npm test
+ * Section 24 (Personnel Requirement) "% Time Devoted" column. Stored values are plain
+ * numbers 0-100 (decimals allowed); the % symbol is display-only. Legacy rows may hold
+ * "50%", "50 %" or prose; readable percentages normalize losslessly, while unreadable
+ * values are preserved verbatim and flagged for correction instead of being rewritten.
  */
 
 /** Column heading, unchanged from the official form. */
@@ -38,18 +29,13 @@ export const TIME_DEVOTED_CLAMPED_NOTICE = 'Maximum is 100%.'
 const isBlank = (value) => value == null || String(value).trim() === ''
 
 /**
- * Keeps only what can be part of a percentage: digits and a single decimal point.
- * Letters, '%', spaces, '-' and any other character a browser might let through
- * (type="number" still accepts "e", "+" and "-" while typing) are dropped, so the
- * field can never hold text or a negative number. A value above 100 is capped at 100
- * and reported as clamped, so the form can say why it changed.
- *
- * Returns `{ value, clamped }`.
+ * Keeps only digits and a single decimal point (dropping "%", spaces, "-", "e", "+" and
+ * other browser-permitted input). Values outside the range are capped and `clamped` is
+ * reported so the form can explain the change.
  */
 export function sanitizeTimeDevotedInput(raw) {
   const text = String(raw ?? '')
 
-  // Digits and the first decimal point survive; every other character is discarded.
   let cleaned = text.replace(/[^\d.]/g, '')
   const firstDot = cleaned.indexOf('.')
   if (firstDot !== -1) {
@@ -77,21 +63,13 @@ export function sanitizeTimeDevotedInput(raw) {
   return { value: cleaned, clamped }
 }
 
-/**
- * The finished value: the sanitized input without a dangling decimal point, so
- * "50." (a value still being typed) is the number 50 before it is validated, sent or
- * displayed. Returns '' when nothing usable was entered.
- */
+/** Sanitized value without a dangling decimal point ("50." -> "50"); '' if empty. */
 export function finalizeTimeDevoted(raw) {
   const { value } = sanitizeTimeDevotedInput(raw)
   return value.endsWith('.') ? value.slice(0, -1) : value
 }
 
-/**
- * A value as it has to look to be a percentage: no spacing, no leading "+", no typed
- * "%" and no dangling decimal point. Everything else is left untouched, so the check
- * below can refuse it (a letter, a comma, a minus sign).
- */
+/** Normalizes spacing, leading "+" and trailing "%" for validation; other chars remain so validation rejects them. */
 function percentCandidate(raw) {
   let text = String(raw ?? '').trim()
   text = text.replace(/^\+/, '')
@@ -100,23 +78,14 @@ function percentCandidate(raw) {
   return text.endsWith('.') ? text.slice(0, -1) : text
 }
 
-/**
- * The numeric value of a percentage, or null when the value is not a number.
- * The value is capped exactly as the form and the backend cap it, so a legacy
- * "-25" is read as 0% and a legacy "150" as 100% instead of being shown and sent
- * exactly as it was once typed.
- */
+/** Numeric percentage capped like the form/backend ("-25" -> 0, "150" -> 100); null if non-numeric. */
 export function timeDevotedNumber(raw) {
   const candidate = percentCandidate(raw)
   if (candidate === '' || !Number.isFinite(Number(candidate))) return null
   return Math.min(TIME_DEVOTED_MAX, Math.max(TIME_DEVOTED_MIN, Number(candidate)))
 }
 
-/**
- * True for a value that is a number within 0 - 100. Only digits and (optionally) one
- * decimal point are accepted: a letter, a comma, a minus sign or anything else makes the
- * value invalid, so a negative percentage can never pass validation either.
- */
+/** True for a plain number 0-100 (digits and optional one decimal point only). */
 export function isValidTimeDevoted(raw) {
   const candidate = percentCandidate(raw)
   if (!/^\d+(\.\d+)?$/.test(candidate)) return false
@@ -125,15 +94,12 @@ export function isValidTimeDevoted(raw) {
 }
 
 /**
- * The form value of a stored percentage. "50%" (or "50 %") becomes "50"; a value that is
- * outside 0-100 is capped exactly as the field caps a typed value; and a value that is not
- * a number at all is returned unchanged, so an old record is never rewritten behind the
- * proponent's back - it is flagged for correction instead.
+ * Form value of a stored percentage: strips "%" and spacing and caps out-of-range
+ * values; non-numeric legacy text is returned unchanged and flagged for correction.
  */
 export function parseTimeDevoted(stored) {
   if (isBlank(stored)) return ''
   const text = String(stored).trim()
-  // The same field used to be typed by hand: a trailing % and any spacing are removed.
   const withoutSymbol = text.replace(/%\s*$/, '').trim()
   if (withoutSymbol === '') return text
   if (/[A-Za-z]/.test(withoutSymbol)) return text
@@ -147,10 +113,7 @@ export function parseTimeDevoted(stored) {
   return finished
 }
 
-/**
- * The display form of a percentage: always with the % symbol ("50%"), the legacy text
- * of an unreadable old value kept as it is, and '' for an empty value.
- */
+/** Display form with "%" symbol; unreadable legacy text kept as-is, empty -> ''. */
 export function formatTimeDevoted(raw) {
   if (isBlank(raw)) return ''
   const number = timeDevotedNumber(raw)
@@ -169,16 +132,9 @@ export function timeDevotedPayload(raw) {
 }
 
 /**
- * Validates the % Time Devoted column of every personnel row.
- *
- * A blank cell is not reported here: the section already requires all three personnel
- * fields, and that message is the one the form shows for an empty row. What is
- * reported here is a value that is present but is not a number between 0 and 100 -
- * including the prose of a legacy row - with the row number, so the proponent knows
- * which entry to correct.
- *
- * Returns `{ valid, rowErrors, message }`, where `rowErrors[index]` is the message of
- * that row (absent when the row is fine).
+ * Validates every personnel row's % Time Devoted. Blank cells are skipped (the section
+ * handles required-field errors); present non-numeric/out-of-range values report the
+ * row number in `rowErrors[index]`. Returns `{ valid, rowErrors, message }`.
  */
 export function validateTimeDevotedRows(rows) {
   const list = Array.isArray(rows) ? rows : []

@@ -1,10 +1,6 @@
--- Migration: guarantee a unique Document Code per issued endorsement letter
--- ---------------------------------------------------------------------------
--- The issued endorsement letter prints a Document Code (letter_document_code) and one code
--- must never be issued for two endorsements. The constraint is declared by the original
--- endorsement migration and on the entity, but a database provisioned by Hibernate
--- (ddl-auto=update) instead of this migration set can be missing it, so it is re-asserted
--- here. Idempotent and additive: it never renumbers and never changes an existing code.
+-- Migration: unique Document Code per issued endorsement letter.
+-- Re-asserts the constraint a Hibernate-provisioned database may lack. Idempotent
+-- and additive: never renumbers or changes an existing code.
 DO $$
 BEGIN
     IF NOT EXISTS (

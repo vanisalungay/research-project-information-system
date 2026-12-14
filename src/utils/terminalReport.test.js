@@ -449,8 +449,6 @@ describe('terminalReport - form steps', () => {
     assert.equal(terminalSectionFilled(report, 'summary'), false)
     assert.equal(terminalSectionFilled(report, 'methodology'), false)
 
-    // The cover stays incomplete while only the pre-filled title is present; the manually
-    // entered Project Team is required too, and clearing it takes the check away again.
     report.programTitle = 'Fisheries Program'
     report.projectTitle = 'Fish Landing Survey'
     assert.equal(terminalSectionFilled(report, 'cover'), false)
@@ -459,14 +457,11 @@ describe('terminalReport - form steps', () => {
     report.projectTeam = '   '
     assert.equal(terminalSectionFilled(report, 'cover'), false, 'a whitespace-only value does not count')
 
-    // The summary is complete only with the proponent's own content, never with the
-    // pre-filled project rows alone.
     report.summaryRows = [{ label: 'Program Title', detail: 'Fisheries Program' }]
     assert.equal(terminalSectionFilled(report, 'summary'), false)
     report.summaryRows = [{ label: 'Base Station', detail: 'Naawan Marine Station' }]
     assert.equal(terminalSectionFilled(report, 'summary'), true)
 
-    // The abstract is required; the keywords on their own do not complete the step.
     report.keywords = 'fish, landings'
     assert.equal(terminalSectionFilled(report, 'preliminary'), false)
     report.abstractText = 'An abstract.'
@@ -475,7 +470,6 @@ describe('terminalReport - form steps', () => {
     report.methodology.subsections = [{ heading: 'Study design', text: 'Monthly sampling.' }]
     assert.equal(terminalSectionFilled(report, 'methodology'), true)
 
-    // A required section must hold text; a table on its own does not satisfy it.
     report.resultsAndDiscussion.tables = [{ caption: '', note: '', columns: ['A'], rows: [['1']] }]
     assert.equal(terminalSectionFilled(report, 'resultsAndDiscussion'), false)
     report.resultsAndDiscussion.text = 'The findings.'

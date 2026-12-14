@@ -17,32 +17,21 @@ import java.util.regex.Pattern;
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 
 /**
- * Turns the shared proposal document (the exact HTML/CSS the frontend builds) into
- * a PDF file.
- *
- * <p>The browser print dialog cannot be used for this: Chrome always draws its own
- * automatic header (date + document title) and footer (URL + page number) when the
- * user's "Headers and footers" option is on, regardless of the {@code @page} margin,
- * so the downloaded proposal could contain "11/11/26, 4:21 PM &lt;title&gt;". A
- * server-side render has no browser chrome at all. It also keeps the page numbering
- * the document itself declares (the {@code @bottom-right} margin box), so every
- * proposal - any title, status, proponent or role - is produced by this one renderer
- * from the one shared template.
+ * Renders the shared proposal HTML/CSS to PDF server-side. Browser print adds Chrome's
+ * own header/footer regardless of {@code @page} margins; this renderer has no browser
+ * chrome and keeps the page numbering the document declares in its margin box.
  */
 @Service
 public class DocumentPdfService {
 
     private static final Logger log = LoggerFactory.getLogger(DocumentPdfService.class);
 
-    /** The document is generated from stored record data; 8 MB is far above any real proposal. */
     static final int MAX_HTML_BYTES = 8 * 1024 * 1024;
 
     /**
-     * A resource attribute or CSS url() that points at the network. The document only
-     * uses inline data URIs (the seal and signatures), so an external reference is
-     * either a mistake or an attempt to make the server fetch an arbitrary address.
-     * Plain text URLs in the proposal's own content are not affected - only markup
-     * that would actually load something.
+     * A resource attribute or CSS url() pointing at the network. The document uses only
+     * inline data URIs, so an external reference could make the server fetch an arbitrary
+     * address; plain text URLs in the proposal content are not matched.
      */
     private static final Pattern REMOTE_RESOURCE = Pattern.compile(
             "(?i)(?:\\b(?:src|href)\\s*=\\s*[\"']?\\s*(?:https?:)?//|url\\(\\s*[\"']?\\s*(?:https?:)?//)");

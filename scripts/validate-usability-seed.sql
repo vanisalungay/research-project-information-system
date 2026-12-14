@@ -1,13 +1,6 @@
--- validate-usability-seed.sql
---
--- Phase 5 validation for the local usability environment.
---
--- Read-only. Run against rpis_usability only:
---   $env:PGPASSWORD='1234'
---   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres \
---       -d rpis_usability -v ON_ERROR_STOP=1 -f scripts/validate-usability-seed.sql
---
--- Every count is read from the database; nothing here is assumed.
+-- Read-only validation for the local usability environment; run against rpis_usability:
+--   psql -h localhost -p 5432 -U postgres -d rpis_usability -v ON_ERROR_STOP=1 \
+--       -f scripts/validate-usability-seed.sql
 
 \pset pager off
 \echo '== Target database =='
@@ -111,9 +104,7 @@ SELECT count(*) AS proposals_missing_history
 SELECT status, count(*) AS requests FROM endorsement_requests GROUP BY status;
 SELECT count(*) AS certifications FROM certifications;
 SELECT count(*) AS letter_versions FROM endorsement_letter_versions;
--- Pre-proposal endorsements are supported by the application: a proponent may request an
--- endorsement before filing, and only an APPROVED request can later be linked to a
--- proposal. These rows are the deans' pending/rejected queues, reported for visibility.
+-- Pre-proposal endorsements are allowed; only APPROVED ones can later link to a proposal.
 SELECT status, count(*) AS requests_without_proposal
   FROM endorsement_requests WHERE proposal_id IS NULL
  GROUP BY status ORDER BY status;

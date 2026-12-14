@@ -1,14 +1,10 @@
 /**
- * A tiny Server-Sent Events frame parser.
- *
- * The browser's EventSource cannot add the `Authorization` header, so the notification
- * stream is read with fetch. These functions turn the byte stream into named events;
- * they are pure so the chunk-boundary and line-ending cases can be tested directly.
+ * Server-Sent Events frame parser. EventSource cannot send the `Authorization` header,
+ * so the notification stream is read with fetch. Pure so chunk/line-ending cases are testable.
  */
 
 /**
- * Parse one complete SSE frame (the text between blank lines).
- * Returns `{ event, data, id }` or null for a comment/empty frame.
+ * Parse one complete SSE frame. Returns `{ event, data, id }` or null for an empty/comment frame.
  */
 export function parseSseFrame(frame) {
   if (!frame) return null
@@ -35,10 +31,7 @@ export function parseSseFrame(frame) {
   return { event, id, data: data.join('\n') }
 }
 
-/**
- * A streaming parser. `push` accepts decoded text chunks and invokes `onEvent` for each
- * complete frame. A frame may be split across any number of chunks.
- */
+/** Streaming parser: `push` accepts text chunks and invokes `onEvent` per complete frame. */
 export function createSseParser(onEvent) {
   let buffer = ''
 
@@ -49,8 +42,7 @@ export function createSseParser(onEvent) {
     try {
       payload = JSON.parse(parsed.data)
     } catch {
-      // A non-JSON frame is still delivered as text; the store only handles its own
-      // named events and ignores unknown ones.
+      // Non-JSON frames are delivered as text; the store ignores unknown events.
     }
     onEvent(parsed.event, payload, parsed)
   }

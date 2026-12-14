@@ -21,10 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The one HTTP entry point every proposal Download uses. It must be authenticated,
- * return a real PDF file and never involve the browser's print dialog - which is
- * what removes the browser's automatic date/title header and URL/page-number
- * footer from downloaded proposals.
+ * The authenticated HTTP entry point every proposal Download uses: returns a real PDF
+ * without the browser's print dialog header/footer.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

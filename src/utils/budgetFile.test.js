@@ -1,14 +1,7 @@
 /**
- * budgetFile.test.js
- * ---------------------------------------------------------------------------
- * Covers the "Upload Filled Budget File" rules of the Create Proposal form
- * (section 25): the label and the two rule lines, the 10 MB limit
- * (10 x 1024 x 1024 bytes, the limit itself is still accepted), the PDF/DOCX
- * check by extension and by declared MIME type, and - the important part - the
- * content check that rejects a file whose bytes are not the format its name
- * claims (a PNG renamed to ".pdf", a PDF renamed to ".docx", ...).
- *
- * Run with: npm test
+ * "Upload Filled Budget File" rules: labels, 10 MB limit (boundary accepted), PDF/DOCX
+ * extension and MIME checks, and the content check rejecting files whose bytes do not
+ * match their claimed format.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

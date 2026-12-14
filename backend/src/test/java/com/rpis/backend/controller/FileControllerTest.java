@@ -27,16 +27,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Authorization tests for the uploaded-document route.
- *
- * <p>These pin down the allow-list that replaced the previous
- * {@code if (!isProponent()) return;} check. That check released <em>every</em> stored
- * document to any authenticated account that was not a Proponent - including a Dean,
- * which is deliberately not one of the privileged review roles - so the tests below
- * cover each role explicitly rather than only the Proponent case.
- *
- * <p>The storage root is a temporary directory, so the tests never touch a real upload
- * directory and cannot depend on the working directory.
+ * Authorization for the uploaded-document route: pins the allow-list replacing the old
+ * {@code if (!isProponent()) return;} check, which exposed every stored document to any
+ * non-Proponent account including a Dean. Storage root is a temporary directory.
  */
 class FileControllerTest {
 
@@ -54,13 +47,10 @@ class FileControllerTest {
     @BeforeEach
     void setUp() {
         LocalUploadStorage storage = new LocalUploadStorage(storageRoot.toString());
-        // Stored through the storage layer, so the test exercises the real convention
-        // (a path relative to the root) instead of inventing one.
         storedPath = storage.store("test attachment".getBytes(), SUBDIRECTORY, FILE_NAME);
 
         proposalRepository = mock(ProposalRepository.class);
         endorsementRequestRepository = mock(EndorsementRequestRepository.class);
-        // Default: this caller owns nothing and is assigned no endorsement.
         when(proposalRepository.findByProponentId(anyLong())).thenReturn(List.of());
         when(endorsementRequestRepository.findByAssignedDeanIdOrderByCreatedAtDesc(anyLong()))
                 .thenReturn(List.of());
@@ -93,8 +83,6 @@ class FileControllerTest {
         request.setLetterFilePath(filePath);
         return request;
     }
-
-    // ------------------------------------------------------------ the owner
 
     @Test
     void proponentCanDownloadTheirOwnAttachment() {
@@ -130,21 +118,13 @@ class FileControllerTest {
         assertEquals(HttpStatus.OK, controller.download(storedPath).getStatusCode());
     }
 
-    // ------------------------------------------------------------ the roles
-
     @Test
     void staffCanDownloadAnyAttachment() {
         authenticate(2L, "RPS_STAFF");
         assertEquals(HttpStatus.OK, controller.download(storedPath).getStatusCode());
     }
 
-    // ------------------------------------- the endorsement document (step 3 upload)
-
-    /**
-     * The endorsement document uploaded in the Certification &amp; Endorsement step is a
-     * proposal file like any other: the Proponent who owns the proposal reads it, every
-     * reviewing role reads it, and any other Proponent is refused.
-     */
+    /** The step-3 endorsement document is served to its owner and reviewers; other Proponents are refused. */
     @Test
     void theEndorsementDocumentOfAProposalIsServedToItsOwnerAndTheReviewers() {
         User owner = new User();
@@ -162,7 +142,6 @@ class FileControllerTest {
         authenticate(2L, "RPS_STAFF");
         assertEquals(HttpStatus.OK, controller.download(storedPath).getStatusCode());
 
-        // Another Proponent owns a different proposal: refused.
         authenticate(8L, "PROPONENT");
         when(proposalRepository.findByProponentId(8L))
                 .thenReturn(List.of(proposalWithAttachment(8L, SUBDIRECTORY + "/someone-elses.pdf")));
@@ -171,11 +150,7 @@ class FileControllerTest {
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
     }
 
-    /**
-     * The "Submitted By" signature uploaded in the Certification &amp; Endorsement step is
-     * a proposal file like the endorsement document: its owner and the reviewing roles
-     * read it, and any other Proponent is refused.
-     */
+    /** The "Submitted By" signature follows the same owner/reviewer access rule. */
     @Test
     void theSubmittedBySignatureOfAProposalIsServedToItsOwnerAndTheReviewers() {
         User owner = new User();
@@ -211,25 +186,22 @@ class FileControllerTest {
     }
 
     /**
-     * The regression this change fixes: a Dean used to fall through the Proponent check
-     * and receive unrestricted access to every document.
+     * Regression: a Dean used to fall through the Proponent check and receive unrestricted
+     * access to every document.
      */
     @Test
     void aDeanCanOnlyDownloadTheLettersAssignedToThem() {
         authenticate(9L, UserRoles.DEAN);
 
-        // Not their letter: refused, where the previous code allowed it.
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> controller.download(storedPath));
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
 
-        // Their own letter: allowed.
         when(endorsementRequestRepository.findByAssignedDeanIdOrderByCreatedAtDesc(9L))
                 .thenReturn(List.of(endorsementWithLetter(9L, storedPath)));
         assertEquals(HttpStatus.OK, controller.download(storedPath).getStatusCode());
     }
 
-    /** An unrecognized or future role must be refused rather than fall through. */
     @Test
     void anUnrecognizedRoleIsRefused() {
         authenticate(3L, "SOME_FUTURE_ROLE");
@@ -240,8 +212,6 @@ class FileControllerTest {
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
     }
 
-    // ------------------------------------------------------------ the storage
-
     @Test
     void aMissingFileIsNotFound() {
         authenticate(2L, "RPS_STAFF");
@@ -249,7 +219,6 @@ class FileControllerTest {
                 controller.download("special-orders/does-not-exist.pdf").getStatusCode());
     }
 
-    /** A traversal attempt must not reach outside the storage root. */
     @Test
     void aTraversalAttemptIsNotFound() {
         authenticate(2L, "RPS_STAFF");

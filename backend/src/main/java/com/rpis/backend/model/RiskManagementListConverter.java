@@ -9,14 +9,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Serializes the structured Risk Management Plan (section 21) of a proposal
- * to/from the {@code risk_management_json} TEXT column. Mirrors the existing
- * {@code objectives_json} / {@code outputs_json} converter convention.
- *
- * <p>The legacy single-text {@code risks} column is deliberately untouched: a
- * proposal saved before the table existed keeps its text and the converter
- * returns an empty list for it, so nothing is lost and no old value is parsed
- * into rows that were never entered.</p>
+ * Serializes the structured Risk Management Plan (section 21) to/from the
+ * {@code risk_management_json} TEXT column. The legacy single-text {@code risks}
+ * column is deliberately untouched: old proposals keep their text and return an empty
+ * list here.
  */
 @Converter
 public class RiskManagementListConverter implements AttributeConverter<List<RiskManagementEntry>, String> {

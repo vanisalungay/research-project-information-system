@@ -1,15 +1,10 @@
 import api from './api.js'
 
 /**
- * The dynamically managed document templates: the Dean's endorsement letter base
- * template, the institutional Line-Item Budget form and the institutional Special
- * Order form.
- *
- * The active template is never a file shipped with the frontend: every read and every
- * replacement goes through the backend, which resolves the caller's scope (a Dean sees
- * only their own endorsement template) and enforces the role checks. The helpers here
- * keep that access control in one place and turn the server's readable errors into
- * messages the screens can show.
+ * Dynamic document templates: Dean's endorsement letter base, Line-Item Budget form
+ * and Special Order form. Every read and replacement goes through the backend, which
+ * resolves the caller's scope and enforces role checks; server errors are mapped to
+ * readable messages.
  */
 
 export const DOCUMENT_TEMPLATE_TYPE = {
@@ -27,11 +22,7 @@ export const TEMPLATE_TITLES = {
   [DOCUMENT_TEMPLATE_TYPE.SPECIAL_ORDER]: 'Special Order Template',
 }
 
-/**
- * The confirmation shown before a replacement is committed. It states the scope of the
- * change explicitly: future documents use the new template, documents that were
- * already issued or submitted are not touched.
- */
+/** Confirmation before replacement: only future documents use the new template. */
 export const TEMPLATE_REPLACE_NOTICE = {
   [DOCUMENT_TEMPLATE_TYPE.DEAN_ENDORSEMENT]:
     'The active endorsement letter template will be replaced. Future endorsement letters will use the new template. Previously issued endorsement letters remain unchanged.',
@@ -50,10 +41,7 @@ export const TEMPLATE_REPLACE_SUCCESS = {
     'The Special Order template was replaced. Future Special Orders will use the new template.',
 }
 
-/**
- * The confirmation shown before the first upload becomes active. No template exists
- * yet, so the uploaded PDF is not replacing anything - it is becoming the template.
- */
+/** Confirmation before the first upload becomes active (nothing is being replaced). */
 export const TEMPLATE_UPLOAD_NOTICE = {
   [DOCUMENT_TEMPLATE_TYPE.DEAN_ENDORSEMENT]:
     'The PDF you upload will become the active endorsement letter template. Future endorsement letters will be generated on it and signed with your saved electronic signature. Previously issued endorsement letters remain unchanged.',
@@ -72,7 +60,6 @@ export const TEMPLATE_UPLOAD_SUCCESS = {
     'The Special Order template was uploaded and is now active. Future Special Orders will use it.',
 }
 
-/** The empty state: shown when no active template file exists yet. */
 export const TEMPLATE_EMPTY_MESSAGE = 'No active template available.'
 
 export const TEMPLATE_EMPTY_INSTRUCTION = {
@@ -110,9 +97,8 @@ export function formatTemplateDate(value) {
 }
 
 /**
- * Client-side guard before the file leaves the browser. The backend repeats every
- * check (extension, declared type, real PDF signature and the 10 MB ceiling), so this
- * only exists to fail fast with a clear message. Returns '' when the file is usable.
+ * Fail-fast client-side PDF check; the backend repeats every check (extension,
+ * declared type, real PDF signature, 10 MB ceiling). Returns '' when usable.
  */
 export function validateTemplateFile(file) {
   if (!file) return 'Choose a PDF file to upload as the template.'
@@ -130,11 +116,9 @@ export function validateTemplateFile(file) {
 }
 
 /**
- * Spring's stock reason phrases ("Not Found", "Internal Server Error", ...) carry no
- * information for the user. They are never shown: a route or storage failure gets an
- * actionable message based on the status instead, so an empty template is only ever
- * reported as an empty template by an actual empty state (HTTP 200 with no active
- * version), never inferred from an error.
+ * Spring's stock reason phrases are never shown; failures get a status-based message.
+ * An empty template is only inferred from an empty state (HTTP 200 with no active
+ * version), never from an error.
  */
 const STOCK_ERROR_TEXT = new Set([
   'Bad Request',
@@ -178,8 +162,6 @@ export function templateErrorMessage(
   if (reason && !STOCK_ERROR_TEXT.has(reason)) return reason
   return statusMessage(error, fallback)
 }
-
-// ==================== API ====================
 
 export async function fetchDocumentTemplates() {
   const response = await api.get('/api/document-templates')

@@ -1,10 +1,6 @@
 /**
- * proposalCardDisplay.test.js
- * ---------------------------------------------------------------------------
- * The OVCAF proposal information card shows an avatar, a college badge and a file type.
- * Each of those is derived from the saved proposal record, never from sample data.
- *
- * Run with: npm test
+ * Guards that the OVCAF proposal card's avatar, college badge and file type derive from the
+ * saved proposal record, never sample data.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

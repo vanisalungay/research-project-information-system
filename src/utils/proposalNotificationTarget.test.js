@@ -1,14 +1,7 @@
 /**
- * proposalNotificationTarget.test.js
- * ---------------------------------------------------------------------------
- * Verifies that a dashboard notification resolves to the exact proposal saved with it, on
- * the page the signed-in role already uses - never a title match and never a wrong page.
- *
- * Also checks that both dashboards wire the click (the shared utility, the clickable class
- * and the handler) and that the routes they target really exist, so a rename can never
- * silently turn a notification click into a dead link.
- *
- * Run with: npm test
+ * Guards that a dashboard notification resolves to the saved proposal id on the signed-in
+ * role's own page - never a title match or wrong page - and that both dashboards wire the
+ * click to routes that really exist.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -24,13 +24,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PostgreSQL-backed test of the cooperating agency directory and of the selection a
- * proposal stores: the 21 defaults are seeded in the documented order and never
- * seeded twice, a custom agency is stored exactly once even when the same name is
- * added again in a different case, and a proposal's selection is stored relationally
- * (unchecking an agency removes only the link, never the agency itself).
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * PostgreSQL-backed test of the cooperating agency directory: defaults are seeded
+ * idempotently in documented order, names are unique case-insensitively, and a
+ * proposal's selection is stored relationally (unchecking removes only the link,
+ * never the agency).
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -116,19 +113,15 @@ class CooperatingAgencyDirectoryPostgresTest {
         assertNotNull(created.getId());
         assertEquals("Bureau of Fisheries and Aquatic Resources (BFAR)", created.getName());
 
-        // Stored as exactly one row, with the name trimmed.
         assertEquals(1, count("SELECT COUNT(*) FROM cooperating_agencies WHERE LOWER(name) = LOWER(?)",
                 created.getName()));
 
-        // Another proponent adding the same agency in a different case is rejected and
-        // no second row appears.
         IllegalStateException duplicate = assertThrows(IllegalStateException.class,
                 () -> cooperatingAgencyService.addAgency("bureau of fisheries and aquatic resources (bfar)"));
         assertTrue(duplicate.getMessage().contains("already in the cooperating agencies list"));
         assertEquals(1, count("SELECT COUNT(*) FROM cooperating_agencies WHERE LOWER(name) = LOWER(?)",
                 created.getName()));
 
-        // The new agency is offered by the directory the checklist loads, in its place.
         assertEquals(created.getName(), cooperatingAgencyService.getAllAgencies().get(0).getName());
     }
 
@@ -162,14 +155,12 @@ class CooperatingAgencyDirectoryPostgresTest {
         cooperatingAgencyService.replaceSelection(first, List.of(dost.getId()));
         cooperatingAgencyService.replaceSelection(second, List.of(dost.getId()));
 
-        // The first proponent unchecks the agency.
         cooperatingAgencyService.replaceSelection(first, List.of());
 
         assertEquals(0, count("SELECT COUNT(*) FROM proposal_cooperating_agencies WHERE proposal_id = ?",
                 first.getId()));
         assertEquals(1, count("SELECT COUNT(*) FROM proposal_cooperating_agencies WHERE proposal_id = ?",
                 second.getId()));
-        // The agency itself is untouched: it is still in the shared directory.
         assertTrue(cooperatingAgencyRepository.findById(dost.getId()).isPresent());
     }
 

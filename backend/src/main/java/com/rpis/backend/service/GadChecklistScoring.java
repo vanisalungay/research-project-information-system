@@ -8,14 +8,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The authoritative scoring of Section 19 - the GAD Checklist 2 (Project Identification and
- * Design Stages).
- *
- * <p>The client never decides the total: {@link #recalculate(GadChecklistData)} recomputes the
- * criterion subtotals, the total GAD score and the interpretation from the responses using the
- * official scales, exactly like the frontend's {@code utils/gadChecklist.js}. Scores are kept
- * in hundredths of a point so the arithmetic is exact (no floating-point drift), and every
- * criterion subtotal is bounded by the official maximum of 2 so the total never exceeds 20.</p>
+ * Authoritative scoring of Section 19 GAD Checklist 2. {@link #recalculate(GadChecklistData)}
+ * recomputes subtotals, total and interpretation from responses using the official scales,
+ * mirroring {@code utils/gadChecklist.js}; scores use hundredths for exact arithmetic and
+ * each criterion is capped at 2 so the total never exceeds 20.
  */
 public final class GadChecklistScoring {
 
@@ -29,7 +25,6 @@ public final class GadChecklistScoring {
             "THIRD", Map.of("NO", 0, "PARTLY", 33, "YES", 67),
             "THIRD_66", Map.of("NO", 0, "PARTLY", 33, "YES", 66));
 
-    /** The scale of every one of the 17 assessment items, in document order. */
     private static final Map<String, String> ITEM_SCALE = new LinkedHashMap<>();
 
     static {
@@ -52,7 +47,6 @@ public final class GadChecklistScoring {
         ITEM_SCALE.put("10.3", "THIRD");
     }
 
-    /** The items of every criterion, in document order. */
     private static final Map<String, List<String>> CRITERIA = new LinkedHashMap<>();
 
     static {
@@ -68,10 +62,8 @@ public final class GadChecklistScoring {
         CRITERIA.put("10.0", List.of("10.1", "10.2", "10.3"));
     }
 
-    /** Every criterion's stated maximum, in hundredths (2.00 for all ten). */
     private static final int CRITERION_MAX = 200;
 
-    /** The theoretical maximum total, in hundredths (20.00). */
     private static final int MAX_TOTAL = 2000;
 
     private static boolean isValidResponse(String response) {
@@ -88,9 +80,8 @@ public final class GadChecklistScoring {
     }
 
     /**
-     * Recomputes and stores the total score, the interpretation and the completion state of a
-     * checklist from its responses. Called on every save, so a score sent by a client is
-     * always overwritten by the value the official rules produce.
+     * Recomputes total, interpretation and completion from responses; called on every save
+     * so any client-sent score is overwritten by the official rules.
      */
     public static void recalculate(GadChecklistData checklist) {
         if (checklist == null) {
@@ -118,7 +109,6 @@ public final class GadChecklistScoring {
         checklist.setInterpretation(complete ? interpretation(total) : "");
     }
 
-    /** True when every one of the 17 assessment items has a valid response. */
     public static boolean isComplete(GadChecklistData checklist) {
         if (checklist == null || checklist.getResponses() == null) {
             return false;
@@ -131,7 +121,6 @@ public final class GadChecklistScoring {
         return true;
     }
 
-    /** The official interpretation of a total score (hundredths). */
     private static String interpretation(int hundredthsTotal) {
         if (hundredthsTotal <= 399) {
             return "GAD is invisible in the project (proposal is returned).";

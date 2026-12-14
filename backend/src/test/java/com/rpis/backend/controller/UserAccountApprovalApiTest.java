@@ -21,13 +21,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The two calls the User Accounts "Actions" dialog makes for a pending registration:
- * Approve Account and Reject Account.
- *
- * <p>The dialog itself is only a front end over these existing endpoints, so the tests
- * assert the behaviour the UI depends on: the decision moves the account out of PENDING,
- * the stored status is the one the table then displays, and only an administrator may
- * decide (a Proponent token is refused). They run against the disposable test database.
+ * HTTP-level tests for the Approve Account and Reject Account endpoints used by the
+ * User Accounts Actions dialog: the decision moves the account out of PENDING, the
+ * stored status is what the table displays, and only an administrator may decide.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

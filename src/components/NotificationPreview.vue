@@ -240,11 +240,8 @@ function handleItemKeydown(event, notification) {
   color: var(--ui-text-muted);
 }
 
-/* ===========================================================================
-   Compact variant (opt-in; OVCRIGE dashboard only).
-   Every rule below is scoped to .is-compact, so the Dean, REC, OC, OVCAF,
-   Proponent and RPS dashboards keep the presentation they have today.
-   =========================================================================== */
+/* Compact variant (opt-in; OVCRIGE dashboard only): every rule is scoped to
+   .is-compact so the other dashboards keep their presentation. */
 
 .notification-preview.is-compact {
   /* The caller supplies the panel shell (.dash-section); the component is only content. */
@@ -405,10 +402,8 @@ function handleItemKeydown(event, notification) {
   color: var(--ui-text-muted);
 }
 
-/* When the dashboard stacks its panels, the notification panel gets the full content
-   width. Two readable card columns use that space instead of stretching each message into
-   one very long line. The side-by-side desktop layout keeps the single-column list, and a
-   narrow phone keeps one full-width card. */
+/* When panels stack, use the full width for two card columns instead of stretching
+   messages into one long line. Side-by-side desktop and narrow phones stay single-column. */
 @media (min-width: 760px) and (max-width: 1599px) {
   .notification-preview.is-compact .preview-list {
     display: grid;

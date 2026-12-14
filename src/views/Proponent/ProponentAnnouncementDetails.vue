@@ -1,15 +1,12 @@
 <template>
   <div class="announcement-page">
-    <!-- BACK -->
     <BackButton :navigate="false" @click="goBack" />
 
-    <!-- LOADING STATE -->
     <div v-if="loading" class="state-card">
       <div class="spinner"></div>
       <p>Loading announcement details...</p>
     </div>
 
-    <!-- NOT FOUND / NOT AUTHORIZED / FAILED REQUEST -->
     <div v-else-if="error" class="state-card error-state">
       <h1>{{ errorTitle }}</h1>
       <p>{{ error }}</p>
@@ -21,9 +18,7 @@
       </div>
     </div>
 
-    <!-- ANNOUNCEMENT -->
     <template v-else-if="announcement">
-      <!-- ANNOUNCEMENT BANNER -->
       <section class="banner" :class="{ 'has-countdown': countdown }">
         <span class="ring ring-1" aria-hidden="true"></span>
         <span class="ring ring-2" aria-hidden="true"></span>
@@ -103,7 +98,6 @@
         </div>
       </section>
 
-      <!-- CONTENT PANELS -->
       <div class="panels">
         <section class="panel panel-agenda">
           <div class="panel-head">
@@ -129,7 +123,7 @@
         </section>
 
         <div class="side-column">
-          <!-- READY TO SUBMIT? (navigation only - no proposal is created here) -->
+          <!-- Navigation only; no proposal is created here. -->
           <section class="ready-card">
             <h2 class="ready-title">Ready to submit?</h2>
             <p class="ready-description">{{ readyDescription }}</p>
@@ -180,13 +174,11 @@
         </div>
       </div>
 
-      <!-- SAVED ADDITIONAL ANNOUNCEMENT TEXT (only when the announcement has it) -->
       <section v-if="announcement.additionalAnnouncement" class="panel panel-details">
         <h2 class="panel-title">Announcement details</h2>
         <p class="details-body">{{ announcement.additionalAnnouncement }}</p>
       </section>
 
-      <!-- READ-ONLY DISCLAIMER -->
       <p class="read-only-note">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
           stroke-linejoin="round" aria-hidden="true">
@@ -244,10 +236,8 @@ const displayStatus = computed(() =>
 const extension = computed(() => extensionNotice(announcement.value))
 
 /**
- * The saved priority agendas, resolved to their display names. The names come from the
- * Priority Agenda master data (through the lookup API), so an agenda that has since
- * been deactivated still shows the name it was stored with - and a call created under
- * a new framework shows that framework's agendas, never a hard-coded list.
+ * Resolves saved agenda names from Priority Agenda master data, so deactivated agendas
+ * still show their stored name and new frameworks are never hard-coded.
  */
 const { resolveLabels } = usePriorityAgenda()
 const programLabels = ref({})
@@ -269,8 +259,7 @@ const reminderTexts = computed(() => {
 })
 
 /**
- * The window wording shown under the title: the same message as before, split so the real
- * saved date can be emphasised in the banner.
+ * Window wording shown under the title, split so the saved date can be emphasised.
  */
 const summary = computed(() => {
   if (!announcement.value) return { before: '', date: '', after: '' }
@@ -296,10 +285,9 @@ const summary = computed(() => {
 })
 
 /**
- * Presentation-only day counter for the yellow card, derived from the saved dates (never
- * from the title or a stored value): days until the deadline while the call is open, days
- * until it opens while it is scheduled. Closed and draft calls show no counter, so a
- * misleading positive number is never displayed. Deadline values are never altered here.
+ * Presentation-only day counter derived from the saved dates. Closed and draft calls show
+ * no counter, so a misleading positive number is never displayed; deadline values are
+ * never altered here.
  */
 const countdown = computed(() => {
   if (!announcement.value) return null
@@ -316,11 +304,7 @@ const countdown = computed(() => {
   return null
 })
 
-/**
- * Compact hint shown beside the banner action. It reuses the countdown above, so it only
- * appears while a remaining time is meaningful (open call: closes in n days; scheduled
- * call: opens in n days) and never shows a misleading positive number for closed calls.
- */
+/** Compact hint beside the banner action, reusing the countdown's remaining-time rules. */
 const deadlineNote = computed(() => {
   if (!countdown.value) return ''
   const { days, label } = countdown.value
@@ -336,9 +320,8 @@ const readySteps = [
 ]
 
 /**
- * Supporting line for the Ready to submit? card. It is built from the saved announcement and
- * the same status rules the banner uses, so it never claims submissions are open while the
- * call is closed, scheduled or still a draft.
+ * Supporting line for the Ready to submit? card, using the banner's status rules so it
+ * never claims submissions are open while the call is closed, scheduled or a draft.
  */
 const readyDescription = computed(() => {
   if (!announcement.value) return ''
@@ -357,18 +340,16 @@ const readyDescription = computed(() => {
 })
 
 /**
- * Navigation only: opens the existing My Projects page (route "/proposals", the same
- * destination as the "My Projects" side-nav item). No proposal is created, saved or
- * submitted from this page, and no API mutation is performed.
+ * Navigation-only: opens My Projects ("/proposals"). No proposal is created, saved or
+ * submitted here, and no API mutation is performed.
  */
 function goToMyProjects() {
   router.push('/proposals')
 }
 
 /**
- * Elapsed share of the saved submission window - the same elapsed-window meaning the RPS
- * staff dashboard already uses. Clamped to a small visible minimum so the track always
- * shows a marker, and never used to communicate a workflow state.
+ * Elapsed share of the saved submission window, matching the RPS dashboard. Clamped to
+ * show a visible marker and never used to communicate a workflow state.
  */
 const timelineProgress = computed(() => {
   const current = announcement.value
@@ -380,7 +361,6 @@ const timelineProgress = computed(() => {
   return Math.min(100, Math.max(MIN_TIMELINE_PROGRESS, percent))
 })
 
-/** The existing program badge convention: first letter of the stable program key. */
 function programInitial(program) {
   return String(program?.key || '').charAt(0).toUpperCase()
 }
@@ -391,14 +371,12 @@ function formatDate(iso) {
   return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 }
 
-/** Local midnight for an ISO date, matching the application's local-date convention. */
 function localDate(iso) {
   const parts = String(iso || '').split('-').map(Number)
   if (parts.length !== 3 || parts.some((part) => Number.isNaN(part))) return null
   return new Date(parts[0], parts[1] - 1, parts[2])
 }
 
-/** Whole days between two ISO dates, or null when either date is unusable. */
 function daysBetween(fromISO, toISO) {
   const from = localDate(fromISO)
   const to = localDate(toISO)
@@ -475,7 +453,6 @@ onMounted(loadAnnouncement)
 
 <style scoped>
 .announcement-page {
-  /* Typography scale - the single source of truth for every text size on this page. */ /* announcement title */ /* panel / section headings */ /* card headings */ /* descriptions, reminders, dates, instructions, buttons */ /* labels, badges, program descriptions, back button */ /* timeline labels, disclaimer */ /* countdown number */ /* countdown caption */
   /* Fill the layout content area so the light canvas reaches the application edges. */
   margin: -32px;
   min-height: calc(100% + 64px);
@@ -484,12 +461,10 @@ onMounted(loadAnnouncement)
   background: #f3f4f6;
 }
 
-/* BACK BUTTON */
 .announcement-page > .back-button {
   margin-bottom: 12px;
 }
 
-/* ANNOUNCEMENT BANNER */
 .banner {
   position: relative;
   overflow: hidden;
@@ -605,7 +580,6 @@ onMounted(loadAnnouncement)
   line-height: var(--ui-line-snug);
 }
 
-/* COUNTDOWN CARD */
 .countdown {
   position: absolute;
   top: 16px;
@@ -638,7 +612,6 @@ onMounted(loadAnnouncement)
   text-align: center;
 }
 
-/* SUBMISSION TIMELINE */
 .timeline {
   position: relative;
   z-index: 1;
@@ -696,7 +669,6 @@ onMounted(loadAnnouncement)
   line-height: var(--ui-line-display);
 }
 
-/* BANNER ACTION */
 .banner-actions {
   display: flex;
   align-items: center;
@@ -728,7 +700,6 @@ onMounted(loadAnnouncement)
   font-size: var(--ui-font-body);
   font-weight: var(--ui-weight-regular);
 }
-/* CONTENT PANELS */
 .panels {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
@@ -754,14 +725,12 @@ onMounted(loadAnnouncement)
   border: 1px solid #f5d98b;
 }
 
-/* RIGHT COLUMN (Ready to submit? above the reminders) */
 .side-column {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-/* READY TO SUBMIT? CARD */
 .ready-card {
   box-sizing: border-box;
   width: 100%;
@@ -886,7 +855,6 @@ onMounted(loadAnnouncement)
   white-space: nowrap;
 }
 
-/* PRIORITY AGENDA */
 .program-list {
   display: flex;
   flex-direction: column;
@@ -939,7 +907,6 @@ onMounted(loadAnnouncement)
   line-height: var(--ui-line-snug);
 }
 
-/* ANNOUNCEMENT REMINDERS */
 .reminder-head {
   display: flex;
   align-items: center;
@@ -996,7 +963,6 @@ onMounted(loadAnnouncement)
   line-height: var(--ui-line-body);
 }
 
-/* SAVED ADDITIONAL ANNOUNCEMENT TEXT */
 .details-body {
   margin: 8px 0 0;
   color: #4b5163;
@@ -1005,7 +971,6 @@ onMounted(loadAnnouncement)
   white-space: pre-line;
 }
 
-/* DEADLINE EXTENSION NOTICE */
 .extension-notice {
   display: flex;
   align-items: flex-start;
@@ -1048,7 +1013,6 @@ onMounted(loadAnnouncement)
   line-height: var(--ui-line-snug);
 }
 
-/* READ-ONLY DISCLAIMER */
 .read-only-note {
   display: flex;
   align-items: center;
@@ -1067,7 +1031,6 @@ onMounted(loadAnnouncement)
   height: 12.5px;
 }
 
-/* LOADING / ERROR STATES */
 .state-card {
   box-sizing: border-box;
   padding: 48px 24px;
@@ -1129,7 +1092,6 @@ onMounted(loadAnnouncement)
 }
 
 
-/* RESPONSIVE */
 @media (max-width: 900px) {
   .panels {
     grid-template-columns: minmax(0, 1fr);

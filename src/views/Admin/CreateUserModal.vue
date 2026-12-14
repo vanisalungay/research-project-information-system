@@ -4,18 +4,12 @@
          The same component and the same creation call as every other account, with the
          compact Dean-specific presentation used by Dean Role Management: fixed header,
          fixed footer, and one scrollable body. -->
-    <div
-      v-if="deanMode"
-      ref="deanModal"
-      class="modal dean-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="dean-create-title"
-    >
+    <div v-if="deanMode" ref="deanModal" class="modal dean-modal" role="dialog" aria-modal="true"
+      aria-labelledby="dean-create-title">
       <header class="dean-header">
         <span class="dean-header-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-            stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+            stroke-linejoin="round">
             <path d="M15 19a6 6 0 0 0-12 0" />
             <circle cx="9" cy="7" r="4" />
             <line x1="19" y1="8" x2="19" y2="14" />
@@ -33,15 +27,10 @@
           </p>
           <p v-else>Add an official account and choose what this person can access.</p>
         </div>
-        <button
-          type="button"
-          class="dean-close"
-          aria-label="Close create user account modal"
-          :disabled="isLoading"
-          @click="requestClose"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" aria-hidden="true">
+        <button type="button" class="dean-close" aria-label="Close create user account modal" :disabled="isLoading"
+          @click="requestClose">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
@@ -52,47 +41,30 @@
         <div class="dean-body">
           <div v-if="errorMessage" class="error-banner dean-error" role="alert">
             <svg class="error-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+              <path fill-rule="evenodd"
+                d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                clip-rule="evenodd" />
             </svg>
             <span>{{ errorMessage }}</span>
           </div>
 
           <div class="dean-field">
             <label for="deanFullName">Full name (First Name Last Name)</label>
-            <input
-              id="deanFullName"
-              ref="deanNameInput"
-              v-model="user.name"
-              placeholder="Juan Dela Cruz"
-              autocomplete="name"
-              :disabled="isLoading"
-              required
-              @blur="user.name = formatPersonName(user.name)"
-            />
+            <input id="deanFullName" ref="deanNameInput" v-model="user.name" placeholder="Juan Dela Cruz"
+              autocomplete="name" :disabled="isLoading" required @blur="user.name = formatPersonName(user.name)" />
             <p class="dean-hint">First Name Last Name - for example, Juan Dela Cruz.</p>
           </div>
 
           <div class="dean-row">
             <div class="dean-field">
               <label for="deanRole">Role</label>
-              <input
-                id="deanRole"
-                class="dean-fixed-value"
-                :value="deanRoleLabel"
-                readonly
-                aria-readonly="true"
-                tabindex="0"
-              />
+              <input id="deanRole" class="dean-fixed-value" :value="deanRoleLabel" readonly aria-readonly="true"
+                tabindex="0" />
             </div>
             <div class="dean-field">
               <label for="deanDesignation">Designation / title</label>
-              <input
-                id="deanDesignation"
-                v-model="user.designation"
-                placeholder="Dean"
-                :disabled="isLoading"
-                required
-              />
+              <input id="deanDesignation" v-model="user.designation" placeholder="Dean" :disabled="isLoading"
+                required />
             </div>
           </div>
 
@@ -100,22 +72,10 @@
             <label for="deanCollege">Assigned college</label>
             <!-- Replacement: the college comes from the appointment being replaced and is
                  read-only here, so the incoming Dean cannot be appointed elsewhere. -->
-            <input
-              v-if="lockCollege"
-              id="deanCollege"
-              class="dean-fixed-value"
-              :value="user.assignedCollege || 'Institution-wide (no college)'"
-              readonly
-              aria-readonly="true"
-              tabindex="0"
-            />
-            <select
-              v-else
-              id="deanCollege"
-              v-model="user.assignedCollege"
-              :disabled="isLoading"
-              required
-            >
+            <input v-if="lockCollege" id="deanCollege" class="dean-fixed-value"
+              :value="user.assignedCollege || 'Institution-wide (no college)'" readonly aria-readonly="true"
+              tabindex="0" />
+            <select v-else id="deanCollege" v-model="user.assignedCollege" :disabled="isLoading" required>
               <option value="" disabled>Select the college this Dean endorses for</option>
               <option v-for="college in colleges" :key="college" :value="college">
                 {{ college }}
@@ -128,8 +88,8 @@
 
           <section class="created-for-you" aria-labelledby="createdForYouTitle">
             <div class="created-for-you-heading">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3l1.9 4.9L19 10l-5.1 2.1L12 17l-1.9-4.9L5 10l5.1-2.1L12 3z" />
                 <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
               </svg>
@@ -139,8 +99,8 @@
             <div class="created-field">
               <span class="created-label">Email address</span>
               <div class="credential-preview">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
                   <rect x="3" y="5" width="18" height="14" rx="2" />
                   <polyline points="3 7 12 13 21 7" />
                 </svg>
@@ -157,8 +117,8 @@
             <div class="created-field">
               <span class="created-label">Temporary password</span>
               <div class="credential-preview">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
                   <rect x="4" y="10" width="16" height="10" rx="2" />
                   <path d="M8 10V7a4 4 0 0 1 8 0v3" />
                 </svg>
@@ -173,15 +133,11 @@
           <button type="button" class="dean-cancel" :disabled="isLoading" @click="requestClose">
             Cancel
           </button>
-          <button
-            type="submit"
-            class="dean-create"
-            :disabled="isLoading || !canCreateDean"
-          >
+          <button type="submit" class="dean-create" :disabled="isLoading || !canCreateDean">
             <span v-if="isLoading" class="spinner" aria-hidden="true"></span>
             <span>{{ isLoading ? 'Creating...' : 'Create account' }}</span>
-            <svg v-if="!isLoading" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg v-if="!isLoading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="4" y1="12" x2="19" y2="12" />
               <polyline points="13 6 19 12 13 18" />
             </svg>
@@ -219,10 +175,12 @@
             <div v-if="!created.reused" class="cred-row">
               <span class="cred-label">Temporary Password</span>
               <span class="cred-value cred-password">{{ created.temporaryPassword }}</span>
-              <button type="button" class="copy-btn btn-view" @click="copy(created.temporaryPassword, 'password')">Copy</button>
+              <button type="button" class="copy-btn btn-view"
+                @click="copy(created.temporaryPassword, 'password')">Copy</button>
             </div>
 
-            <button v-if="!created.reused" type="button" class="copy-both btn-primary" @click="copyBoth">Copy both credentials</button>
+            <button v-if="!created.reused" type="button" class="copy-both btn-primary" @click="copyBoth">Copy both
+              credentials</button>
             <p v-if="copyMessage" class="copy-message">{{ copyMessage }}</p>
           </div>
         </div>
@@ -231,8 +189,8 @@
           <button type="button" class="dean-cancel" @click="requestClose">Close</button>
           <button v-if="!created.reused" type="button" class="dean-create" @click="copyBoth">
             Copy credentials
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
               <rect x="9" y="9" width="11" height="11" rx="2" />
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
             </svg>
@@ -244,19 +202,12 @@
     <!-- ================= STANDARD ACCOUNT CREATION =================
          The compact administrator dialog shared with Reset password: same header,
          information panel, fields and footer language (see assets/adminModal.css). -->
-    <div
-      v-else
-      ref="standardModal"
-      class="adm-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-account-title"
-      tabindex="-1"
-    >
+    <div v-else ref="standardModal" class="adm-modal" role="dialog" aria-modal="true"
+      aria-labelledby="create-account-title" tabindex="-1">
       <header class="adm-header">
         <span class="adm-header-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-            stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+            stroke-linejoin="round">
             <path d="M15 19a6 6 0 0 0-12 0" />
             <circle cx="9" cy="7" r="4" />
             <line x1="19" y1="8" x2="19" y2="14" />
@@ -267,15 +218,10 @@
           <h2 id="create-account-title">Create user account</h2>
           <p>Add an official account and choose what this person can access.</p>
         </div>
-        <button
-          type="button"
-          class="adm-close"
-          aria-label="Close create user account modal"
-          :disabled="isLoading"
-          @click="requestClose"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" aria-hidden="true">
+        <button type="button" class="adm-close" aria-label="Close create user account modal" :disabled="isLoading"
+          @click="requestClose">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
@@ -286,69 +232,45 @@
         <div class="adm-body">
           <div v-if="errorMessage" class="adm-error" role="alert">
             <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+              <path fill-rule="evenodd"
+                d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                clip-rule="evenodd" />
             </svg>
             <span>{{ errorMessage }}</span>
           </div>
 
           <div class="adm-field">
             <label for="name">Full name</label>
-            <input
-              id="name"
-              v-model="user.name"
-              class="adm-input"
-              placeholder="Juan Dela Cruz"
-              autocomplete="name"
-              :disabled="isLoading"
-              required
-              @blur="user.name = formatPersonName(user.name)"
-            />
+            <input id="name" v-model="user.name" class="adm-input" placeholder="Juan Dela Cruz" autocomplete="name"
+              :disabled="isLoading" required @blur="user.name = formatPersonName(user.name)" />
             <p class="adm-hint">First name and last name only. Example: Juan Dela Cruz</p>
           </div>
 
           <div class="adm-field">
             <label for="role">User role</label>
-            <select
-              id="role"
-              v-model="user.role"
-              class="adm-select"
-              :disabled="isLoading || lockRole"
-              required
-            >
+            <select id="role" v-model="user.role" class="adm-select" :disabled="isLoading || lockRole" required>
               <option value="" disabled>Select a role</option>
               <option value="RPS_STAFF">RPS STAFF (Technical review &amp; support)</option>
               <option value="RPS_ADMIN">RPS ADMIN (System administrator)</option>
               <option value="DEAN">Dean (Dean / Department Chair)</option>
               <option value="OVCAF">OVCAF (Vice Chancellor for Administration &amp; Finance)</option>
               <option value="OVCRIGE">OVCRIGE (Vice Chancellor for Research)</option>
-              <option value="REC">REC (Research Evaluation Committee)</option>
+              <option value="REC">REC (Research Ethics Committee)</option>
               <option value="OC">OC (Office of the Chancellor)</option>
             </select>
           </div>
 
-          <!-- Dean-specific fields, shown only for the Dean role. -->
           <template v-if="isDean">
             <div class="adm-field">
               <label for="designation">Designation / title</label>
-              <input
-                id="designation"
-                v-model="user.designation"
-                class="adm-input"
-                placeholder="e.g. Dean, Department Chair"
-                :disabled="isLoading"
-                required
-              />
+              <input id="designation" v-model="user.designation" class="adm-input"
+                placeholder="e.g. Dean, Department Chair" :disabled="isLoading" required />
             </div>
 
             <div class="adm-field">
               <label for="assignedCollege">Assigned college</label>
-              <select
-                id="assignedCollege"
-                v-model="user.assignedCollege"
-                class="adm-select"
-                :disabled="isLoading"
-                required
-              >
+              <select id="assignedCollege" v-model="user.assignedCollege" class="adm-select" :disabled="isLoading"
+                required>
                 <option value="" disabled>Select the college this Dean endorses for</option>
                 <option v-for="college in colleges" :key="college" :value="college">
                   {{ college }}
@@ -357,11 +279,10 @@
             </div>
           </template>
 
-          <!-- Everything in this panel is produced by the backend, not typed here. -->
           <section class="adm-panel" aria-labelledby="createdForYouTitle">
             <h3 id="createdForYouTitle" class="adm-panel-title">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3l1.9 4.9L19 10l-5.1 2.1L12 17l-1.9-4.9L5 10l5.1-2.1L12 3z" />
                 <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
               </svg>
@@ -371,19 +292,14 @@
             <div class="adm-panel-field">
               <label for="email">Email address</label>
               <div class="adm-preview">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
                   <rect x="3" y="5" width="18" height="14" rx="2" />
                   <polyline points="3 7 12 13 21 7" />
                 </svg>
-                <input
-                  id="email"
-                  :value="generatedEmail"
-                  class="adm-preview-input"
-                  readonly
+                <input id="email" :value="generatedEmail" class="adm-preview-input" readonly
                   :placeholder="'Enter a full name to preview the address'"
-                  aria-label="Generated institutional email address"
-                />
+                  aria-label="Generated institutional email address" />
               </div>
               <p class="adm-hint">
                 Built from the name. If the address is taken, a number is added before the domain.
@@ -393,18 +309,14 @@
             <div class="adm-panel-field">
               <label for="tempPassword">Temporary password</label>
               <div class="adm-preview">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
                   <rect x="4" y="10" width="16" height="10" rx="2" />
                   <path d="M8 10V7a4 4 0 0 1 8 0v3" />
                 </svg>
-                <input
-                  id="tempPassword"
-                  class="adm-preview-input adm-preview-muted"
-                  value="Generated securely when you create the account"
-                  readonly
-                  aria-label="Temporary password generation status"
-                />
+                <input id="tempPassword" class="adm-preview-input adm-preview-muted"
+                  value="Generated securely when you create the account" readonly
+                  aria-label="Temporary password generation status" />
               </div>
               <p class="adm-hint">You will see it once, right after the account is created.</p>
             </div>
@@ -412,19 +324,14 @@
         </div>
 
         <footer class="adm-footer">
-          <button
-            type="button"
-            class="adm-btn adm-btn--secondary"
-            :disabled="isLoading"
-            @click="requestClose"
-          >
+          <button type="button" class="adm-btn adm-btn--secondary" :disabled="isLoading" @click="requestClose">
             Cancel
           </button>
           <button type="submit" class="adm-btn adm-btn--primary" :disabled="isLoading">
             <span v-if="isLoading" class="adm-spinner" aria-hidden="true"></span>
             <span>{{ isLoading ? 'Creating…' : 'Create account' }}</span>
-            <svg v-if="!isLoading" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg v-if="!isLoading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="4" y1="12" x2="19" y2="12" />
               <polyline points="13 6 19 12 13 18" />
             </svg>
@@ -432,7 +339,6 @@
         </footer>
       </form>
 
-      <!-- The credentials, shown only after a successful creation. -->
       <template v-else>
         <div class="adm-body adm-created">
           <h3 class="adm-created-title">
@@ -461,7 +367,8 @@
           <div v-if="!created.reused" class="adm-credential-row">
             <span class="adm-credential-label">Temporary password</span>
             <span class="adm-credential-value cred-password">{{ created.temporaryPassword }}</span>
-            <button type="button" class="copy-btn btn-view" @click="copy(created.temporaryPassword, 'password')">Copy</button>
+            <button type="button" class="copy-btn btn-view"
+              @click="copy(created.temporaryPassword, 'password')">Copy</button>
           </div>
           <p v-if="copyMessage" class="adm-copy-message">{{ copyMessage }}</p>
         </div>
@@ -470,8 +377,8 @@
           <button type="button" class="adm-btn adm-btn--secondary" @click="requestClose">Close</button>
           <button v-if="!created.reused" type="button" class="adm-btn adm-btn--primary" @click="copyBoth">
             Copy credentials
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
               <rect x="9" y="9" width="11" height="11" rx="2" />
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
             </svg>
@@ -494,9 +401,8 @@ import { RPIS_COLLEGES } from '@/utils/endorsementColleges.js'
 const emit = defineEmits(['close', 'created'])
 
 /**
- * Optional: a page that creates one kind of account can open this form already on that
- * role and fix it, so the administrator cannot accidentally create something else. The
- * User Accounts page passes nothing and keeps the standard behaviour.
+ * Optional: a page can open this form on a fixed role so the administrator cannot
+ * accidentally create another. User Accounts passes nothing and keeps the standard behaviour.
  */
 const props = defineProps({
   initialRole: { type: String, default: null },
@@ -519,7 +425,6 @@ const props = defineProps({
 // (the Create Proposal form and the Dean's scope selector use the same list).
 const colleges = RPIS_COLLEGES
 
-/** What the administrator types: the person's name, their role, and the Dean's own fields. */
 const user = ref({
   name: '',
   // College-authority mode only exists for the Dean appointment, so the role is fixed
@@ -540,7 +445,6 @@ const copyMessage = ref('')
 /** A preview of the naming rule; the backend derives the authoritative address on create. */
 const generatedEmail = computed(() => institutionalEmail(user.value.name))
 
-/** True while the Dean role is selected - the only role with extra fields. */
 const isDean = computed(() => user.value.role === UserRole.DEAN)
 
 /**
@@ -639,7 +543,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onModalKeydown)
   document.body.style.overflow = bodyOverflowBefore
-  // Return focus to the trigger when the modal closes.
   if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
     previouslyFocused.focus()
   }
@@ -807,25 +710,33 @@ const copyBoth = async () => {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
-  from { 
-    opacity: 0; 
-    transform: translateY(12px); 
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
-  to { 
-    opacity: 1; 
-    transform: translateY(0); 
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
-/* ===== Generated credentials ===== */
+
 .credentials {
   margin-top: 8px;
   padding: 16px;
@@ -908,11 +819,8 @@ const copyBoth = async () => {
   color: var(--status-approved-text);
 }
 
-/* ===== Dean account creation =================================================
-   Compact administrative form: a fixed header and footer around one scrollable
-   body, matching the approved reference proportions (roughly 456px wide and up
-   to 90% of the viewport tall). Only this mode is restyled; the standard account
-   form above keeps its own layout. */
+/* Compact administrative form: fixed header and footer around one scrollable body,
+   roughly 456px wide and up to 90% of the viewport tall. Only this mode is restyled. */
 .dean-modal {
   display: flex;
   flex-direction: column;
@@ -1123,7 +1031,6 @@ const copyBoth = async () => {
   overflow-wrap: anywhere;
 }
 
-/* ===== Generated credentials preview ===== */
 .created-for-you {
   display: flex;
   flex-direction: column;
@@ -1186,7 +1093,6 @@ const copyBoth = async () => {
   color: #8a8fa3;
 }
 
-/* ===== Fixed footer ===== */
 .dean-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1285,5 +1191,4 @@ const copyBoth = async () => {
     padding: 10px 14px 13px;
   }
 }
-
 </style>

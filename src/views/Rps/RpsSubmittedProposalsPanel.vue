@@ -1,6 +1,5 @@
 <template>
   <div class="panel">
-    <!-- Toolbar -->
     <div class="toolbar">
       <div class="search-wrap">
         <svg class="field-icon search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -74,13 +73,10 @@
       </button>
     </div>
 
-    <!-- Loading -->
     <div v-if="loading" class="state-box">Loading proposals...</div>
 
-    <!-- Error -->
     <div v-else-if="error" class="state-box error-text">{{ error }}</div>
 
-    <!-- Table -->
     <div v-else class="table-card">
       <div class="table-scroll">
         <table class="proposals-table">
@@ -174,12 +170,11 @@ import {
 } from '@/utils/rejectionQueue.js'
 
 /**
- * The three status filters of the Rejected Proposals category. They map to the stored
- * workflow records, never to the badge text:
- *  - ALL: every rejection in the category (pending hand-off + finalized).
- *  - RETURNED: status RETURNED_TO_RPS with return_kind REJECTION (awaiting ORPS).
- *  - REJECTED: status REJECTED (the rejection was finalized / decided by ORPS).
- * Ordinary RETURNED_TO_RPS revision returns are excluded from this category entirely.
+ * Rejected Proposals status filters, mapped to stored workflow records (not badge text):
+ *  - ALL: every rejection (pending hand-off + finalized).
+ *  - RETURNED: RETURNED_TO_RPS with return_kind REJECTION (awaiting ORPS).
+ *  - REJECTED: finalized REJECTED.
+ * Ordinary RETURNED_TO_RPS revision returns are excluded from this category.
  */
 const REJECTION_STATUS_OPTIONS = [
   { value: 'ALL', label: 'All' },
@@ -192,9 +187,9 @@ export default {
   components: { PaginationBar },
   props: {
     /**
-     * 'all' (default) lists the complete submitted set. 'rejected' is the Rejected
-     * Proposals category: every reviewing-office rejection (RETURNED_TO_RPS with
-     * return_kind REJECTION) plus the rejections ORPS has already finalized (REJECTED).
+     * 'all' lists all submitted proposals. 'rejected' is the Rejected Proposals
+     * category: reviewing-office rejections (RETURNED_TO_RPS, return_kind REJECTION)
+     * plus rejections ORPS has finalized (REJECTED).
      */
     category: { type: String, default: 'all' },
   },
@@ -221,7 +216,6 @@ export default {
     isRejectedCategory() {
       return this.category === 'rejected'
     },
-    /** The distinct rejecting offices in the loaded rejected rows. */
     rejectionOffices() {
       return rejectionOfficesOf(this.proposals)
     },
@@ -326,7 +320,6 @@ export default {
       this.page = 1
       if (!this.isRejectedCategory) this.fetchProposals()
     },
-    /** Restores the full category without changing the stored catalogue. */
     clearFilters() {
       this.suppressFetch = true
       this.search = ''
@@ -340,18 +333,15 @@ export default {
     isPendingRejection(proposal) {
       return isPendingRejection(proposal)
     },
-    /** The office that made the rejection, as recorded on the proposal. */
     rejectionOffice(proposal) {
       return rejectionOfficeOf(proposal)
     },
-    /** The reason the rejecting office recorded, capped for the table row. */
     rejectionRemarks(proposal) {
       return rejectionRemarksOf(proposal)
     },
     /**
-     * Date Processed, from the actual workflow event:
-     *  - pending hand-off -> when the rejecting office routed it to ORPS;
-     *  - finalized -> when ORPS forwarded the rejection to the proponent.
+     * Date Processed from the workflow event: pending hand-off -> routed to ORPS;
+     * finalized -> ORPS forwarded the rejection to the proponent.
      */
     processedDate(proposal) {
       const value = isPendingRejection(proposal)
@@ -434,7 +424,6 @@ export default {
         // the header and history are the canonical ones.
         this.$router.push({ name: 'ProposalDetails', params: { id: proposal.id } })
       } else {
-        // All other statuses go to the details viewer
         this.$router.push({ name: 'ProposalDetails', params: { id: proposal.id } })
       }
     },
@@ -446,8 +435,8 @@ export default {
     if (this.searchTimer) clearTimeout(this.searchTimer)
   },
   /**
-   * The parent keeps each category alive, so returning to this tab after a proposal was
-   * rejected or forwarded elsewhere reloads the queue instead of showing cached rows.
+   * Parent keeps each category alive: reactivate refetches instead of showing cached rows
+   * after a proposal was rejected or forwarded elsewhere.
    */
   activated() {
     if (this.hasLoaded) this.fetchProposals()
@@ -461,7 +450,6 @@ export default {
   font-family: var(--ui-font-ui);
 }
 
-/* TOOLBAR */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -608,7 +596,6 @@ export default {
   box-shadow: 0 0 0 3px rgba(37, 36, 91, 0.1);
 }
 
-/* STATES */
 .state-box {
   background: #ffffff;
   border: 1px solid #e3e6ef;
@@ -622,7 +609,6 @@ export default {
   color: #dc2626;
 }
 
-/* TABLE */
 .table-card {
   background: #ffffff;
   border: 1px solid #e3e6ef;
@@ -731,7 +717,6 @@ export default {
   white-space: nowrap;
 }
 
-/* ACTION BUTTON */
 .review-btn {
   border: none;
   height: 29px;
@@ -763,7 +748,6 @@ export default {
   border-top: 1px solid #eef0f5;
 }
 
-/* Rejected category pager — same compact scale as the table. */
 .pager {
   display: flex;
   align-items: center;

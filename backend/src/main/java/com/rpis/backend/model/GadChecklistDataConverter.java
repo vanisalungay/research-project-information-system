@@ -4,11 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
-/**
- * Serializes the interactive GAD Checklist 2 of a proposal to/from the
- * {@code gad_checklist_json} TEXT column. Mirrors the existing
- * {@code terminal_report_json} / {@code workplan_json} converter convention.
- */
 @Converter
 public class GadChecklistDataConverter implements AttributeConverter<GadChecklistData, String> {
 

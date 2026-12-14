@@ -3,7 +3,6 @@
     class="qpr-form-page"
     :class="isTerminalStage ? 'qpr-form-page--terminal' : 'qpr-form-page--report'"
   >
-    <!-- Terminal Report keeps the existing page heading. -->
     <div v-if="isTerminalStage" class="page-header">
       <BackButton :fallback="reportsFallback" />
       <div class="page-header-text">
@@ -14,8 +13,6 @@
       </div>
     </div>
 
-    <!-- Quarterly Progress Report: top bar with the report title, reporting
-         period, the return action and Save Draft. -->
     <header v-if="!isTerminalStage" class="qpr-topbar">
       <BackButton :fallback="reportsFallback" />
       <div class="qpr-topbar-text">
@@ -110,7 +107,6 @@
 
       <p v-if="terminalError" class="wizard-field-error">{{ terminalError }}</p>
 
-      <!-- The document itself: only the active major section is rendered while editing. -->
       <div class="terminal-doc-panel">
         <TerminalReportForm
           v-model="terminalReport"
@@ -155,8 +151,6 @@
             />
             <p v-if="terminalUploadError" class="terminal-upload-error">{{ terminalUploadError }}</p>
 
-            <!-- Selected file (below the drop zone), or the file already stored
-                 on the server when an existing report is reopened. -->
             <div
               v-if="terminalFileItem"
               class="terminal-file-item"
@@ -233,9 +227,6 @@
          Page 3 = Project Workplan. All three pages share one form state, so
          moving between steps never clears what was already entered. -->
     <template v-else>
-      <!-- Three-step progress indicator. Each column shows a coloured top line
-           (green completed, blue active, grey upcoming), the step number and a
-           short description. The active step follows the visible page. -->
       <nav class="qpr-progress" aria-label="Report progress">
         <button
           v-for="(step, index) in wizardSteps"
@@ -313,9 +304,6 @@
 
       <p v-if="saveError" class="state error">{{ saveError }}</p>
 
-      <!-- Bottom navigation: Previous Page on the left, the page indicator in
-           the centre and the forward / final action on the right. Page 3 opens
-           the existing review step, where the report is confirmed and submitted. -->
       <footer class="qpr-footer">
         <div class="qpr-footer-left">
           <button
@@ -706,17 +694,8 @@ const terminalFormatName = 'ORPS-Inhouse-Terminal-Report-Format-2026-Rev01.pdf'
 const existingWorkplanName = computed(() => report.value?.workplanFileName || '')
 const existingTerminalName = computed(() => report.value?.terminalReportFileName || '')
 
-/* ==========================================================================
-   3-step Quarterly Progress Report wizard (proponent side)
-   --------------------------------------------------------------------------
-   Page 1  Quarterly Progress Report
-   Page 2  Continuation of the Quarterly Progress Report
-   Page 3  Project Workplan
-   The wizard only decides which page is visible: the report data stays in the
-   existing form state (QuarterlyReportForm's own form for pages 1-2, and the
-   `workplan` model for page 3), so navigating between pages never clears
-   entered values and the final payload keeps using the existing endpoints.
-   ========================================================================== */
+// 3-step wizard decides only which page is visible; report data stays in the existing
+// form state, so navigating never clears values and the payload uses existing endpoints.
 const TOTAL_STEPS = REPORT_WIZARD_STEPS
 const wizardSteps = REPORT_WIZARD_PAGES
 
@@ -730,8 +709,7 @@ const reviewing = ref(false)
 // it is never hardcoded. The stage period is used while the form is loading.
 const reportingPeriodLabel = computed(() => qprFormRef.value?.periodLabel || stagePeriod.value || '')
 
-// 'done' (an earlier page) / 'current' / 'upcoming' - drives the progress
-// indicator and its completed checkmarks.
+// 'done' | 'current' | 'upcoming' for the progress indicator.
 const stepStateOf = (step) => stepState(step, currentStep.value)
 
 // A validation message disappears as soon as the proponent starts correcting
@@ -784,24 +762,14 @@ function nextPage() {
   goToStep(currentStep.value + 1)
 }
 
-// ---------------------------------------------------------------------------
-// Scroll behaviour
-// The app shell scrolls its <main class="content"> region (not the window) and
-// that region keeps the scroll position of the previous page. Opening the report
-// right after scrolling down Proposal Monitoring - or moving between Page 1, 2
-// and 3 - used to land half-way down the report, hiding its title, progress
-// indicator and first section. Resetting the real scroll container after the DOM
-// has updated puts the top of the report back in view. Only the scroll position
-// changes: the shared form state, validation and Previous/Next Page behaviour
-// are untouched, and normal downward scrolling still works when a page is taller
-// than the screen.
-// ---------------------------------------------------------------------------
+// The app shell scrolls <main class="content"> (not the window), which keeps the previous
+// page's scroll position. Reset that scroll container after the DOM updates so the report
+// opens at its top; form state, validation and navigation are untouched.
 async function scrollReportToTop() {
   await nextTick()
   resetScrollPosition()
 }
 
-// Each wizard page starts at the top of the report content area.
 watch(currentStep, scrollReportToTop)
 
 // The review dialog shows all three pages, so every page is validated before it
@@ -894,11 +862,8 @@ async function fetchData() {
   }
 }
 
-/**
- * Loads the previous report a copy was started from, through the existing authorized
- * report endpoint. A copy is only a convenience: when the source cannot be read the form
- * still opens (empty) and the proponent is told, instead of blocking the workflow.
- */
+/** Loads the source of a copy via the authorized report endpoint; if unreadable, the form
+ *  still opens empty and the proponent is told instead of being blocked. */
 async function loadCopySource() {
   copySource.value = null
   copyError.value = ''
@@ -922,13 +887,8 @@ async function loadCopySource() {
   }
 }
 
-/**
- * Shown while the form is filled in from a previous report: it names the source reporting
- * period, reminds the proponent that the copied values are a starting point to review and
- * update for the new period, and - when the source report still holds a legacy uploaded
- * workplan file - states that the file itself is not carried over (the Project Workplan
- * form below starts from the copied plan, and a new report attaches its own files).
- */
+/** Names the copied source period and states that a legacy uploaded workplan file is not
+ *  carried over; the workplan form starts from the copied plan and attaches its own files. */
 const copyNotice = computed(() => {
   const source = copySource.value
   if (!source) return ''
@@ -983,11 +943,9 @@ function openTerminalFilePicker() {
 function removeTerminalFile() {
   terminalFile.value = null
   terminalUploadError.value = ''
-  // Clear the input so re-selecting the same file fires change again.
   if (terminalFileInput.value) terminalFileInput.value.value = ''
 }
 
-/** File-type bucket used for the preview icon (pdf / doc / generic). */
 function terminalFileKind(name) {
   const ext = (name || '').toLowerCase().split('.').pop()
   if (ext === 'pdf') return 'pdf'
@@ -995,7 +953,6 @@ function terminalFileKind(name) {
   return 'file'
 }
 
-/** Extension shown on the preview icon, e.g. "PDF" or "DOCX". */
 function terminalFileTypeLabel(name) {
   const lower = (name || '').toLowerCase()
   const ext = lower.split('.').pop()
@@ -1003,17 +960,14 @@ function terminalFileTypeLabel(name) {
   return ext.toUpperCase()
 }
 
-/** Human readable file size in KB or MB. */
 function formatFileSize(bytes) {
   if (typeof bytes !== 'number' || Number.isNaN(bytes) || bytes < 0) return ''
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
   return `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
-// Preview item shown below the drop zone: the locally selected file while it is
-// only "Selected" (upload happens on submit), or the file already stored on the
-// server ("Uploaded") when an existing report is reopened. Only one item is ever
-// shown, so selecting a replacement never produces duplicates.
+// One preview item: locally selected file (upload happens on submit) or the file stored
+// on the server when reopening; a replacement never produces duplicates.
 const terminalFileItem = computed(() => {
   if (hasTerminalFile.value) {
     const file = terminalFile.value
@@ -1146,11 +1100,7 @@ async function saveQuarterly(status, payload) {
   }
 }
 
-/**
- * Submits the completed Terminal Report through the existing submission workflow. The
- * submission is confirmed from the review step (the proponent sees the document first), and
- * the success message is shown only after the backend has confirmed the submission.
- */
+/** Submits through the existing workflow; success shows only after backend confirmation. */
 async function submitTerminal() {
   if (saving.value) return
   if (!checkTerminalReport()) return
@@ -1161,11 +1111,7 @@ async function submitTerminal() {
   }
 }
 
-// Opening the report (new, resumed draft or edit) always starts at the very top
-// of the content area - even when the proponent had scrolled down Proposal
-// Monitoring first. Reset once immediately (so the loading state is at the top
-// too) and again after the report has rendered, because the loaded report is
-// taller than the loading state.
+// Reset immediately (for the loading state) and again after the taller report renders.
 onMounted(async () => {
   await scrollReportToTop()
   await fetchData()
@@ -1265,9 +1211,6 @@ onMounted(async () => {
 .req {
   color: #dc2626;
 }
-/* ============================================================
-   Submit Terminal Report page
-   ============================================================ */
 .terminal-card {
   background: #fff;
   border: 1px solid #e6e8ee;
@@ -1552,9 +1495,6 @@ onMounted(async () => {
   opacity: 0.6;
   cursor: not-allowed;
 }
-/* ============================================================
-   3-step report wizard (proponent side)
-   ============================================================ */
 /* The report pages sit on the light blue-grey canvas; the app shell already
    provides the outer gutter, so the page itself adds only bottom spacing. */
 .qpr-form-page--report {
@@ -1563,7 +1503,6 @@ onMounted(async () => {
   max-width: 1600px;
 }
 
-/* ---------- Top bar ---------- */
 .qpr-topbar {
   display: flex;
   align-items: center;
@@ -1656,7 +1595,6 @@ onMounted(async () => {
   height: 13px;
 }
 
-/* ---------- Step progress ---------- */
 .qpr-progress {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1829,8 +1767,6 @@ onMounted(async () => {
   font-weight: var(--ui-weight-semibold);
   line-height: var(--ui-line-snug);
 }
-/* Bottom navigation: Previous Page on the left, the page indicator in the
-   centre and the forward / final action on the right. */
 .qpr-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -1917,8 +1853,6 @@ onMounted(async () => {
   cursor: not-allowed;
 }
 
-/* Comfortable, consistent button size for the review dialog (the Terminal
-   Report screen keeps its own button sizing). */
 .review-footer .btn-submit,
 .review-footer .btn-draft,
 .review-footer .btn-secondary {
@@ -1932,7 +1866,6 @@ onMounted(async () => {
   flex-wrap: wrap;
   gap: 12px;
 }
-/* Review Report dialog: read-only view of all three pages. */
 .review-overlay {
   position: fixed;
   inset: 0;
@@ -2010,7 +1943,6 @@ onMounted(async () => {
   cursor: not-allowed;
 }
 
-/* ---------- Terminal Report: head, section navigation, document panel ---------- */
 .terminal-head {
   display: flex;
   align-items: flex-start;
@@ -2197,8 +2129,6 @@ onMounted(async () => {
   }
 }
 
-/* On smaller screens the page padding shrinks so the report keeps as much
-   content width as possible without overflowing the viewport. */
 @media (max-width: 1024px) {
   .qpr-form-page {
     padding: 16px;
@@ -2207,8 +2137,6 @@ onMounted(async () => {
     padding: 0 0 20px;
   }
 }
-/* Keep the top bar, progress indicator and navigation usable on smaller
-   screens. */
 @media (max-width: 760px) {
   .qpr-topbar {
     flex-wrap: wrap;
@@ -2283,7 +2211,6 @@ onMounted(async () => {
   .review-footer .btn-secondary {
     width: 100%;
   }
-  /* Submit Terminal Report page */
   .qpr-form-page--terminal {
     padding: 16px;
   }

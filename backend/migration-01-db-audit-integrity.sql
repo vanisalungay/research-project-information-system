@@ -1,95 +1,64 @@
--- ===========================================================================
--- RPIS database audit - Migration 01 of 03: referential integrity
--- ===========================================================================
--- Adds the foreign keys, indexes and CHECK constraints the live rpis_db schema
--- is missing. ADDITIVE ONLY: no table, column or row is created, dropped,
--- renamed or rewritten, and no existing constraint is altered.
+-- RPIS database audit - Migration 01 of 03: referential integrity.
+-- ADDITIVE ONLY: adds 16 foreign keys, 2 indexes and 15 CHECK constraints; no
+-- table, column or row is created, dropped, renamed or rewritten, and no existing
+-- constraint is altered. Nothing is dropped; 0 rows updated/deleted.
 --
--- APPROVED SCOPE FOR THIS FILE (do not extend without approval)
---   16 foreign keys  |  2 indexes  |  15 CHECK constraints
---   Nothing is dropped. 0 rows are updated. 0 rows are deleted.
---   No foreign key is created for endorsement_request_events.actor_id.
---   notifications.proposal_id is not modified.
---
--- PRESERVED DECISIONS (verified intact in this file)
---   * endorsement_request_events ids 11 and 12 are NOT modified, and the FK for
---     endorsement_request_events.actor_id is NOT created.
---   * No notifications.proposal_id foreign key is created.
---   * notifications.proposal_id is NOT rewritten.
---   * No college/department foreign key appears anywhere.
---   * Existing audit records are preserved.
---   * No college, department or agency data is invented.
---   * No archive table, no agency backfill, no legacy-column cleanup.
+-- PRESERVED DECISIONS
+--   * endorsement_request_events ids 11 and 12 are NOT modified, and no FK is
+--     created for endorsement_request_events.actor_id.
+--   * No notifications.proposal_id FK; proposals.proposal_id is not rewritten.
+--   * No college/department FK; no agency backfill; no archive table or
+--     legacy-column cleanup; existing audit records preserved.
 --
 -- IDEMPOTENCY
---   PostgreSQL has no "ADD CONSTRAINT IF NOT EXISTS" (confirmed against the
---   PostgreSQL 18 ALTER TABLE synopsis: "ADD table_constraint [ NOT VALID ]").
---   Every constraint is therefore created inside a DO block that looks the
---   constraint up in pg_constraint first. Indexes use
---   CREATE INDEX IF NOT EXISTS. Safe to re-run before or after 02 and 03: the
---   verification block counts ONLY THIS FILE'S named objects and never asserts a
---   global schema total.
+--   PostgreSQL lacks "ADD CONSTRAINT IF NOT EXISTS", so every constraint is
+--   created in a DO block that checks pg_constraint first; indexes use CREATE
+--   INDEX IF NOT EXISTS. Safe to re-run before or after 02 and 03: verification
+--   counts only this file's named objects, never a global schema total.
 --
--- DOLLAR-QUOTE TAGS (fix for the previous revision)
---   The Section 4 block previously used DO $$ ... $$ while the CHECK expressions
---   inside it were also written with $$. PostgreSQL cannot nest dollar-quoted
---   strings that share the same tag, so the outer string terminated at the first
---   inner $$ and the file did not parse. Every block now uses a UNIQUE tag.
---   Note that inside $m01_checks$ ... $m01_checks$ an inner $$ is legal, because
---   the lexer searches only for the matching $m01_checks$ tag.
+-- DOLLAR-QUOTE TAGS
+--   Every DO block uses a unique tag: PostgreSQL cannot nest dollar-quoted strings
+--   sharing a tag. Inside $m01_checks$...$m01_checks$ an inner $$ is legal.
 --
--- TRANSACTION AND FAILURE BEHAVIOUR (matches PostgreSQL execution)
---   All statements run in ONE explicit transaction between BEGIN and COMMIT.
---   * ON_ERROR_STOP=1 is MANDATORY, not advisory. A RAISE EXCEPTION aborts the
---     transaction; psql then stops, does not run the remaining commands, exits
---     non-zero, and the server rolls back the open transaction when the
---     connection closes. Nothing is partially applied.
---   * A RAISE WARNING (used by the non-fatal diagnostic in Section 1B) does NOT
---     abort the transaction and does NOT stop the script.
---   * Without ON_ERROR_STOP psql would continue inside an aborted transaction,
---     printing "current transaction is aborted" for every later statement.
---   * The verification SELECTs sit AFTER COMMIT, so they read committed state.
+-- TRANSACTION AND FAILURE BEHAVIOUR
+--   All statements run in one transaction between BEGIN and COMMIT.
+--   * ON_ERROR_STOP=1 is MANDATORY: a RAISE EXCEPTION aborts the transaction,
+--     psql stops without running the rest, exits non-zero, and the server rolls
+--     back when the connection closes. Nothing is partially applied.
+--   * RAISE WARNING does NOT abort the transaction or stop the script.
+--   * Without ON_ERROR_STOP psql continues in the aborted transaction, printing
+--     "current transaction is aborted" for every later statement.
+--   * Verification SELECTs run AFTER COMMIT and read committed state.
 --
---   CHECK constraints are added NOT VALID: the initial check of existing rows is
---   skipped, so the statement cannot fail on data, while the constraint IS still
---   enforced for subsequent INSERT and UPDATE. Until VALIDATE CONSTRAINT is run
---   the constraint remains not-validated (pg_constraint.convalidated = false) and
---   the planner will not use it as a proof. VALIDATE is deliberately NOT run
---   here; it is a separate, explicitly approved step.
+--   CHECK constraints are added NOT VALID: existing rows are not checked, but
+--   new INSERT/UPDATE rows are enforced. Until VALIDATE CONSTRAINT is run the
+--   constraint remains not-validated (convalidated = false); VALIDATE is
+--   deliberately not run here.
 --
---   FOREIGN KEYS are added FULLY VALIDATED, not NOT VALID, which is safe because
---   the Section 1A guards run first inside the same transaction and abort if any
---   child row is unreferenced. Honest consequence: a validated ADD FOREIGN KEY
---   scans the child table and holds a lock that blocks concurrent writes for its
---   duration. The largest child here is notifications (1,047 rows), so this is
---   instantaneous. For a large production table the documented pattern is
---   ADD ... NOT VALID followed by VALIDATE CONSTRAINT; that is intentionally NOT
---   the default here.
+--   FKs are added FULLY VALIDATED, safe because Section 1A guards abort first on
+--   any orphan. A validated ADD FOREIGN KEY scans the child table and blocks
+--   concurrent writes for its duration (largest child: notifications, 1,047 rows,
+--   so instantaneous). For large production tables, ADD ... NOT VALID followed by
+--   VALIDATE CONSTRAINT is the documented pattern, intentionally not the default.
 --
---   Indexes use plain CREATE INDEX: CREATE INDEX CONCURRENTLY cannot run inside a
---   transaction block, which is why the locking form is used deliberately.
+--   Indexes use plain CREATE INDEX because CREATE INDEX CONCURRENTLY cannot run
+--   inside a transaction block.
 --
 -- Preconditions verified against the rpis_db snapshot of 2026-11-08:
---   29 base tables, 30 sequences, 29 PK, 33 FK, 10 UNIQUE, 4 CHECK,
---   77 indexes, 26 proposals (all with a status), 27 users,
---   1047 notifications, 16 quarterly reports.
+--   29 base tables, 30 sequences, 29 PK, 33 FK, 10 UNIQUE, 4 CHECK, 77 indexes,
+--   26 proposals (all with a status), 27 users, 1047 notifications,
+--   16 quarterly reports.
 --
 -- Apply with:
 --   psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d <database> \
 --        -f migration-01-db-audit-integrity.sql
--- ===========================================================================
 \set ON_ERROR_STOP on
 BEGIN;
 
--- ===========================================================================
 -- SECTION 0 - PRECONDITIONS
--- ---------------------------------------------------------------------------
--- Fails with an explicit list instead of a cryptic runtime error if the schema
--- does not match the audited snapshot, and PROVES that each parent table has a
--- single-column primary key named "id" (which the guards below rely on). All 29
--- tables in rpis_db were verified to have such a key; this assertion makes the
--- guard's "p.id" a proven fact rather than an assumption.
--- ===========================================================================
+-- Fails with an explicit list if the schema does not match the audited snapshot,
+-- and proves each parent table has a single-column primary key named "id"
+-- (verified for all 29 tables; guards below rely on "p.id").
 DO $m01_pre$
 DECLARE
     ref     record;
@@ -161,24 +130,14 @@ BEGIN
 
     RAISE NOTICE 'M01 Section 0 preconditions OK.';
 END $m01_pre$;
--- ===========================================================================
--- SECTION 1A - FATAL ORPHAN GUARDS  (16 checks, run before any DDL)
--- ---------------------------------------------------------------------------
--- One entry per foreign key that Section 2 actually creates. Each entry reports
--- the exact child column, the parent table and up to 20 offending primary keys.
--- If ANY of these 16 checks finds an orphan, the migration aborts and NOTHING is
--- created. No row is ever deleted or modified to satisfy a constraint.
---
+-- SECTION 1A - FATAL ORPHAN GUARDS (16 checks, run before any DDL)
+-- One entry per FK created in Section 2; reports child column, parent table and
+-- up to 20 offending primary keys. If ANY check finds an orphan the migration
+-- aborts and NOTHING is created. No row is deleted or modified.
 -- NULL HANDLING: a NULL referencing value is NOT an orphan. Every entry filters
--- "c.<col> IS NOT NULL", which is exactly MATCH SIMPLE semantics - the default
--- for a single-column foreign key, under which a NULL referencing value always
--- satisfies the constraint. So the guard models the constraint it protects.
--- Verified nullability in rpis_db:
---   * provably redundant (column is NOT NULL): activity_logs.user_id,
---     project_reports.proposal_id, quarterly_progress_reports.proposal_id
---   * essential (column is nullable): the other 13 entries
--- The filter is applied uniformly so NULL can never be read as an orphan.
--- ===========================================================================
+-- "c.<col> IS NOT NULL", matching MATCH SIMPLE semantics. Reported nullability
+-- in rpis_db: activity_logs.user_id, project_reports.proposal_id and
+-- quarterly_progress_reports.proposal_id are NOT NULL; the other 13 are nullable.
 DO $m01_guards$
 DECLARE
     entry    record;
@@ -240,22 +199,15 @@ BEGIN
 
     RAISE NOTICE 'M01 Section 1A: all 16 fatal orphan guards passed.';
 END $m01_guards$;
--- ===========================================================================
 -- SECTION 1B - NON-FATAL DIAGNOSTIC (1 check, NEVER aborts the migration)
--- ---------------------------------------------------------------------------
--- endorsement_request_events.actor_id is deliberately EXCLUDED from this
--- migration's foreign keys, so it must not be in the fatal aggregation above: a
--- fatal check here would make the whole migration impossible to run.
---
--- CONFIRMED STATE (read-only, 2026-11-08): 2 orphan rows, ids 11 and 12, both
--- with actor_id = 79 ("Probe Dean Creator"), which no longer exists - users.id
--- currently spans 1..76. The account was deleted while its audit events remained.
---
--- THIS BLOCK ONLY REPORTS. It does not update, delete or null those rows, and it
--- does not stop the migration. The two rows are preserved exactly as they are.
--- The foreign key is intentionally not created, so the gap is documented and
--- visible rather than hidden.
--- ===========================================================================
+-- endorsement_request_events.actor_id is deliberately excluded from this
+-- migration's FKs; a fatal check would make the migration impossible to run.
+-- Confirmed state (read-only, 2026-11-08): 2 orphan rows, ids 11 and 12, both
+-- actor_id = 79 ("Probe Dean Creator"), which no longer exists (users.id spans
+-- 1..76).
+-- THIS BLOCK ONLY REPORTS: it never updates, deletes or nulls those rows and
+-- never stops the migration. The FK is intentionally not created so the gap
+-- remains visible.
 DO $m01_diag$
 DECLARE
     n      bigint;
@@ -281,22 +233,14 @@ BEGIN
         RAISE NOTICE 'DIAGNOSTIC OK: endorsement_request_events.actor_id has no orphans (the foreign key is still not created by design).';
     END IF;
 END $m01_diag$;
--- ===========================================================================
--- SECTION 2 - FOREIGN KEYS  (16 constraints)
--- ---------------------------------------------------------------------------
--- Names were checked against the 33 existing constraint names: no collision.
--- The child columns stay plain BIGINT in the JPA entities on purpose. They must
--- NOT also be mapped as @ManyToOne, otherwise the dev profile (ddl-auto=update)
--- would add a second, duplicate foreign key with an auto-generated name.
---
--- The guard below detects an EXISTING relationship by (child table, child
--- column -> parent table, id), not by constraint name. Feature migrations
--- (notably migration-add-quarterly-progress-reports.sql) create anonymous
--- <table>_<column>_fkey constraints; a name-only guard did not see those and
--- added a second, named constraint for the same relationship. The delete
--- action of the surviving constraint is normalised by
--- migration-norm-03-fk-consolidation.sql.
--- ===========================================================================
+-- SECTION 2 - FOREIGN KEYS (16 constraints)
+-- Names checked against the 33 existing constraints: no collision. Child columns
+-- stay plain BIGINT in JPA entities and must NOT be mapped as @ManyToOne, or the
+-- dev profile (ddl-auto=update) would add a duplicate auto-named FK.
+-- The guard detects an EXISTING relationship by (child table, child column ->
+-- parent table, id), not constraint name, because feature migrations create
+-- anonymous <table>_<column>_fkey constraints. The surviving delete action is
+-- normalised by migration-norm-03-fk-consolidation.sql.
 DO $m01_fks$
 DECLARE
     entry record;
@@ -347,59 +291,32 @@ BEGIN
         END IF;
     END LOOP;
 END $m01_fks$;
--- ===========================================================================
--- SECTION 3 - INDEXES  (2 indexes)
--- ---------------------------------------------------------------------------
--- Only the two that the repository's own migrations document but that are ABSENT
--- from live rpis_db. Each is justified by a real query:
---   idx_users_role         - UserRepository.findByRoleIn (every status-change
---                            notification). Verified absent: users has only
---                            users_pkey and users_email_key.
+-- SECTION 3 - INDEXES (2 indexes)
+-- Only the two documented by migrations but absent from live rpis_db:
+--   idx_users_role         - UserRepository.findByRoleIn.
 --   idx_psr_proposal_field - proposal_section_remarks(proposal_id, field_key),
---                            documented in migration-add-field-level-remarks.sql.
--- NOTE: adding a foreign key creates NO index in PostgreSQL (unlike MySQL), so
--- Section 2 adds zero indexes.
--- Deliberately NOT created (would be redundant):
---   proposal_versions(proposal_id)  - already a prefix of uq_proposal_versions
---   activity_logs(user_id)          - already a prefix of idx_activity_logs_user_created
---   notifications(proposal_id)      - no repository query reads that column
--- ===========================================================================
+--                            from migration-add-field-level-remarks.sql.
+-- Adding an FK creates NO index in PostgreSQL. Deliberately not created
+-- (redundant): proposal_versions(proposal_id), activity_logs(user_id),
+-- notifications(proposal_id).
 CREATE INDEX IF NOT EXISTS idx_users_role
     ON public.users (role);
 
 CREATE INDEX IF NOT EXISTS idx_psr_proposal_field
     ON public.proposal_section_remarks (proposal_id, field_key);
 
--- ===========================================================================
--- SECTION 4 - CHECK CONSTRAINTS  (15 constraints, all NOT VALID)
--- ---------------------------------------------------------------------------
--- Every allowed-value list was taken from the values actually stored in rpis_db
--- AND from every literal the backend writes. Verified: 0 existing rows violate
--- any of them. They are added NOT VALID, so the statement cannot fail on data and
--- every existing record is preserved untouched; new and updated rows are
--- enforced immediately.
---
--- chk_certifications_status is deliberately NOT created. rpis_db already has a
--- CHECK with that exact name on certifications enforcing the identical values
---   CHECK (status::text = ANY (ARRAY['ISSUED','SUPERSEDED']::text[]))
--- so creating it would be a no-op and would overstate this file's count. That is
--- why this section creates 15 constraints, not 16, and why the verification block
--- below lists the 15 names explicitly instead of matching a pattern.
---
--- Deliberately NOT constrained, with the reason:
---   proposals.status            - no complete list is knowable: ProposalService
---                                 line 415 stores the client-supplied status via
---                                 request.getStatus().toUpperCase(), and
---                                 PUT /api/proposals/{id}/status accepts any
---                                 string. A whitelist would fake a state machine.
---   proposals.reviewed_by_position - three incompatible vocabularies coexist
---                                 (RPS_STAFF/RPS_DIRECTOR in the data,
---                                 "RPS Staff"/"RPS Director"/"REC"/"Office of the
---                                 Chancellor" written by SyntheticTestDataSeeder).
---   endorsement_request_events.event_type - the complete literal set could not be
---                                 enumerated from the audit call sites.
---   project_reports.period      - client-supplied free string.
--- ===========================================================================
+-- SECTION 4 - CHECK CONSTRAINTS (15 constraints, all NOT VALID)
+-- Allowed-value lists come from stored rpis_db values and every backend literal;
+-- 0 existing rows violate any. NOT VALID preserves all existing records untouched
+-- while enforcing new and updated rows immediately.
+-- chk_certifications_status is deliberately NOT created: rpis_db already has an
+-- identical CHECK on certifications, so creating it would be a no-op and
+-- overstate the count. Verification lists the 15 names explicitly.
+-- Deliberately NOT constrained:
+--   proposals.status - not knowable; client-supplied status accepted unchecked.
+--   proposals.reviewed_by_position - three incompatible vocabularies coexist.
+--   endorsement_request_events.event_type - literal set not fully enumerable.
+--   project_reports.period - client-supplied free string.
 DO $m01_checks$
 DECLARE
     entry record;
@@ -454,12 +371,9 @@ END $m01_checks$;
 
 COMMIT;
 
--- ===========================================================================
--- VERIFICATION - counts ONLY this file's own named objects, so the output is
--- identical whether or not 02 and 03 have already run. No global total is
--- asserted, and no pattern match is used: the 15 CHECK names are listed
--- explicitly so the pre-existing chk_certifications_status can never be counted.
--- ===========================================================================
+-- VERIFICATION - counts ONLY this file's named objects (output identical whether
+-- or not 02/03 ran). The 15 CHECK names are explicit, so the pre-existing
+-- chk_certifications_status can never be counted.
 SELECT 'M01 fk constraints present (expected 16)' AS check_name, count(*)::text AS value
   FROM pg_constraint
  WHERE connamespace = 'public'::regnamespace AND contype = 'f'

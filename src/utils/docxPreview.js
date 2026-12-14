@@ -1,15 +1,7 @@
 /**
- * docxPreview.js
- * ---------------------------------------------------------------------------
- * Read-only preview of an uploaded DOCX (the Line-Item Budget Requirement file).
- *
- * The original upload is never modified. The bytes fetched from the authorized file
- * route are converted in the browser to HTML by mammoth and dropped into a
- * sanitised document fragment, so the OVCAF user reads the actual document instead
- * of downloading it or seeing a generated substitute.
- *
- * Mammoth is loaded lazily: it is only needed when a DOCX is previewed, so a PDF
- * preview (or any page that never opens the modal) does not load it.
+ * Read-only preview of an uploaded DOCX. The original upload is never modified: bytes
+ * from the authorized file route are converted to HTML by mammoth (loaded lazily) and
+ * dropped into a sanitised document fragment.
  */
 
 /**
@@ -108,10 +100,8 @@ function copyChildren(source, target, doc) {
 }
 
 /**
- * Turn the converter's HTML into a safe fragment that can be appended to the
- * preview container. Only the document's readable structure (paragraphs, lists,
- * tables, emphasis, links and embedded images) is kept; scripts, event handlers,
- * styles and unsafe URLs are dropped.
+ * Turns converter HTML into a safe fragment for the preview container; scripts,
+ * event handlers, styles and unsafe URLs are dropped.
  *
  * @param {string} html HTML produced by convertDocxToHtml
  * @param {Document} [doc] document used to create the fragment

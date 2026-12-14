@@ -17,15 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PostgreSQL-backed round trip of the structured Risk Management Plan (section 21): the
- * entries a proponent enters as a table are written to the proposals table and read back
- * with the four fields of every entry intact, in the order they were entered.
- *
- * <p>Also pins the backward-compatibility rule: a proposal that predates the table has an
- * empty structured plan and keeps its single-text {@code risks} column exactly as it was.
- * </p>
- *
- * <p>Runs against the isolated {@code rpis_test} database only.</p>
+ * PostgreSQL round trip of the structured Risk Management Plan and its four fields in
+ * entry order. A proposal that predates the table keeps its single-text {@code risks}
+ * column untouched. Runs against the isolated {@code rpis_test} database only.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -73,7 +67,6 @@ class RiskManagementPersistencePostgresTest {
                         "Hold community assemblies."))));
         Long id = proposalRepository.saveAndFlush(proposal).getId();
 
-        // Read it back from a fresh query, so the values really come from the database.
         Proposal reloaded = proposalRepository.findById(id).orElseThrow();
 
         assertEquals(2, reloaded.getRiskManagement().size());

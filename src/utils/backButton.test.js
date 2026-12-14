@@ -1,15 +1,6 @@
 /**
- * backButton.test.js
- * ---------------------------------------------------------------------------
- * Guards the one Back-button standard of RPIS.
- *
- * The reference design is implemented once in components/BackButton.vue: a white pill
- * with a dark-navy 30px icon circle, a yellow left arrow and a navy label; hover turns
- * the circle yellow, keyboard focus shows a blue ring, pressed uses a light-grey surface,
- * and the navy variant serves dark surfaces. These tests pin that contract down and make
- * sure no page slips back to its own ad-hoc Back control.
- *
- * Run with: npm test
+ * Guards the shared Back-button standard in BackButton.vue (pill, icon circle, interaction
+ * states, navy variant) and ensures no page slips back to its own ad-hoc Back control.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

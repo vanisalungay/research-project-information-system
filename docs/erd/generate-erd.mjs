@@ -19,10 +19,6 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const data = JSON.parse(fs.readFileSync(path.join(here, 'rpis-business-erd.json'), 'utf8'));
 
-// ---------------------------------------------------------------------------
-// Constants and layout
-// ---------------------------------------------------------------------------
-
 const ROW = 15;
 const HEADER = 40;
 const PAD = 8;
@@ -85,10 +81,6 @@ const COLUMNS = [
       'ovcaf_validations', 'quarterly_progress_reports', 'project_reports' ] },
 ];
 
-// ---------------------------------------------------------------------------
-// Validation and lookup maps
-// ---------------------------------------------------------------------------
-
 const tables = new Map(data.tables.map((t) => [t.name, t]));
 const fks = data.foreign_keys;
 
@@ -131,10 +123,6 @@ for (const name of tables.keys()) {
 const SVG_W = 2180 + 380 + 80;
 const SVG_H = Math.round(maxBottom + 60);
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 const esc = (s) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escAttr = (s) => esc(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -172,10 +160,6 @@ function columnY(tableName, columnName) {
 function normalizeTable(name) {
   return String(name).replace(/^public\./, '').replace(/^"|"$/g, '');
 }
-
-// ---------------------------------------------------------------------------
-// SVG table nodes
-// ---------------------------------------------------------------------------
 
 function tableSvg(t, L) {
   const theme = tableTheme(t.name);
@@ -230,10 +214,6 @@ function tableSvg(t, L) {
   s += `</g>`;
   return s;
 }
-
-// ---------------------------------------------------------------------------
-// SVG edges
-// ---------------------------------------------------------------------------
 
 function edgeGeometry(fk) {
   const childName = normalizeTable(fk.child_table);
@@ -314,10 +294,6 @@ function edgeSvg(fk) {
   return s;
 }
 
-// ---------------------------------------------------------------------------
-// SVG document
-// ---------------------------------------------------------------------------
-
 function buildSvg() {
   const edges = fks.map(edgeSvg).join('\n');
   const nodes = data.tables.map((t) => tableSvg(t, layout.get(t.name))).join('\n');
@@ -381,10 +357,6 @@ ${nodes}
   </g>
 </svg>`;
 }
-
-// ---------------------------------------------------------------------------
-// HTML viewer
-// ---------------------------------------------------------------------------
 
 function buildHtml(svg) {
   const names = [...tables.keys()].sort();
@@ -531,10 +503,6 @@ ${svg}
 </html>`;
 }
 
-// ---------------------------------------------------------------------------
-// draw.io
-// ---------------------------------------------------------------------------
-
 function drawioLabel(t, L) {
   const theme = tableTheme(t.name);
   const cols = t.columns;
@@ -617,10 +585,6 @@ function buildDrawio() {
 </mxfile>`;
 }
 
-// ---------------------------------------------------------------------------
-// Graphviz DOT
-// ---------------------------------------------------------------------------
-
 function dotLabel(t) {
   const rows = t.columns.map((c) => {
     const badge = c.is_primary_key ? 'PK' : (c.is_foreign_key ? 'FK' : '');
@@ -658,10 +622,6 @@ ${edges}
 }
 `;
 }
-
-// ---------------------------------------------------------------------------
-// Write and verify
-// ---------------------------------------------------------------------------
 
 const svg = buildSvg();
 fs.writeFileSync(path.join(here, 'rpis-business-erd.svg'), svg, 'utf8');

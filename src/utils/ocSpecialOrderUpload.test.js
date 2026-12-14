@@ -1,15 +1,7 @@
 /**
- * ocSpecialOrderUpload.test.js
- * ---------------------------------------------------------------------------
- * Guards the OC Special Order attachment section and the OC Approval Trail.
- *
- * The page is a Vue component, so the upload rules, the messages and the trail source
- * are checked as source text (the technique the other view tests use). The backend
- * configuration and validation are checked in the same way so the two layers cannot
- * drift apart: a 10 MB limit shown in the UI must also be the limit the server
- * enforces.
- *
- * Run with: npm test
+ * Source-text checks for the OC Special Order attachment section and Approval Trail,
+ * including backend configuration so the UI's formats and 10 MB limit cannot drift
+ * from the server's validation.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -26,7 +26,6 @@ public class OvcafProposalResponse {
     private String executiveSummary;
     private String remarks;
 
-    // Budget information
     private List<ProposalBudget> budgetBreakdown;
     private BigDecimal totalBudget;
 
@@ -42,7 +41,6 @@ public class OvcafProposalResponse {
     private String soFileName;
     private LocalDateTime soUploadedAt;
 
-    // OVCAF specific fields
     private String fundingSource;
     private String ovcafDecision;
     private String ovcafRemarks;
@@ -51,7 +49,6 @@ public class OvcafProposalResponse {
     private Boolean fundsReleased;
     private LocalDateTime fundsReleasedAt;
 
-    // Validation checklist
     private Boolean budgetComplete;
     private Boolean budgetComputationCorrect;
     private Boolean supportingDocsComplete;
@@ -59,7 +56,6 @@ public class OvcafProposalResponse {
     private Boolean fundingSourceIdentified;
     private Boolean complianceVerified;
 
-    // Timestamps
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime receivedAt; // When proposal was forwarded to OVCAF

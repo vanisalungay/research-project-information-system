@@ -1,23 +1,12 @@
 /**
- * countries.js
- * ---------------------------------------------------------------------------
- * The country of the Philippines, and the ISO 3166-1 list that name comes from.
- *
- * The Create Proposal form's Address section is Philippine-only: it has no country
- * control, and every address it creates is stored as "Philippines" (see
- * src/utils/philippineLocations.js). The full list is kept because it is still the
- * source of the country names the backend address catalog is generated from
- * (scripts/build-backend-location-catalog.mjs -> ph-address-catalog.json), and
- * because a proposal saved while the country control still existed may store one of
- * these names, which has to keep being recognised.
- *
- * Source: ISO 3166-1 alpha-2 codes with their English short names, as published
- * in the `country-list` package data (https://www.npmjs.com/package/country-list
- * data.json), which mirrors the ISO 3166-1 / CLDR country list. The list is
- * bundled so it keeps working without internet access.
+ * Philippines country code and ISO 3166-1 alpha-2 names (from the `country-list`
+ * package data, bundled for offline use). The Address section is Philippine-only
+ * (see src/utils/philippineLocations.js), but the full list is still the source for
+ * scripts/build-backend-location-catalog.mjs and recognises country names stored by
+ * older proposals.
  */
 
-/** Country code of the Philippines - the only country with structured data. */
+/** Country code of the Philippines, the only country with structured address data. */
 export const PHILIPPINES_COUNTRY_CODE = 'PH'
 
 /** Every country, Philippines first, the rest alphabetically. */

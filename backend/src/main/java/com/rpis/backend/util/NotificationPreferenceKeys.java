@@ -7,11 +7,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Stable keys for the two notification-preference lists.
+ * Stable keys for the notification-preference lists.
  *
- * <p>The Profile Settings page historically stored the visible labels themselves. Labels
- * are not safe identifiers: editing the copy would silently stop matching. New saves use
- * these keys, while {@link #normalize(Collection)} maps the legacy labels so existing
+ * <p>Profile Settings historically stored visible labels, which break when copy changes.
+ * New saves use these keys; {@link #normalize(Collection)} maps legacy labels so existing
  * accounts keep working without a database rewrite.
  */
 public final class NotificationPreferenceKeys {
@@ -26,7 +25,6 @@ public final class NotificationPreferenceKeys {
     public static final String DEADLINE_EVALUATION = "deadline.evaluation";
     public static final String DEADLINE_REVISION = "deadline.revision";
 
-    /** Legacy display label -> stable key. */
     private static final Map<String, String> LEGACY_LABELS = Map.of(
             "New Proposal Assigned", PROPOSAL_NEW_ASSIGNED,
             "Proponent Submitted Revision", PROPOSAL_REVISION_SUBMITTED,
@@ -35,7 +33,7 @@ public final class NotificationPreferenceKeys {
             "Evaluation Deadline Reminders", DEADLINE_EVALUATION,
             "Revision Deadline Reminders", DEADLINE_REVISION);
 
-    /** Normalizes labels/keys, trims, drops blanks, de-duplicates and preserves unknowns. */
+    /** Maps legacy labels to keys, trims, drops blanks and de-duplicates. */
     public static Set<String> normalize(Collection<String> values) {
         Set<String> normalized = new LinkedHashSet<>();
         if (values == null) {
@@ -55,7 +53,6 @@ public final class NotificationPreferenceKeys {
         return normalize(values).contains(key);
     }
 
-    /** True when the stored list contains a label that predates stable keys. */
     public static boolean looksLikeLegacyLabels(Collection<String> values) {
         if (values == null) {
             return false;
@@ -68,7 +65,6 @@ public final class NotificationPreferenceKeys {
         return false;
     }
 
-    /** Case-normalized key, used only for defensive comparisons. */
     public static String canonical(String key) {
         return key == null ? null : key.trim().toLowerCase(Locale.ROOT);
     }

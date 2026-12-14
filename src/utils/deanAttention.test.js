@@ -1,14 +1,6 @@
 /**
- * deanAttention.test.js
- * ---------------------------------------------------------------------------
- * Guards the Dean dashboard badge count (src/utils/deanAttention.js).
- *
- * The badge counts the real pending endorsement requests plus the unread notifications, and
- * must not count one event twice just because an endorsement request also raised an
- * ENDORSEMENT notification. The rules are pure functions, so they are verified without a
- * browser or a server.
- *
- * Run with: npm test
+ * Dean dashboard badge count: pending endorsement requests plus unread notifications,
+ * without double-counting an ENDORSEMENT notification raised by the same request.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

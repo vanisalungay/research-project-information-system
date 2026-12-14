@@ -1,17 +1,6 @@
 /**
- * deanPages.test.js
- * ---------------------------------------------------------------------------
- * Guards the two Dean screens: the Dean dashboard (views/Dashboard/DeanDashboard.vue) and
- * the Dean's endorsement requests (views/Dean/DeanEndorsementRequests.vue).
- *
- * They are Vue components, so nothing type-checks the things that made them look wrong: the
- * width cap that left a large empty area on the right of both pages, a table that could be
- * clipped instead of scrolled on a narrow screen, and a table header whose label colour was
- * unreadable on the blue band the application paints behind it. The files are read as text
- * here - the technique proponentDashboard.test.js and navigation.test.js already use - and
- * each check states the mistake it prevents.
- *
- * Run with: npm test
+ * Reads the two Dean screens as source text to guard layout regressions: width cap,
+ * clipped tables, and unreadable table-header colours.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

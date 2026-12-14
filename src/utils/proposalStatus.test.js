@@ -1,12 +1,6 @@
 /**
- * proposalStatus.test.js
- * Verifies which statuses expose the "Make a Copy" action.
- *
- * The action is available for a proposal in any status - the copy is a brand-new
- * draft that inherits no workflow state, so the original's status never decides
- * whether its content may be reused.
- *
- * Run with: npm test
+ * Verifies every proposal status exposes "Make a Copy": the copy is a new draft
+ * that inherits no workflow state.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

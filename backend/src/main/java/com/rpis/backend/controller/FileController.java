@@ -27,31 +27,13 @@ import java.util.Locale;
  * Serves uploaded documents (Special Orders, endorsement letters and proposal
  * attachments) to the accounts allowed to read them.
  *
- * <h2>Authorization is an allow-list, and it fails closed</h2>
- * The previous version of this controller only checked one role:
- *
- * <pre>{@code
- * if (!currentUser.isProponent()) {
- *     return;   // everyone else: unrestricted
- * }
- * }</pre>
- *
- * <p>That granted unrestricted access to every file to any authenticated account that
- * was not a Proponent - including a Dean ({@code DEAN}), which is deliberately not
- * one of the privileged review roles. Access is now an explicit allow-list: the
- * reviewing/administrative roles may read any document, a Proponent may read only the
- * documents their own proposals reference, a Dean may read the endorsement letters
- * assigned to them, and any other or unrecognized role is refused.
- *
- * <h2>Ownership is matched on the whole path</h2>
- * The previous check compared only the <em>file name</em>, so any file anywhere in the
- * upload tree whose name happened to match was released. The comparison now uses the
- * full normalised relative path, which is also why the two historic path shapes (with
- * and without a leading {@code uploads/}) are normalised rather than compared raw.
- *
- * <p>Path traversal is not handled here at all: {@link UploadStorage} resolves the
- * requested value and returns nothing when it escapes the storage root, so this
- * controller cannot be tricked into reading outside it.
+ * <p>Access is an explicit allow-list that fails closed: reviewing/administrative
+ * roles may read any document, a Proponent only documents their own proposals
+ * reference, a Dean only endorsement letters assigned to them, and any other or
+ * unrecognized role is refused. Ownership is matched on the full normalised relative
+ * path (both historic path shapes with and without a leading {@code uploads/} are
+ * normalised), not just the file name. Path traversal is rejected by
+ * {@link UploadStorage}, which returns nothing when the value escapes the storage root.
  */
 @Slf4j
 @RestController

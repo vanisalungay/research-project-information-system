@@ -1,16 +1,6 @@
 /**
- * agendaPicker.test.js
- * ---------------------------------------------------------------------------
- * Verifies the rules behind the searchable "existing agenda" dropdown of the Add
- * Agenda form (src/utils/agendaPicker.js).
- *
- * The risk this covers is that the dropdown stops reflecting the database: that it
- * invents options, loses an agenda an administrator already saved, offers a record
- * that is already part of the framework being edited, or reuses a stable key that is
- * already taken. The rules are pure functions, so they are verified without a browser
- * and without the API.
- *
- * Run with: npm test
+ * Pure-function tests for the searchable agenda picker: never invent options, never drop
+ * saved agendas, flag records already in the target framework, and avoid duplicate keys.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

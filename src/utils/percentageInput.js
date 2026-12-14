@@ -1,22 +1,8 @@
 /**
- * percentageInput.js
- * ---------------------------------------------------------------------------
- * The one definition of a percentage value in the Quarterly Progress Report:
- * how the proponent types it, how it is displayed, how it is stored and how the
- * Project Workplan's automatic AVERAGE TOTAL is derived.
- *
- * A percentage is stored as its numeric value only ("75", "75.5"); the "%" sign is
- * a display treatment. `sanitizePercentageInput` is applied while typing, so the
- * field only ever holds digits and at most one decimal point, and values are kept
- * inside 0..100. Empty stays empty - it is never turned into 0.
- *
- * Existing reports may contain a legacy value such as "80%": `percentageFormValue`
- * removes the sign so the form shows the number once, and `formatPercentage` never
- * appends a second one. A legacy value that is not numeric is kept verbatim (it is
- * never silently destroyed) and is reported as invalid by `isValidPercentage`, so
- * the proponent has to correct it before the report can be saved or submitted.
- *
- * Run the rules with: npm test
+ * Percentage value rules for the Quarterly Progress Report. Stored as a numeric value
+ * only ("75", "75.5"); "%" is display treatment. Input always stays digits with at
+ * most one decimal point in 0..100, and empty stays empty. Legacy non-numeric values
+ * are kept verbatim (never discarded) and flagged invalid until corrected.
  */
 
 export const PERCENTAGE_MIN = 0
@@ -30,9 +16,8 @@ function isBlank(value) {
 }
 
 /**
- * Reads a percentage as a number. A trailing "%" is tolerated, so a value saved by
- * the old form ("80%") still reads as 80. Returns null for anything that is not a
- * number from 0 to 100.
+ * Reads a percentage as a number; a trailing "%" (legacy "80%") is tolerated. Returns
+ * null outside 0..100 or when non-numeric.
  *
  * @param {string|number} value
  * @returns {number|null}
@@ -58,9 +43,8 @@ function formatNumber(number) {
 }
 
 /**
- * The value the form state holds. A valid value (including a legacy "80%") becomes
- * its numeric text; a non-numeric legacy value is kept as it is so opening and
- * saving a report never silently discards stored content. Empty stays empty.
+ * Value held in form state: valid values become numeric text; non-numeric legacy
+ * values are preserved verbatim. Empty stays empty.
  */
 export function percentageFormValue(value) {
   if (isBlank(value)) return ''
@@ -69,9 +53,8 @@ export function percentageFormValue(value) {
 }
 
 /**
- * What the proponent's input may contain. Everything that is not a digit or a
- * decimal point is removed (including a manually typed "%"), only one decimal point
- * is kept, and a value above 100 is reduced to 100. The result is never negative.
+ * Sanitizes typed input: removes non-digits (including "%"), keeps one decimal point,
+ * caps at 100, never negative.
  */
 export function sanitizePercentageInput(value) {
   if (isBlank(value)) return ''
@@ -87,10 +70,8 @@ export function sanitizePercentageInput(value) {
 }
 
 /**
- * The canonical stored value: no "%", no redundant trailing zeros, empty when the
- * field is empty. A non-numeric legacy value is returned unchanged so the backend
- * rejects it and the proponent is asked to correct it, rather than the value being
- * replaced with an empty one.
+ * Canonical stored value: no "%", no redundant trailing zeros. Non-numeric legacy
+ * values are returned unchanged so the backend rejects them for correction.
  */
 export function normalizePercentage(value) {
   return percentageFormValue(value)
@@ -107,12 +88,9 @@ export function formatPercentage(value) {
 }
 
 /**
- * The automatic AVERAGE TOTAL of one Project Workplan row: the arithmetic mean of
- * the monthly percentages that were actually entered. Empty months are excluded
- * from both the sum and the divisor, and a row with no entered value has no average.
- *
- * Returned as numeric text ('' when there is nothing to average, "50.33" for a
- * repeating decimal) - use `formatAverageTotal` for the "%" display.
+ * Automatic AVERAGE TOTAL of one Project Workplan row: mean of entered monthly
+ * percentages, excluding empty months from sum and divisor. Returns numeric text
+ * ('' when none, "50.33" rounded to 2 decimals).
  *
  * @param {Array<string|number>} months
  * @returns {string}

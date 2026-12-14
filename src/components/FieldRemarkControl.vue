@@ -1,12 +1,8 @@
 <template>
-  <!--
-    Nothing is rendered when there is nothing to show. A field without a remark
-    therefore produces exactly the original markup (no empty wrapper, no extra
-    margin), so fields with and without remarks keep identical spacing.
-  -->
+  <!-- Nothing renders when there is nothing to show, so fields with and without
+       remarks keep identical spacing (no empty wrapper or margin). -->
   <div v-if="!readonly || hasRemark" class="field-remark"
     :class="{ compact, 'has-remark': hasRemark, 'is-open': open }">
-    <!-- Read-only rendering (proponent side). -->
     <div v-if="readonly" class="remark-box">
       <p class="remark-head">
         <span class="remark-flag">Reviewer Remark</span>
@@ -18,7 +14,6 @@
       <p class="remark-text">{{ primary.remark }}</p>
     </div>
 
-    <!-- Reviewer rendering: add / edit / remove a remark for this exact field. -->
     <template v-else>
       <button v-if="!hasRemark && !open" type="button" class="remark-trigger" :title="`Add a remark for ${fieldLabel}`"
         @click="startEditing">
@@ -320,15 +315,8 @@ textarea:focus {
   color: #dc2626;
 }
 
-/* ===========================================================================
-   Dark theme
-   ---------------------------------------------------------------------------
-   The remark note is shared by every detail page. base.css darkens broad
-   elements but it also strips the note's amber accent and turns the trigger's
-   indigo label grey, which loses the one cue that marks a reviewer remark. The
-   accent and the text scale are restated from the status tokens; the light
-   palette above is untouched.
-   =========================================================================== */
+/* Shared by every detail page; base.css strips the amber accent and greys the trigger
+   label, so restate the accent and text scale from status tokens. */
 @media (prefers-color-scheme: dark) {
   .remark-trigger {
     background-color: var(--ui-surface-input) !important;

@@ -11,7 +11,6 @@ import java.util.Optional;
 public interface EndorsementLetterVersionRepository
         extends JpaRepository<EndorsementLetterVersion, Long> {
 
-    /** Every preserved version of one request, newest first. */
     List<EndorsementLetterVersion> findByEndorsementRequestIdOrderByVersionNumberDesc(
             Long endorsementRequestId);
 

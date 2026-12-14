@@ -1,6 +1,5 @@
 <template>
     <div class="ovcaf-shell">
-        <!-- ── Main Area ── -->
         <div class="ovcaf-main">
             <header class="ovcaf-topbar">
                 <div>
@@ -14,7 +13,6 @@
                 </div>
 
                 <div v-else class="reports-content">
-                    <!-- Overview Cards -->
                     <div class="overview-grid">
                         <div class="card overview-card">
                             <div class="ov-icon-box" style="background-color:var(--color-info-bg)"><span>💰</span></div>
@@ -44,10 +42,8 @@
                         </div>
                     </div>
 
-                    <!-- Layout Grid -->
                     <div class="reports-grid">
 
-                        <!-- Status Breakdown -->
                         <div class="card">
                             <h4 class="card-title">Decisions by Status</h4>
                             <p class="section-sub">Volume share and budget totals per validation decision.</p>
@@ -88,16 +84,13 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import api from '@/utils/api';
 
-// ── Shell State ───────────────────────────────────
 const sidebarOpen = ref(false);
 const dropdownOpen = ref(false);
 const dropdownRef = ref(null);
 
-// ── Page State ────────────────────────────────────
 const loading = ref(true);
 const error = ref(null);
 
-// ── Data from API ─────────────────────────────────
 const summaryData = ref({
     totalValidatedBudget: 0,
     averageProjectBudget: 0,
@@ -108,7 +101,6 @@ const summaryData = ref({
     totalProposals: 0
 });
 
-// ── Computed from API data ────────────────────────
 const statusCounts = computed(() => summaryData.value.statusCounts || { Approved: 0, Pending: 0, Returned: 0, Rejected: 0 });
 const statusBudgets = computed(() => summaryData.value.statusBudgets || { Approved: 0, Pending: 0, Returned: 0, Rejected: 0 });
 const totalBudget = computed(() => summaryData.value.totalValidatedBudget || 0);
@@ -119,7 +111,6 @@ const endorsementRate = computed(() => Math.round(summaryData.value.endorsementR
 const collegeSummary = computed(() => summaryData.value.collegeSummary || []);
 const sortedCollegeSummary = computed(() => [...collegeSummary.value].sort((a, b) => (b.totalBudget || 0) - (a.totalBudget || 0)));
 
-// ── Fetch data from API ───────────────────────────
 const fetchSummaryData = async () => {
     try {
         loading.value = true;
@@ -137,7 +128,6 @@ const fetchSummaryData = async () => {
     } catch (err) {
         console.error('Error fetching OVCAF reports summary:', err);
         error.value = 'Failed to load report data. Please try again.';
-        // Set default empty state on error
         summaryData.value = {
             totalValidatedBudget: 0,
             averageProjectBudget: 0,
@@ -152,7 +142,6 @@ const fetchSummaryData = async () => {
     }
 };
 
-// ── Lifecycle ─────────────────────────────────────
 onMounted(async () => {
     await fetchSummaryData();
     document.addEventListener('click', handleOutsideClick);
@@ -163,7 +152,6 @@ const handleOutsideClick = (e) => {
     if (dropdownRef.value && !dropdownRef.value.contains(e.target)) dropdownOpen.value = false;
 };
 
-// ── Helpers ───────────────────────────────────────
 const getSharePct = (budget) => totalBudget.value === 0 ? '0.0' : ((budget / totalBudget.value) * 100).toFixed(1);
 const getStatusPct = (count) => totalCount.value === 0 ? 0 : Math.round(((count || 0) / totalCount.value) * 100);
 const formatCurrency = (v) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 0 }).format(v || 0);

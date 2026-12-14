@@ -1,9 +1,6 @@
 /**
- * timestamps.test.js
- * Verifies the one readable date-and-time format the application shows for a stored
- * timestamp (used by the endorsement screens and the notification previews).
- *
- * Run with: npm test
+ * One readable date-and-time format for stored timestamps (endorsement screens and
+ * notification previews).
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

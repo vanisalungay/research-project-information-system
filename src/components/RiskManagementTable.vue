@@ -85,19 +85,9 @@
 
 <script setup>
 /**
- * RiskManagementTable.vue
- * ---------------------------------------------------------------------------
- * Section 21 - Risk Management Plan, presented as a table instead of one big text
- * field: one row per identified risk with its likelihood (dropdown), its impact
- * (dropdown) and its mitigation measure, plus an "+ Add Risk" button below the table
- * and a Remove action on every row.
- *
- * The rows are the `v-model` value, so the parent form keeps editing the exact array
- * the payload is built from; adding or removing a row never touches the other rows.
- *
- * Validation messages come from src/utils/riskManagement.js (the same module the
- * submission checks use), so the message beside a field and the message that blocks
- * the submission can never disagree.
+ * Section 21 risk management table. `v-model` is the exact rows array the payload is
+ * built from, and validation messages come from utils/riskManagement.js so field and
+ * submission checks cannot disagree.
  */
 import { computed } from 'vue'
 import {
@@ -132,12 +122,11 @@ const placeholderFor = (key) =>
     ? 'e.g. Delayed delivery of research equipment'
     : 'e.g. Identify alternative suppliers and coordinate procurement in advance.'
 
-/** Adds one empty row; the rows already there keep everything the proponent typed. */
 const addRow = () => {
   rows.value = [...rows.value, blankRiskEntry()]
 }
 
-/** Removes exactly one entry. A table with no row left gets a fresh empty one. */
+/** Removing the last row leaves a fresh empty one. */
 const removeRow = (index) => {
   const next = rows.value.filter((_, position) => position !== index)
   rows.value = next.length ? next : [blankRiskEntry()]

@@ -5,17 +5,11 @@ import com.rpis.backend.model.ProposalAnnouncement;
 import java.time.LocalDate;
 
 /**
- * The status proponents actually see for a Call for Proposal: DRAFT, SCHEDULED,
- * OPEN or CLOSED.
- * <p>
- * It is derived from the stored status (DRAFT / ACTIVE / CLOSED) plus the saved
- * submission window, and mirrors {@code src/utils/announcementStatus.js} so the
- * notification rules, the Proponent notification badges and the Call for Proposal
- * pages all agree.
- * <p>
- * Kept as a dependency-free helper (no Spring bean) so both
- * {@code ProposalAnnouncementService} and {@code NotificationService} can apply the
- * exact same rule without a circular bean dependency.
+ * Display status proponents see for a Call for Proposal: DRAFT, SCHEDULED, OPEN or
+ * CLOSED, derived from the stored status plus the submission window. Mirrors
+ * {@code src/utils/announcementStatus.js}. Dependency-free so
+ * {@code ProposalAnnouncementService} and {@code NotificationService} share the rule
+ * without a circular bean dependency.
  */
 public final class AnnouncementStatus {
 
@@ -27,11 +21,7 @@ public final class AnnouncementStatus {
     private AnnouncementStatus() {
     }
 
-    /**
-     * The status proponents see for an announcement as of the given day. A null
-     * announcement has no status (used when a notification points at a call that no
-     * longer exists).
-     */
+    /** Status as of the given day; null for a missing announcement. */
     public static String displayStatus(ProposalAnnouncement announcement, LocalDate today) {
         if (announcement == null) {
             return null;
@@ -51,12 +41,11 @@ public final class AnnouncementStatus {
         return DISPLAY_OPEN;
     }
 
-    /** The status proponents see for an announcement as of today. */
     public static String displayStatus(ProposalAnnouncement announcement) {
         return displayStatus(announcement, LocalDate.now());
     }
 
-    /** True only for the statuses that make an announcement eligible for an update notification. */
+    /** True for the statuses eligible for an update notification. */
     public static boolean isOpenOrClosed(String displayStatus) {
         return DISPLAY_OPEN.equals(displayStatus) || DISPLAY_CLOSED.equals(displayStatus);
     }

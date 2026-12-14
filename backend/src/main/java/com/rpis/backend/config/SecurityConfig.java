@@ -36,15 +36,13 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource(allowedOrigins)))
                 .authorizeHttpRequests(auth -> auth
-                        // Allow all CORS preflight and OPTIONS requests globally
                         .requestMatchers(org.springframework.web.cors.CorsUtils::isPreFlightRequest).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // Public endpoints
                         .requestMatchers(HttpMethod.POST, "/api/users/login", "/api/users/google-login")
                         .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/users").permitAll() // User Sign-up/Registration is
-                                                                                    // public
+                        .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
                         // The sign-up form's email preview: the same address the server would
                         // generate for that name, including the duplicate suffix.
                         .requestMatchers(HttpMethod.GET, "/api/users/registration-email").permitAll()
@@ -280,7 +278,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/quarterly-reports/**")
                         .hasAnyRole(UserRoles.PROPONENT, UserRoles.RPS_ADMIN, UserRoles.RPS_STAFF, UserRoles.OVCRIGE)
 
-                        // All other API requests require authentication
                         // Activity Log: the RPS administrator's own activity history.
                         // RPS_ADMIN only, and ActivityLogService scopes every query to the
                         // authenticated principal, so one administrator can never read
@@ -309,7 +306,6 @@ public class SecurityConfig {
                                 "/api/document-templates/special-order/**")
                         .hasRole(UserRoles.OC)
 
-                        // All other API requests require authentication
                         .anyRequest().authenticated())
                 .addFilterBefore(new TokenAuthenticationFilter(tokenService, userRepository),
                         UsernamePasswordAuthenticationFilter.class);
@@ -318,19 +314,8 @@ public class SecurityConfig {
     }
 
     /**
-     * The password encoder every account password goes through.
-     *
-     * <p>BCrypt, because it is already on the classpath ({@code spring-security-crypto})
-     * and needs no per-deployment tuning. Argon2 would need the extra
-     * {@code bouncycastle} dependency and host-specific memory parameters; it is a
-     * drop-in swap here (return an {@code Argon2PasswordEncoder}) if that becomes the
-     * requirement.
-     *
-     * <p>Strength 10 is the Spring default and costs roughly 50-100 ms of CPU per
-     * verification. That cost is deliberate - it is what makes an offline attack on a
-     * stolen hash expensive - and it is measured against the login-burst load test
-     * rather than assumed. Nothing weaker is used: a password column that can be read
-     * by anyone with database access is the vulnerability this closes.
+     * BCrypt password encoder. Strength 10 (Spring default) costs roughly 50-100 ms per
+     * verification, which is deliberate resistance to offline attacks on a stolen hash.
      */
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -338,13 +323,9 @@ public class SecurityConfig {
     }
 
     /**
-     * CORS policy for the API.
-     *
-     * <p>The allowed origins are read from {@code rpis.cors.allowed-origins} (a
-     * comma-separated list, {@code *} meaning "any") instead of being hard-coded, so
-     * a deployment behind a load balancer can restrict the API to its own front-end
-     * origin without a code change. The default keeps the previous permissive
-     * behaviour, so nothing that worked before stops working.
+     * CORS policy for the API. Allowed origins come from {@code rpis.cors.allowed-origins}
+     * (comma-separated, {@code *} meaning any) so a deployment can restrict origins without
+     * a code change.
      */
     @Bean
     CorsConfigurationSource corsConfigurationSource(

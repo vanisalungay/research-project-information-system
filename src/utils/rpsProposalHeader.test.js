@@ -1,11 +1,6 @@
 /**
- * rpsProposalHeader.test.js
- * ---------------------------------------------------------------------------
- * The same proposal must present the same header however RPS Staff reach it. The review,
- * details and forward-revision pages all render the one ProposalReviewHeader component;
- * the legacy review-result viewer route now serves the canonical details page.
- *
- * Run with: npm test
+ * RPS review, details and forward-revision pages share ProposalReviewHeader; the legacy
+ * review-result viewer route serves the canonical details page.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

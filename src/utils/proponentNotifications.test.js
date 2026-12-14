@@ -1,11 +1,6 @@
 /**
- * proponentNotifications.test.js
- * ---------------------------------------------------------------------------
- * The Proponent notification feed is one strict reverse-chronological list, and a
- * revision notification opens the revision form. The page is read as text (the same
- * technique the other guard tests use).
- *
- * Run with: npm test
+ * Proponent notification feed is one reverse-chronological list; revision notifications
+ * open proposal details. The page is read as text.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -31,7 +26,6 @@ test('the Proponent feed is not split into groups that break the newest-first or
     /pageNotifications\.value/,
     'the visible groups come from the paged slice of the sorted filtered list',
   )
-  // Signing out lives in the sidebar, below Profile Settings.
   assert.match(PAGE, /role === 'PROPONENT'/, 'the Proponent feed branch is kept')
 })
 

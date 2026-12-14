@@ -15,23 +15,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Liveness and readiness probes.
- *
- * <p>A load balancer needs two different questions answered:
- * <ul>
- *   <li><em>is this process alive?</em> - {@code /api/health}, no dependencies
- *       touched, so a momentarily slow database does not get every instance
- *       removed from the pool at once;</li>
- *   <li><em>can this instance actually serve traffic?</em> - {@code /api/health/ready},
- *       which checks the database connection it depends on and answers 503 when it
- *       cannot reach it, so the balancer stops sending requests to a broken
- *       instance instead of forwarding them into a 500.</li>
- * </ul>
- *
- * <p>The previous {@code /api/test-token} endpoint has been removed. It echoed the
- * user id and role decoded from any token it was handed, which is a debugging
- * aid that must not exist on a public deployment; the same check is available in
- * the test suite.
+ * Liveness and readiness probes: {@code /api/health} touches no dependency so a
+ * slow database cannot remove every instance from the pool; {@code /api/health/ready}
+ * checks the database and answers 503 when unreachable.
  */
 @Slf4j
 @RestController

@@ -7,15 +7,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Join row of the many-to-many relation between a proposal and the shared
- * cooperating agency directory ({@code proposal_cooperating_agencies}).
- * <p>
- * One row per selected agency, so a proposal can name any number of agencies and
- * each {@link CooperatingAgency} row is reused by every proposal that selects it.
- * The unique constraint on {@code (proposal_id, cooperating_agency_id)} makes a
- * duplicated selection impossible. Rows are replaced when the proposal is saved
- * and removed when the proposal is deleted; the agency directory itself is never
- * touched by either operation.
+ * Join row between a proposal and the shared cooperating agency directory. Rows are
+ * replaced on save and removed with the proposal; the directory itself is never touched.
+ * The unique constraint on {@code (proposal_id, cooperating_agency_id)} prevents
+ * duplicate selections.
  */
 @Entity
 @Table(name = "proposal_cooperating_agencies", uniqueConstraints = @UniqueConstraint(

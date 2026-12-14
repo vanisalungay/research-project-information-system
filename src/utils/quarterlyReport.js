@@ -1,15 +1,9 @@
 /**
- * quarterlyReport.js
- * Shared quarterly-reporting rules for the proponent interface.
- *
- * Reporting eligibility mirrors the backend's authoritative check
- * (QuarterlyProgressReportService.isEligible): a project must be approved for
- * implementation (APPROVED, RELEASED or IMPLEMENTATION - see
- * IMPLEMENTATION_STATUSES) AND carry the Office of the Chancellor's recorded
- * Special Order (SO number + recorded time). The backend additionally requires the
- * persisted OVCAF budget approval when OVCRIGE routed the proposal through OVCAF
- * for budget validation. The frontend only uses this to decide which actions to offer;
- * every quarterly report request is still validated by the backend.
+ * Shared quarterly-reporting rules for the proponent interface. Eligibility mirrors
+ * backend QuarterlyProgressReportService.isEligible: approved for implementation AND a
+ * recorded OC Special Order (SO number + recorded time). The backend additionally
+ * requires persisted OVCAF budget approval when routed through OVCAF; every request is
+ * still validated by the backend.
  */
 
 export {
@@ -18,18 +12,14 @@ export {
 } from './statusCatalog.js'
 
 /**
- * Proposal statuses that mean "approved for implementation". Mirrors
- * QuarterlyProgressReportService.IMPLEMENTATION_STATUSES on the backend, including
- * the implementation-phase status the rest of the proponent interface already
- * treats as approved (proposalStatus.js / proposalSummary.js).
+ * Statuses meaning approved for implementation; mirrors backend
+ * QuarterlyProgressReportService.IMPLEMENTATION_STATUSES.
  */
 export const IMPLEMENTATION_STATUSES = ['APPROVED', 'RELEASED', 'IMPLEMENTATION']
 
 /**
- * Statuses whose reports remain available on the reporting pages. It adds the completed
- * status to IMPLEMENTATION_STATUSES so a project does not lose access to the reports it
- * already filed once its final required report moves it to COMPLETED. This never grants
- * the right to create a new report; that stays with isQuarterlyReportEligible() below.
+ * Statuses whose existing reports remain viewable, adding COMPLETED so a finished
+ * project keeps access. Does not grant creating new reports.
  */
 export const REPORTABLE_STATUSES = [...IMPLEMENTATION_STATUSES, 'COMPLETED']
 
@@ -40,10 +30,9 @@ export function hasIssuedSpecialOrder(proposal) {
 }
 
 /**
- * True when the Office of the Chancellor's SO record was actually written: the SO
- * number and the time it was recorded are set together by the OC final-approval
- * transaction. A number typed straight into the record is not OC approval evidence.
- * The timestamp accepts both an ISO string and the array form some serializers use.
+ * True when the OC SO record was written: number and recorded time are set together by
+ * the final-approval transaction; a typed number is not approval evidence. Timestamp
+ * accepts ISO string or serializer array form.
  */
 export function hasRecordedOcApproval(proposal) {
   if (!hasIssuedSpecialOrder(proposal)) return false
@@ -59,10 +48,8 @@ export function isApprovedForImplementation(proposal) {
 }
 
 /**
- * True when the project's filed reports may still be read and its next reporting stage
- * resolved. The approval-chain evidence is the same as for reporting eligibility; a
- * COMPLETED project is accepted because it already passed that chain and keeps access
- * to the reports it submitted. Creating a new report still requires
+ * True when filed reports may still be read and the next stage resolved. A COMPLETED
+ * project keeps access; creating a new report still requires
  * {@link isQuarterlyReportEligible}.
  */
 export function isReportableProject(proposal) {
@@ -72,25 +59,17 @@ export function isReportableProject(proposal) {
 
 /**
  * True when the project may create quarterly progress reports: approved for
- * implementation with a recorded Office of the Chancellor SO. Approval alone is
- * never enough, and a status containing "APPROVED" is not treated as the approval
- * record. When OVCRIGE routed the proposal through OVCAF for budget validation, the
- * backend additionally requires the persisted OVCAF approval; the proposal list does
- * not carry that record, so the backend remains authoritative for that part of the
- * chain.
+ * implementation with a recorded OC SO. Approval alone is never enough; OVCAF budget
+ * approval (when routed there) is enforced by the backend.
  */
 export function isQuarterlyReportEligible(proposal) {
   return isApprovedForImplementation(proposal) && hasRecordedOcApproval(proposal)
 }
 
 /**
- * The route of the existing quarterly-report form for a project's next required
- * stage. `stageInfo` is the response of
- * {@code GET /api/quarterly-reports/next-stage/{proposalId}}.
- *
- * An unfinished draft is continued (its id is in the stage response) instead of
- * starting a second report, and a project whose reporting is already complete has
- * no route to open - the caller reports that instead of showing an empty form.
+ * Route of the existing quarterly-report form for the next required stage.
+ * `stageInfo` is the response of `GET /api/quarterly-reports/next-stage/{proposalId}`.
+ * Continues an unfinished draft; complete reporting returns ''.
  *
  * @param {number|string} proposalId the project's proposal id
  * @param {{allStagesComplete?: boolean, draftReportId?: number}} [stageInfo]

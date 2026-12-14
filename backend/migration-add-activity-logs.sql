@@ -1,20 +1,8 @@
--- ===========================================================================
--- Activity Log: the per-administrator activity history behind the RPS ADMIN
--- "Activity Log" page.
--- ===========================================================================
--- Additive and idempotent, like every other migration-*.sql here: the table is
--- created when it does not exist and no existing row is dropped, rewritten or
--- back-filled. Accounts, proposals, calls for proposal and notifications are
--- untouched.
---
--- Rows describe actions that happen from now on. Nothing is invented for
--- operations performed before this migration was applied.
---
--- The table is append-only: the application only ever INSERTs into it, and no
--- API route updates or deletes an activity record.
---
+-- Activity Log: per-administrator activity history behind the RPS ADMIN page.
+-- Additive and idempotent: creates the table if missing, never modifies existing
+-- data, and invents nothing for actions before this migration. Append-only; no
+-- API route updates or deletes rows.
 --   psql -h localhost -U postgres -d rpis_db -f backend/migration-add-activity-logs.sql
--- ===========================================================================
 
 CREATE TABLE IF NOT EXISTS activity_logs (
     id          BIGSERIAL    PRIMARY KEY,

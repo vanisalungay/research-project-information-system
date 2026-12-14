@@ -1,7 +1,6 @@
 <template>
   <div class="page">
 
-    <!-- Header -->
     <div class="header">
 
       <BackButton fallback="/notifications" />
@@ -15,7 +14,6 @@
 
     </div>
 
-    <!-- Notification Card -->
     <div class="card">
 
       <div class="card-header">
@@ -85,7 +83,6 @@
 
             <div class="divider"></div>
 
-      <!-- Action Buttons -->
       <div class="actions">
 
         <button

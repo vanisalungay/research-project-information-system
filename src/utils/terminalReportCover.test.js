@@ -1,16 +1,7 @@
 /**
- * terminalReportCover.test.js
- * ---------------------------------------------------------------------------
- * Guards the Terminal Report cover page the proponent completes.
- *
- * The cover asks only for the Project Team (printed as the authors). The other cover values -
- * program/project/study title, collaborators, implementing and funding agencies, and the
- * month/year of submission - are taken from the project and submission records RPIS already
- * holds, so they are neither requested nor displayed again on the cover. The full data model
- * keeps every value, so nothing is lost when a report is saved. The files are read as text,
- * like the other guards in src/utils.
- *
- * Run with: npm test
+ * Guards the Terminal Report cover page: only Project Team is requested, while other cover
+ * values come from project/submission records yet stay in the data model so older reports
+ * still render. Files are read as source text.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

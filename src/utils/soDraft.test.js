@@ -1,16 +1,6 @@
 /**
- * soDraft.test.js
- * ---------------------------------------------------------------------------
- * The "is this proposal carrying a saved SO draft?" rule is shared by the OC
- * final-approval page and the Chancellor dashboard. These tests pin it down:
- *
- *  - a draft is still at FOR_OC_APPROVAL and has no SO date (a draft must never be
- *    mistaken for a completed OC approval by the OVCAF/quarterly checks);
- *  - an SO number or an SO document is what makes it a draft;
- *  - a budget choice alone is NOT a draft: legacy/seeded records can carry one
- *    without any OC form ever being saved.
- *
- * Run with: npm test
+ * Shared SO-draft rule: FOR_OC_APPROVAL with an SO number/document and no soUploadedAt
+ * is a draft; a budget choice alone is not (legacy/seeded records may carry one).
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -35,12 +35,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * End-to-end proof that the SSE endpoint really delivers a notification that was committed
- * by the application, over a real HTTP connection with the ordinary Bearer token.
- *
- * <p>The browser reads this stream with fetch (EventSource cannot send the Authorization
- * header), so the test uses the JDK HTTP client for the same request. The notification is
- * written inside a transaction; the after-commit listener is what must push it.
+ * End-to-end SSE delivery over a real HTTP connection with a Bearer token; the browser
+ * uses fetch because EventSource cannot send the Authorization header. The after-commit
+ * listener is what must push a transactionally committed notification.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -180,7 +177,6 @@ class NotificationStreamIntegrationTest {
         User user = createUser();
         String token = tokenService.generateToken(user.getId(), user.getRole());
 
-        // No stream is open while the event happens.
         new TransactionTemplate(transactionManager).executeWithoutResult(status ->
                 notificationService.createNotification(
                         user.getId(), "Missed while offline", "Missed while offline",

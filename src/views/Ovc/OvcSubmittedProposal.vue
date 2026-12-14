@@ -1,12 +1,10 @@
 <template>
   <div class="submitted-page">
-    <!-- PAGE TITLE -->
     <div class="page-header">
       <h2>Endorsed Proposals (from RPS)</h2>
       <p>Proposals endorsed by RPS for OVCRIGE review and REC coordination</p>
     </div>
 
-    <!-- FILTER BAR -->
     <div class="filter-bar">
       <div class="search-wrapper">
         <input
@@ -51,17 +49,14 @@
       </button>
     </div>
 
-    <!-- Loading -->
     <div v-if="loading" class="table-card">
       <p style="text-align:center;padding:40px;">Loading proposals...</p>
     </div>
 
-    <!-- Error -->
     <div v-else-if="error" class="table-card">
       <p style="text-align:center;padding:40px;color:#dc2626;">{{ error }}</p>
     </div>
 
-    <!-- TABLE -->
     <div v-else class="table-card">
       <table>
         <thead>
@@ -96,7 +91,6 @@
         </tbody>
       </table>
 
-      <!-- PAGINATION -->
       <PaginationBar
         v-if="filteredProposals.length"
         :page="page"
@@ -244,7 +238,6 @@ const goToReview = (proposalId) => {
   color: #666;
   margin-top: 5px;
 }
-/* FILTER BAR */
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -339,7 +332,7 @@ small {
   cursor: pointer;
   transition: .2s;
 }
-/* PAGINATION — the same control as the OVCAF inbox. */
+/* The same control as the OVCAF inbox. */
 .pagination-container {
   display: flex;
   align-items: center;

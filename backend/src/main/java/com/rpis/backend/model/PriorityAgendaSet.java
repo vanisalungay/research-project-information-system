@@ -12,21 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A Priority Agenda framework / agenda set: the framework or program name (for
- * example {@code MSUN RIIDE}) together with the coverage period (start year and
- * end year) it applies to.
- * <p>
- * Section 05 of the Create Proposal form used to hard-code the framework label
- * ("based on MSUN RIIDE 2025-2028") and the list of agendas. Both are now master
- * data: an administrator creates a set, configures its framework name and coverage
- * period, adds the agenda items and activates it. Exactly one set may be active for
- * new submissions at a time, which is enforced by the partial unique index
- * {@code uk_priority_agenda_set_single_active} (documented in
- * {@code backend/migration-add-priority-agendas.sql} and created idempotently by
- * {@code PriorityAgendaInitializer}).
- * <p>
- * A set is never deleted - it is deactivated, so historical proposals keep
- * referencing the agenda items they were submitted under.
+ * A Priority Agenda framework / agenda set: the framework name and coverage period it
+ * applies to. Exactly one set may be active for new submissions, enforced by the partial
+ * unique index {@code uk_priority_agenda_set_single_active}. A set is never deleted, only
+ * deactivated, so historical proposals keep referencing their agenda items.
  */
 @Entity
 @Table(name = "priority_agenda_sets")
@@ -35,7 +24,6 @@ import java.util.List;
 @AllArgsConstructor
 public class PriorityAgendaSet {
 
-    /** Longest accepted framework name (mirrors the column). */
     public static final int FRAMEWORK_NAME_MAX_LENGTH = 150;
 
     @Id

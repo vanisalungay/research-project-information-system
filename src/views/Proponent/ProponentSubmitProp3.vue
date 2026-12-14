@@ -1,7 +1,6 @@
 <template>
   <div v-if="modelValue" class="modal-backdrop">
     <div class="modal-container">
-      <!-- HEADER -->
       <header class="modal-header">
         <div class="header-left">
           <h2>Review & Submit</h2>
@@ -12,7 +11,6 @@
         </div>
       </header>
 
-      <!-- PROGRESS BAR -->
       <div class="progress-bar">
         <div class="progress-step completed" @click="$emit('goToStep', 1)">
           <span class="step-number">✓</span>
@@ -35,7 +33,6 @@
         </div>
       </div>
 
-      <!-- VALIDATION ERROR BANNER -->
       <div v-if="validationErrors.length > 0" class="validation-banner" ref="errorBannerRef">
         <div class="banner-icon">⚠</div>
         <div class="banner-content">
@@ -53,15 +50,12 @@
         </div>
       </div>
 
-      <!-- BODY -->
       <div class="modal-body" ref="modalBodyRef">
-        <!-- Loading State -->
         <div v-if="submitting" class="loading-state">
           <div class="spinner"></div>
           <p>{{ submitMessage }}</p>
         </div>
 
-        <!-- Success State -->
         <div v-else-if="submitted" class="success-state">
           <div class="success-icon">✓</div>
           <h3>Proposal Submitted Successfully!</h3>
@@ -69,9 +63,7 @@
           <button class="btn-primary" @click="close">Done</button>
         </div>
 
-        <!-- Review Content -->
         <template v-else>
-          <!-- Summary Section -->
           <section class="form-section">
             <div class="section-header">
               <span class="section-number">01</span>
@@ -107,7 +99,6 @@
             </div>
           </section>
 
-          <!-- Files Summary -->
           <section class="form-section">
             <div class="section-header">
               <span class="section-number">02</span>
@@ -170,7 +161,6 @@
             </div>
           </section>
 
-          <!-- Confirm Checkbox -->
           <section class="form-section">
             <div class="section-card confirm-card">
               <label class="confirm-checkbox">
@@ -184,14 +174,12 @@
             </div>
           </section>
 
-          <!-- Error message from API -->
           <div v-if="error" class="error-banner">
             <p>{{ error }}</p>
           </div>
         </template>
       </div>
 
-      <!-- FOOTER (only show when not submitting/submitted) -->
       <footer v-if="!submitting && !submitted" class="modal-footer">
         <BackButton :navigate="false" @click="goBack" :disabled="submitting" />
         <div class="footer-right">
@@ -283,13 +271,8 @@ const props = defineProps({
     type: Object,
     default: () => ({})
   },
-  /**
-   * The approved Dean endorsement this proposal was started from, when the
-   * Proponent arrived through the endorsement workflow ("Continue to Proposal
-   * Submission"). After the proposal is saved it is linked to that endorsement with
-   * a stable database relationship, never by matching titles. Null for every other
-   * proposal, which keeps working exactly as before.
-   */
+  /** Approved Dean endorsement the proposal was started from; linked by a stable database
+   *  relationship after save, never by title. Null for other proposals. */
   endorsementRequestId: {
     type: [Number, String],
     default: null
@@ -307,10 +290,8 @@ const submitted = ref(false)
 const submitMessage = ref('')
 const error = ref(null)
 
-// ===== TECHNOLOGY MAP (section 13) =====
-// The image is chosen in step 1 and travels with the draft. It is uploaded here,
-// once, right after the proposal has been saved (see saveOrUpdateProposal), so the
-// image is attached to the exact proposal that was created or updated.
+// Section 13 image is chosen in step 1 and uploaded once right after the proposal is
+// saved, so it attaches to the exact record created or updated.
 const uploadedTechnologyMapKey = ref('')
 
 /** The chosen image, if any (a saved file name is not a file). */
@@ -344,10 +325,7 @@ const uploadTechnologyMapIfNeeded = async (proposalId) => {
   }
 }
 
-// ===== LINE-ITEM BUDGET FILE (section 25) =====
-// The filled-out budget is chosen in step 1 and travels with the draft. Like the
-// technology map it is uploaded here, once, right after the proposal has been
-// saved, so the file is attached to the exact proposal that was created or updated.
+// Section 25 budget file is chosen in step 1 and uploaded once after save, like the map.
 const uploadedBudgetFileKey = ref('')
 
 /** The chosen file, if any (a saved file name is not a file). */
@@ -356,19 +334,14 @@ const budgetFileToUpload = computed(() => {
   return file && typeof file.slice === 'function' && typeof file.size === 'number' ? file : null
 })
 
-/**
- * Section 23: the references of the proposal, read from the same entry list the form
- * builds (the structured entries when the reference builder was used, otherwise the
- * stored plain text). The review therefore shows exactly what will be submitted.
- */
+/** Section 23 references from the same entry list the form builds (structured entries,
+ *  else stored plain text), so the review shows exactly what is submitted. */
 const literatureEntries = computed(() =>
   parseReferenceEntries(props.proposalData?.literature_json, props.proposalData?.literature_cited),
 )
 
-/* ===== UPLOADED DOCUMENTS SUMMARY =====
-   Every row reflects the real state of the proposal: a file chosen in this session, a
-   file already stored on a reopened draft, or - for section 19 - the checklist itself
-   (which is data, not an upload). */
+/* Every row reflects the real proposal state: a file chosen this session, a stored file
+   on a reopened draft, or (section 19) the checklist itself, which is data, not an upload. */
 const technologyMapAttached = computed(() =>
   Boolean(
     props.proposalData?.technology_roadmap_file?.name ||
@@ -430,11 +403,8 @@ const uploadBudgetFileIfNeeded = async (proposalId) => {
   }
 }
 
-/* ===== ENDORSING DOCUMENT (Certification & Endorsement step, "Endorsed By") =====
-   The endorsement PDF chosen in step 3 travels with the draft and is uploaded right
-   after the proposal is saved, exactly like the Technology Map and the Line-Item Budget,
-   so the document is attached to this exact proposal and stays retrievable (the
-   authorized file route serves it to the Proponent and the reviewers). */
+/* Step 3 endorsement PDF is uploaded right after save, like the other files, so it stays
+   attached to this proposal and retrievable through the authorized file route. */
 const uploadedEndorsementDocumentKey = ref('')
 
 /** The chosen document, if any (a saved file name is not a file). */
@@ -468,11 +438,8 @@ const uploadEndorsementDocumentIfNeeded = async (proposalId) => {
   }
 }
 
-/* ===== SUBMITTED BY SIGNATURE (Certification & Endorsement step) =====
-   The signature chosen in step 3 travels with the draft and is uploaded right after the
-   proposal exists, exactly like the endorsement document. The name / path it stores on
-   the proposal are what a reopened draft shows and what the authorized file route
-   serves to the Proponent and the reviewers. */
+/* Step 3 signature is uploaded right after the proposal exists, like the endorsement
+   document; its stored name/path serves the reopened draft and the authorized file route. */
 const uploadedSubmittedSignatureKey = ref('')
 
 /** The chosen signature, if any (a saved file name is not a file). */
@@ -518,14 +485,9 @@ const resetForm = () => {
   uploadedSubmittedSignatureKey.value = ''
 }
 
-/**
- * The workflow's silent "Save as Draft" (called by the parent when any step saves). It
- * runs the same save path as the Review & Submit button and returns a result instead of
- * showing the success alert itself:
- * `{ saved, proposalId, uploadError }`. `saved` is false only when the proposal itself
- * could not be written - an attachment that failed to upload still leaves the draft
- * saved, with its reason in `uploadError`.
- */
+/** Silent "Save as Draft" used by the parent: same save path as Review & Submit, returns
+ *  `{ saved, proposalId, uploadError }` without the success alert. An attachment failure
+ *  still leaves the draft saved (reason in `uploadError`). */
 async function saveDraft() {
   try {
     return await saveOrUpdateProposal('DRAFT')
@@ -554,7 +516,6 @@ const goBack = () => {
   emit('back')
 }
 
-// ===== FINAL COMPLETENESS GUARD =====
 const isBlank = (val) => !val || (typeof val === 'string' && val.trim() === '')
 
 const sixPsList = [
@@ -577,10 +538,8 @@ const serializeSixPs = (expectedOutputs) => {
   return lines.join('\n')
 }
 
-// Bundled PSGC cities / municipalities, read when the review page opens. They
-// tell a complete address whose city belongs to no province and no district
-// (City of Isabela, City of Cotabato) apart from an address that is simply
-// missing its province.
+// Bundled PSGC cities/municipalities identify independent cities (e.g. Isabela, Cotabato)
+// that need no province, unlike an address missing its province.
 const citiesMunicipalities = ref([])
 const psgcRead = ref(false)
 
@@ -605,11 +564,8 @@ watch(
 /** Province applicability for a site, from the shared pure rule. */
 const siteNeedsProvince = (site) => provinceNeededForSite(citiesMunicipalities.value, site)
 
-/**
- * The certification value to use: what the proponent typed in this session, else what a
- * reopened draft already stored. Both must be blank for the field to count as missing,
- * so a draft's stored certification is never reported as absent on final submission.
- */
+/** Session input wins over a reopened draft's stored certification; both must be blank
+ *  to count as missing. */
 const certificationValue = (typed, stored) => {
   const current = typeof typed === 'string' ? typed.trim() : ''
   if (current) return current
@@ -825,19 +781,9 @@ const submitProposal = async () => {
   }
 }
 
-/**
- * Builds the proposal payload from the shared workflow data.
- *
- * It is called twice by the save path: once with status DRAFT to create a draft that the
- * attachments can be uploaded to, and once with the requested status after the uploads, so
- * the version snapshot recorded on submission sees the stored file paths. Building it
- * rather than keeping one object is why the upload responses' authoritative file names
- * reach the final payload.
- *
- * A blank text field that belongs to a file or the certification is sent as `null`, which
- * the backend treats as "preserve the stored value": an empty form control never deletes a
- * file or a certification that is already saved.
- */
+/** Builds the proposal payload; called with DRAFT to create the draft for attachments and
+ *  again after uploads so the submission snapshot sees stored file paths. Blank file or
+ *  certification fields are sent as `null`, which the backend treats as preserve-stored. */
 const buildProposalPayload = (data, proponentId, status) => {
   const agencyIds = normalizeSelectedIds(data.cooperating_agency_ids)
   const agencyText = joinAgencyNames(data.cooperating_agency_names)
@@ -967,20 +913,10 @@ const buildProposalPayload = (data, proponentId, status) => {
   }
 }
 
-/**
- * The single save path of the workflow.
- *
- * 1. A proposal that has no id yet is created as a DRAFT first - the id is kept on the
- *    shared data, so saving again updates that draft instead of creating a duplicate.
- * 2. Every chosen attachment is uploaded to that proposal (technology map, budget,
- *    endorsement PDF, submitted signature) and the endorsement is linked.
- * 3. The requested status is written last, so a version snapshot recorded on submission
- *    sees the stored file paths.
- *
- * On a DRAFT save an upload failure still leaves the saved draft, with the reason
- * returned; on a SUBMITTED save it aborts before the status is written, so the proposal
- * stays an editable draft with its files already attached.
- */
+/** Single save path: create a DRAFT first (keeping its id to avoid duplicates), upload all
+ *  attachments and link the endorsement, then write the requested status last so the
+ *  submission snapshot sees stored file paths. On DRAFT an upload failure still leaves the
+ *  draft saved; on SUBMITTED it aborts before the status is written. */
 const saveOrUpdateProposal = async (status) => {
   const data = props.proposalData
   const proponentId = userStore.user?.id
@@ -1040,10 +976,7 @@ const saveOrUpdateProposal = async (status) => {
   }
 }
 
-/**
- * Links the approved endorsement the Proponent continued from, when there is one.
- * Idempotent on the backend, so re-saving the proposal never duplicates the link.
- */
+/** Links the approved endorsement the proposal continued from; idempotent on the backend. */
 async function linkEndorsementIfNeeded(proposalId) {
   const endorsementId = props.endorsementRequestId
   if (!endorsementId || !proposalId) return
@@ -1056,7 +989,6 @@ async function linkEndorsementIfNeeded(proposalId) {
 </script>
 
 <style scoped>
-/* ===== BACKDROP ===== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1069,7 +1001,6 @@ async function linkEndorsementIfNeeded(proposalId) {
   padding: 20px;
 }
 
-/* ===== CONTAINER ===== */
 .modal-container {
   background: #f8fafc;
   width: 100%;
@@ -1082,7 +1013,6 @@ async function linkEndorsementIfNeeded(proposalId) {
   overflow: hidden;
 }
 
-/* ===== HEADER ===== */
 .modal-header {
   display: flex;
   justify-content: space-between;
@@ -1141,7 +1071,6 @@ async function linkEndorsementIfNeeded(proposalId) {
   color: #475569;
 }
 
-/* ===== PROGRESS BAR ===== */
 .progress-bar {
   display: flex;
   align-items: center;
@@ -1214,14 +1143,12 @@ async function linkEndorsementIfNeeded(proposalId) {
   background: #10b981;
 }
 
-/* ===== BODY ===== */
 .modal-body {
   padding: 24px 28px;
   overflow-y: auto;
   flex: 1;
 }
 
-/* ===== FORM SECTIONS ===== */
 .form-section {
   margin-bottom: 24px;
 }
@@ -1257,7 +1184,6 @@ async function linkEndorsementIfNeeded(proposalId) {
   transition: box-shadow 0.15s;
 }
 
-/* ===== SUMMARY GRID ===== */
 .summary-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1284,16 +1210,13 @@ async function linkEndorsementIfNeeded(proposalId) {
   font-weight: var(--ui-weight-medium);
 }
 
-/* ===== FILES SUMMARY ===== */
 .files-summary {
   display: flex;
   flex-direction: column;
   gap: 0;
 }
 
-/* ===== LITERATURE CITED (section 23) =====
-   The references exactly as they will be submitted: one entry each, with the APA
-   italics and a hanging indent. */
+/* Section 23 references as they will be submitted: APA italics and hanging indent. */
 .review-references {
   margin: 0;
   padding: 0;
@@ -1350,7 +1273,6 @@ async function linkEndorsementIfNeeded(proposalId) {
   font-weight: var(--ui-weight-semibold);
 }
 
-/* ===== CONFIRM CARD ===== */
 .confirm-card {
   background: #f8faff;
   border: 2px solid #e2e8f0;
@@ -1398,7 +1320,6 @@ async function linkEndorsementIfNeeded(proposalId) {
   color: #475569;
 }
 
-/* ===== LOADING / SUCCESS STATES ===== */
 .loading-state,
 .success-state {
   display: flex;
@@ -1460,7 +1381,6 @@ async function linkEndorsementIfNeeded(proposalId) {
   font-size: var(--ui-font-small);
 }
 
-/* ===== FOOTER ===== */
 .modal-footer {
   display: flex;
   justify-content: space-between;
@@ -1534,7 +1454,6 @@ async function linkEndorsementIfNeeded(proposalId) {
   box-shadow: none;
 }
 
-/* ===== VALIDATION BANNER ===== */
 .validation-banner {
   display: flex;
   gap: 12px;
@@ -1612,7 +1531,6 @@ async function linkEndorsementIfNeeded(proposalId) {
   background: #fee2e2;
 }
 
-/* ===== SCROLLBAR ===== */
 .modal-body::-webkit-scrollbar {
   width: 6px;
 }

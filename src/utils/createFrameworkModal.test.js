@@ -1,13 +1,6 @@
 /**
- * createFrameworkModal.test.js
- * ---------------------------------------------------------------------------
- * The redesigned Create Framework dialog on Priority Agendas. It is a compact
- * centred dialog with an icon header, a full-width name field, a two-column year
- * row, a live "New Proposal" preview, the active-framework switch and a
- * two-button footer. The creation API, year validation and active flag are the
- * existing ones.
- *
- * Run with: npm test
+ * Create Framework dialog structure on Priority Agendas; creation API, year validation
+ * and active flag remain unchanged.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

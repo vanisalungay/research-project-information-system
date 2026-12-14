@@ -31,8 +31,6 @@ public class PriorityAgendaController {
 
     private final PriorityAgendaService priorityAgendaService;
 
-    // ==================== READ (any authenticated caller) ====================
-
     /**
      * The configuration new proposals select from: the active framework (name and
      * coverage period) and its active agenda items. A successful response with an
@@ -56,8 +54,6 @@ public class PriorityAgendaController {
         return ResponseEntity.ok(priorityAgendaService.lookup(keys));
     }
 
-    // ==================== READ (administrator) ====================
-
     /** Every set with its items (active and inactive), the active set first. */
     @GetMapping("/sets")
     public ResponseEntity<List<PriorityAgendaSet>> getSets() {
@@ -68,8 +64,6 @@ public class PriorityAgendaController {
     public ResponseEntity<PriorityAgendaSet> getSet(@PathVariable Long id) {
         return ResponseEntity.ok(priorityAgendaService.getSet(id));
     }
-
-    // ==================== WRITE (administrator) ====================
 
     @PostMapping("/sets")
     public ResponseEntity<PriorityAgendaSet> createSet(@RequestBody PriorityAgendaSetRequest request) {
@@ -114,8 +108,6 @@ public class PriorityAgendaController {
             @PathVariable Long id, @RequestBody PriorityAgendaItemRequest request) {
         return ResponseEntity.ok(priorityAgendaService.updateItem(id, request));
     }
-
-    // ==================== ERROR MAPPING ====================
 
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<Map<String, String>> handleNotFound(NoSuchElementException ex) {

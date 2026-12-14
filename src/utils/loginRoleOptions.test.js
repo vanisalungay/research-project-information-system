@@ -1,23 +1,9 @@
 /**
- * loginRoleOptions.test.js
- * ---------------------------------------------------------------------------
- * Guards the role cards on the login page (src/views/Auth/Login.vue).
- *
- * The card the user selects decides the `role` value sent to
- * POST /api/users/login, and the backend authenticates only when that value
- * matches the account's stored role (UserService.login). The list lives inside a
- * Vue component, so nothing type-checks it: a mistyped role key is `undefined`,
- * JSON.stringify then drops the property from the request body, and the backend
- * answers "Invalid email, password, or role." for every account and every
- * password. That is exactly what happened to the Dean card, which named
- * `UserRole._DEAN` - a key the role vocabulary does not declare - so a Dean could
- * never sign in.
- *
- * The vocabulary is read from the same place the component reads it from
- * (src/stores/userData.js), so a card can never be attached to a role that does
- * not exist.
- *
- * Run with: npm test
+ * Login page role cards (Login.vue): the selected card's `role` is sent to
+ * POST /api/users/login and must match the stored role. A mistyped key (as with
+ * the old `UserRole._DEAN`) becomes undefined, gets dropped by JSON.stringify,
+ * and makes the backend reject every login. The vocabulary is read from
+ * src/stores/userData.js.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -44,7 +30,6 @@ function roleVocabulary() {
   return vocabulary
 }
 
-/** The login page source. */
 function loginSource() {
   return readFileSync(LOGIN_FILE, 'utf8')
 }

@@ -1,32 +1,12 @@
--- Migration: Dean appointment history (Dean succession)
--- ---------------------------------------------------------------------------
--- A Dean / Department Chair is appointed to one college or department. Until now the
--- appointment lived only on the account (users.assigned_college, users.designation), so
--- replacing a Dean overwrote those columns and the previous appointment was lost. This
--- migration introduces `dean_assignments`, where every appointment is its own row: the
--- sitting Dean is the row with status = 'ACTIVE', and every predecessor is retained with
--- status = 'REVOKED', its date_revoked and the administrator (revoked_by) who replaced it.
---
--- Existing data is preserved: the current Dean of every college is backfilled as one
--- ACTIVE assignment, so no current assignment is lost when the new structure takes over.
--- No table, row or column is dropped or changed, and no account is deleted.
---
--- Characteristics:
---   * Additive             -> creates one new table and its indexes only.
---   * Idempotent           -> CREATE ... IF NOT EXISTS; the backfill inserts only when the
---                            account has no ACTIVE assignment yet, so re-running is a no-op.
---   * Non-destructive      -> users.assigned_college / users.designation are left in place
---                            and keep meaning "the current scope of the sitting Dean".
---
--- The partial unique index is the database-level guarantee of the business rule "only one
--- active Dean per college": it makes a second ACTIVE row for the same college impossible,
--- even if two administrators race. The service also enforces it inside the replacement
--- transaction; this index is the backstop.
---
--- Note: with spring.jpa.hibernate.ddl-auto=update (the dev profile) Hibernate also creates
--- this table from the DeanAssignment entity; this script documents/keeps the DDL explicit
--- and is what a real database must be provisioned with (ddl-auto=validate in prod).
---
+-- Migration: Dean appointment history (Dean succession).
+-- Each appointment is its own row: sitting Dean status = 'ACTIVE', predecessors
+-- retained as 'REVOKED' with date_revoked/revoked_by.
+-- Additive, idempotent, non-destructive: creates one table/indexes; backfill skips
+-- accounts that already have an ACTIVE row; users.assigned_college/designation stay
+-- as the sitting Dean's current scope.
+-- The partial unique index backstops "one active Dean per college" against races.
+-- Hibernate also creates this table under ddl-auto=update; provision real databases
+-- with this script (ddl-auto=validate in prod).
 -- Apply with:
 --   psql -h localhost -U postgres -d <database> -f migration-add-dean-assignments.sql
 

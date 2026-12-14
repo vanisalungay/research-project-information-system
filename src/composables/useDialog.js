@@ -1,15 +1,8 @@
 import { ref, reactive } from 'vue'
 
-/**
- * Composable for showing alert/confirm dialogs programmatically.
- * 
- * Usage in <script setup>:
- *   import { useDialog } from '@/composables/useDialog'
+/* Programmatic alert/confirm dialogs. In <script setup>:
  *   const { dialogState, showAlert, showConfirm } = useDialog()
- * 
- * Then in template, add:
- *   <ConfirmDialog v-bind="dialogState" @confirm="dialogState.onConfirm" @cancel="dialogState.onCancel" @close="dialogState.show = false" />
- */
+ * Render <ConfirmDialog v-bind="dialogState" ... /> with the state handlers. */
 export function useDialog() {
   const dialogState = reactive({
     show: false,
@@ -26,11 +19,7 @@ export function useDialog() {
     onCancel: () => {}
   })
 
-  /**
-   * Show an alert dialog (OK button only). Returns a promise that resolves when dismissed.
-   * @param {string} message - The message to display
-   * @param {object} options - Optional overrides: { title, type, confirmText }
-   */
+  /** Shows an alert (OK only); resolves when dismissed. */
   function showAlert(message, options = {}) {
     return new Promise((resolve) => {
       dialogState.type = options.type || 'info'
@@ -52,11 +41,7 @@ export function useDialog() {
     })
   }
 
-  /**
-   * Show a confirm dialog (Cancel + Confirm buttons). Returns a promise that resolves to true/false.
-   * @param {string} message - The message to display
-   * @param {object} options - Optional overrides: { title, type, confirmText, cancelText }
-   */
+  /** Shows a confirm dialog (Cancel/Confirm); resolves to true or false. */
   function showConfirm(message, options = {}) {
     return new Promise((resolve) => {
       dialogState.type = options.type || 'warning'

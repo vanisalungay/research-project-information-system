@@ -10,10 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reads a body section of the Terminal Report, accepting both the current shape
- * ({@code {"text": ..., "subsections": [...], "tables": [...]}}) and the plain string a
- * draft could hold before body sections carried subsections and tables. A string is read as
- * the section text, so a draft saved earlier is never lost when it is reopened.
+ * Reads a body section of the Terminal Report, accepting the current object shape and the
+ * plain string an older draft may store; a string is read as the section text so older
+ * drafts are never lost.
  */
 public class TerminalReportSectionDeserializer extends JsonDeserializer<TerminalReportSection> {
 

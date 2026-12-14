@@ -1,34 +1,20 @@
 /**
- * proposalFields.js
- * ---------------------------------------------------------------------------
- * Single source of truth for every reviewable proposal field.
- *
- * Field-level remarks are stored against a *stable data path* (never a display
- * label), so the same key identifies the same field on every screen:
- *
- *   scalar field      -> the entity/DTO property name, e.g. `projectTitle`
- *   repeated entry    -> `collection[index]`, e.g. `personnel[1]`
- *   repeated cell     -> `collection[index].column`, e.g. `personnel[1].time`
- *   keyed entry       -> `priorityAgenda.<agendaKey>.value`
- *
- * `key` is the *response* (entity/DTO) property name because remarks are stored
- * against the proposal returned by the API. `form` is the matching property on
- * the proponent's revision form, whose local names differ (e.g. the form calls
- * `college` "department" and `logFrames[0].outcome` "logical_framework[0].outcome_indicator").
- * Without that mapping a remark would be shown beside the wrong input.
- *
- * The backend ProposalFieldCatalog mirrors the accepted key *shape* and a
- * coverage test asserts this registry stays in sync with the entity.
+ * Registry of reviewable proposal fields. Field-level remarks use a stable data path
+ * (never a display label): scalar -> entity/DTO property; repeated entry ->
+ * `collection[index]`; repeated cell -> `collection[index].column`; keyed entry ->
+ * `priorityAgenda.<agendaKey>.value`. `key` is the API response property; `form` is the
+ * proponent revision form's property, whose local names differ, so remarks attach to the
+ * right input. Backend ProposalFieldCatalog mirrors the key shape (asserted by a coverage
+ * test).
  */
 
 import { budgetDocumentName } from '@/utils/budgetDocument'
 
-// Section 24: a repeated table cell may declare a `format` function, which the shared
-// reviewer renderer applies to the stored value - "% Time Devoted" is stored as a plain
-// number and shown as a percentage.
+// Repeated table cells may declare a `format` function applied by the reviewer renderer
+// (e.g. "% Time Devoted" stored as a number, shown as a percentage).
 import { formatTimeDevoted } from './personnelTime.js'
 
-/** Layout hints used by the reviewer renderer (ProposalFieldSection.vue). */
+/** Layout hints for ProposalFieldSection.vue. */
 export const FIELD_LAYOUTS = {
   GRID: 'grid',
   STACK: 'stack',
@@ -53,8 +39,7 @@ export const PROPOSAL_FIELD_SECTIONS = [
       { key: 'endDate', label: 'End Date', form: 'end_date' },
       { key: 'college', label: 'Implementing College / Department', form: 'department', full: true },
       { key: 'address', label: 'Address / Contact', form: 'address', full: true },
-      // Address and Contact are separate sections on the Create Proposal form;
-      // `address` above keeps the combined text every other screen shows.
+      // Address and Contact are separate on the Create form; `address` keeps the combined text.
       { key: 'addressCountry', label: 'Address: Country', form: 'address_details.country' },
       { key: 'addressRegion', label: 'Address: Region', form: 'address_details.region' },
       { key: 'addressProvince', label: 'Address: Province', form: 'address_details.province' },
@@ -155,9 +140,7 @@ export const PROPOSAL_FIELD_SECTIONS = [
     layout: FIELD_LAYOUTS.STACK,
     fields: [
       { key: 'review', label: 'Review of Literature', form: 'review_of_literature', kind: 'long' },
-      // Section 11 is text, not an upload. A document attached to a proposal saved
-      // before it became text is shown when it exists; a missing one is never reported
-      // as "No file uploaded.".
+      // Section 11 is text, not an upload; legacy attached documents show when present.
       { key: 'reviewFileName', label: 'Review of Literature (legacy document)', form: 'review_of_literature_file', kind: 'optionalFile' },
     ],
   },
@@ -214,12 +197,10 @@ export const PROPOSAL_FIELD_SECTIONS = [
     label: 'Gender and Development (GAD) Score',
     layout: FIELD_LAYOUTS.STACK,
     fields: [
-      // The interactive GAD Checklist 2: every response, comment, criterion subtotal,
-      // total and interpretation, rendered read-only by the shared checklist component.
+      // GAD Checklist 2 (responses, comments, subtotals, total, interpretation), read-only.
       { key: 'gadChecklist', label: 'GAD Checklist 2', form: null, kind: 'gadChecklist' },
       { key: 'gadScore', label: 'GAD Score', form: null },
-      // A GAD document attached to a proposal saved before the checklist existed is
-      // shown when it exists; a missing one is never reported as "No file uploaded.".
+      // Legacy GAD document (pre-checklist) shows when present; missing is not reported.
       { key: 'gadFileName', label: 'GAD Score (legacy document)', form: 'gad_score_file', kind: 'optionalFile' },
     ],
   },
@@ -243,9 +224,7 @@ export const PROPOSAL_FIELD_SECTIONS = [
     key: '21',
     label: 'Risk Management Plan',
     layout: FIELD_LAYOUTS.STACK,
-    // The single-text plan of a proposal that was saved before the table existed. It is
-    // shown only while the proposal carries no structured entries, so a reviewer sees the
-    // old plan (never lost) or the table (never both, never a duplicate).
+    // Legacy single-text plan (pre-table): shown only when no structured entries exist.
     fields: [
       {
         key: 'risks',
@@ -352,9 +331,7 @@ export const PROPOSAL_FIELD_SECTIONS = [
     fields: [],
   },
   {
-    // The Certification & Endorsement step of the Create Proposal workflow. Its typed
-    // values and uploaded documents are stored with the proposal, so a reviewer sees
-    // exactly the certification the Proponent submitted.
+    // Certification & Endorsement values/documents stored with the proposal.
     key: '28',
     label: 'Certification & Endorsement',
     layout: FIELD_LAYOUTS.STACK,
@@ -436,10 +413,8 @@ const normalizeValue = (value) =>
   value === null || value === undefined ? '' : String(value).trim().toLowerCase()
 
 /**
- * Builds the identifying snapshot of one repeated entry: every non-empty column
- * value of that row. Stored with the remark so the entry can be recognised again
- * after the proponent edits/removes/reorders rows (child row ids are regenerated
- * on every save, so they cannot be relied on across a resubmission).
+ * Snapshot of a repeated entry's non-empty column values, stored with a remark to
+ * re-identify the row after edits/reorders (child row ids regenerate on every save).
  */
 export function buildEntrySnapshot(row, collection) {
   const snapshot = {}
@@ -460,21 +435,15 @@ export function entryDisplayLabel(row, collection, index) {
 }
 
 /**
- * Resolves where a stored remark belongs against the *current* rows of a repeated
- * collection, using the agreed safety ladder:
- *
- *   1. stable entry id (best-effort: valid until the proponent resubmits, because
- *      the backend regenerates child row ids on every save)
- *   2. entry snapshot + field identity (every recorded column value must match)
+ * Resolves a stored remark against current rows of a repeated collection using this
+ * safety ladder:
+ *   1. stable entry id (until resubmit, when child ids regenerate)
+ *   2. entry snapshot + field identity (all recorded column values match)
  *   3. primary-field match
- *   4. positional index — last resort, flagged with `via: 'index'`
- *
- * Returns `{ status, index, via }`:
- *   'matched'   -> render beside row `index`
- *   'ambiguous' -> several rows match; the remark is NEVER attached silently and
- *                  is surfaced separately for manual review
- *   'unmatched' -> the entry no longer exists; the remark text and its history are
- *                  still preserved and shown in a "no longer found" list
+ *   4. positional index (last resort, flagged `via: 'index'`)
+ * Returns `{ status, index, via }`: 'matched' renders beside row `index`;
+ * 'ambiguous' matches several rows and is surfaced for manual review; 'unmatched'
+ * preserves the remark in a "no longer found" list.
  */
 export function resolveRemarkEntry(remark, rows, collection) {
   const list = Array.isArray(rows) ? rows : []
@@ -546,19 +515,14 @@ function parseSnapshot(value) {
 }
 
 /**
- * Resolves the value of one registry field from a proposal response object.
- * Handles the three shapes the API actually returns:
- *   * plain scalar          -> proposal[field.key]
- *   * keyed priority agenda -> proposal.priorityAgendas is an ARRAY of
- *                              { agendaKey, selected, value } (not an object)
- *   * repeated collections  -> proposal[collection.prop] is an array of rows
+ * Resolves one registry field from a proposal response: scalar -> proposal[field.key];
+ * keyed priority agenda -> proposal.priorityAgendas is an ARRAY of
+ * { agendaKey, selected, value }; repeated collection -> array of rows.
  */
 export function fieldValue(proposal, field) {
   if (!proposal || !field) return ''
   const key = String(field.key)
-  // Section 25 stores the budget as an uploaded document. A draft saved by an older
-  // build can keep the stored path but lose the display name; the document is still
-  // attached, so show the name derived from the path rather than "No file uploaded."
+  // Older drafts may keep the budget file path without a display name; derive it from the path.
   if (key === 'beneficiariesFileName') {
     return budgetDocumentName(proposal)
   }
@@ -575,11 +539,9 @@ export function fieldValue(proposal, field) {
 }
 
 /**
- * The Priority Agenda fields of a proposal (section 05): the registry's default
- * agendas, plus every agenda the proposal itself stores. An agenda an administrator
- * added later - or one that has since been deactivated - therefore still gets its
- * value and its own remark control. The registry keeps the original five keys, so a
- * proposal written before the agendas became configurable stays covered.
+ * Section 05 Priority Agenda fields: registry defaults plus every agenda the proposal
+ * stores, so added/deactivated agendas still get values and remarks. The registry's
+ * original five keys keep older proposals covered.
  */
 export function agendaFieldsFor(proposal, section) {
   const fields = Array.isArray(section?.fields) ? [...section.fields] : []
@@ -626,10 +588,7 @@ export function activeRoundOf(response) {
   return rounds.find((round) => round.active) || null
 }
 
-/**
- * `{ fieldKey: [remark, ...] }` for the ACTIVE revision round of a
- * `GET /api/proposals/{id}/field-remarks` response.
- */
+/** `{ fieldKey: [remark, ...] }` for the active revision round of a field-remarks response. */
 export function buildFieldRemarkIndex(response) {
   const map = {}
   for (const item of activeRoundOf(response)?.remarks || []) {
@@ -657,10 +616,7 @@ export function previousRounds(response) {
   return (response?.rounds || []).filter((round) => !round.active)
 }
 
-/**
- * Converts the section editor's `{ '12': 'remark' }` map into the API payload
- * shape for the return/forward actions (section-level remarks).
- */
+/** Converts the section editor's `{ '12': 'remark' }` map into the return/forward API payload. */
 export function toSectionRemarkPayload(map) {
   return Object.entries(map || {})
     .map(([key, value]) => ({

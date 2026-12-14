@@ -1,16 +1,8 @@
 /**
- * temporaryPasswordWorkflow.test.js
- * ---------------------------------------------------------------------------
- * Guards the whole administrator-created-account workflow, layer by layer:
- *
- *   name -> generated institutional address -> generated temporary password -> credentials
- *   shown once -> login -> forced password change -> the restriction is lifted.
- *
- * The pieces live in different layers (Vue component, router, Spring service, Spring filter,
- * SQL migration), so the files are read as text - the technique the other guard tests use.
- * The risk this covers is a later edit quietly dropping one link of the chain.
- *
- * Run with: npm test
+ * Guards the administrator-created-account chain layer by layer: generated address and
+ * temporary password -> credentials shown once -> login -> forced password change.
+ * Pieces span Vue, router, Spring services/filter and SQL migration, so files are read
+ * as source text; the risk is a later edit quietly dropping one link.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

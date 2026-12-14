@@ -1,10 +1,5 @@
 /**
- * recApprovalValidation.test.js
- * ---------------------------------------------------------------------------
  * REC may not approve without a complete 1-5 evaluation and a real overall comment.
- * The scoring system itself is unchanged; this only pins down the approval gate.
- *
- * Run with: npm test
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

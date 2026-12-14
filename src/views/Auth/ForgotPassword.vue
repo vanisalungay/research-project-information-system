@@ -1,7 +1,7 @@
 <template>
   <div class="login-wrapper">
     <div class="left-panel">
-      <img src="@/assets/images/logo.png" class="school-logo" />
+      <img :src="rpsLogo" class="school-logo" alt="Research and Publication Services, Mindanao State University at Naawan logo" />
 
       <h1 class="title">
         Research <span>Project</span><br />
@@ -50,6 +50,7 @@
 </template>
 
 <script setup>
+import rpsLogo from '@/assets/images/rps-logo.png'
 import BackButton from '@/components/BackButton.vue'
 </script>
 
@@ -68,7 +69,10 @@ import BackButton from '@/components/BackButton.vue'
 }
 
 .school-logo {
-  width: 90px;
+  display: block;
+  width: 112px;
+  height: auto;
+  object-fit: contain;
   margin-bottom: 20px;
 }
 

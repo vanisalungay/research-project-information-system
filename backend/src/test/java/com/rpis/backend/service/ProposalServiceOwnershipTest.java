@@ -82,7 +82,6 @@ class ProposalServiceOwnershipTest {
         return user;
     }
 
-    /** Every GAD checklist item answered, which is what a final submission requires. */
     private GadChecklistData completedChecklist() {
         GadChecklistData data = new GadChecklistData();
         Map<String, String> responses = new LinkedHashMap<>();
@@ -123,7 +122,6 @@ class ProposalServiceOwnershipTest {
         when(userRepository.findById(7L)).thenReturn(Optional.of(me));
         when(proposalRepository.findByProponent(me)).thenReturn(List.of(proposal(1L, 7L)));
 
-        // The caller tries to read proponent 99's proposals via the query param.
         List<Proposal> result = service.getProposalsForCurrentUser(99L, null, null);
 
         assertEquals(1, result.size());
@@ -370,7 +368,7 @@ class ProposalServiceOwnershipTest {
         request.setProjectTitle("My Proposal");
         request.setDuration("12");
         request.setStatus("DRAFT");
-        request.setProponentId(99L); // spoofed owner
+        request.setProponentId(99L);
 
         Proposal saved = service.saveProposal(request, null);
 

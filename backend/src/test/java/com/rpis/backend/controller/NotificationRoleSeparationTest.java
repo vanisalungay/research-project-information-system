@@ -30,12 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Role-specific notification experience for one multi-role account.
- *
- * <p>The same account holds PROPONENT and DEAN. Each role's token sees only the
- * notifications raised for that role; a read action aimed at the other role is refused,
- * and "mark all read" only touches the current role's rows. Switching roles therefore
- * never marks or reveals the other role's notifications.
+ * One account holding PROPONENT and DEAN sees per-role notifications only: cross-role
+ * reads are refused and mark-all touches only the current role's rows.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

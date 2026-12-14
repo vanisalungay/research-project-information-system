@@ -2,7 +2,6 @@
   <Teleport to="body">
     <div class="doc-template-overlay" @click.self="emit('close')">
       <div class="doc-template-modal" role="dialog" aria-modal="true" :aria-labelledby="titleId">
-        <!-- HEADER: title, active file, Upload / Replace, Download and the close icon -->
         <header class="doc-template-header">
           <div class="doc-template-heading">
             <h2 :id="titleId">{{ displayTitle }}</h2>
@@ -52,7 +51,6 @@
           </div>
         </header>
 
-        <!-- FEEDBACK: replacement success and action errors -->
         <p v-if="notice" class="doc-template-notice" role="status">{{ notice }}</p>
         <p
           v-if="actionError && !showConfirm"
@@ -62,8 +60,7 @@
           {{ actionError }}
         </p>
 
-        <!-- BODY: one scroll area. The PDF frame fills it; the empty state and the
-             version history scroll here instead, so a second scrollbar never appears. -->
+        <!-- One scroll area: the PDF frame fills it; other states scroll here instead. -->
         <div
           class="doc-template-body"
           :class="{ 'is-preview': showPreview, 'is-text': !showPreview }"
@@ -170,7 +167,6 @@
           </template>
         </div>
 
-        <!-- FOOTER: version history toggle and an always visible Close -->
         <footer class="doc-template-footer">
           <button
             v-if="hasHistory"
@@ -185,7 +181,6 @@
           <button type="button" class="btn-secondary" @click="emit('close')">Close</button>
         </footer>
 
-        <!-- Hidden picker: Replace only ever opens the file dialog -->
         <input
           ref="fileInput"
           class="doc-template-file-input"
@@ -195,7 +190,7 @@
         />
       </div>
 
-      <!-- CONFIRMATION: the first upload and a replacement need an explicit confirmation -->
+      <!-- First upload and replacement require explicit confirmation. -->
       <div v-if="showConfirm" class="doc-template-confirm-overlay" @click.self="cancelReplacement">
         <div
           class="doc-template-confirm"
@@ -276,7 +271,7 @@ import {
 const props = defineProps({
   /** A DOCUMENT_TEMPLATE_TYPE slug; the API resolves the caller's scope. */
   type: { type: String, required: true },
-  /** Overrides the template name reported by the backend when the screen wants one. */
+  /** Overrides the template name reported by the backend. */
   title: { type: String, default: '' },
 })
 
@@ -306,15 +301,14 @@ const displayTitle = computed(
 )
 const activeVersion = computed(() => meta.value?.activeVersion || null)
 /**
- * The scope has an active version whose stored PDF cannot be found. It is not the
- * empty state: the template stays "active", the header reports the missing file,
+ * Active version whose PDF is missing from storage. Not the empty state: header reports it,
  * preview fails with the backend reason and Replace is still offered.
  */
 const activeFileMissing = computed(() => Boolean(meta.value?.activeFileMissing))
 const canManage = computed(() => Boolean(meta.value?.canManage && !loadError.value))
 const versions = computed(() => meta.value?.versions || [])
 const hasHistory = computed(() => versions.value.length > 1)
-/** No active template file: the first upload, not a replacement. */
+/** No active file yet: first upload, not a replacement. */
 const isInitialUpload = computed(() => !activeVersion.value)
 const showPreview = computed(
   () => Boolean(previewUrl.value) && !showHistory.value && !loading.value && !loadError.value,
@@ -345,7 +339,7 @@ const statusLine = computed(() => {
   return parts.filter(Boolean).join(' · ')
 })
 
-/** The confirmation copy: the first upload activates, a replacement supersedes. */
+/** First upload activates; a replacement supersedes. */
 const uploadNotice = computed(() => {
   if (isInitialUpload.value) {
     return (
@@ -382,8 +376,7 @@ async function load() {
   loadError.value = ''
   previewError.value = ''
   try {
-    // The metadata decides whether a template exists at all. Only an active, accessible
-    // template is previewed; a genuine empty state is not a load failure.
+    // Metadata decides existence; only an active, accessible template is previewed.
     meta.value = await fetchDocumentTemplate(props.type)
   } catch (error) {
     loadError.value = templateErrorMessage(error, 'The template could not be loaded.')
@@ -462,13 +455,12 @@ async function confirmReplacement() {
     pendingFile.value = null
     showConfirm.value = false
     meta.value = data
-    // The response carries the new active version; refresh the history list if the
-    // service did not include it.
+    // Refresh history if the response omitted it.
     if (!data?.versions) {
       try {
         meta.value = await fetchDocumentTemplate(props.type)
       } catch {
-        /* the success message already reflects the new active version */
+        /* success message already reflects the new active version */
       }
     }
     showHistory.value = false
@@ -495,8 +487,7 @@ function onKeydown(event) {
   emit('close')
 }
 
-// The page behind the modal must not scroll; the modal's own body is the only
-// vertical scroll area while it is open.
+// Page behind the modal must not scroll; the modal body is the only vertical scroll area.
 let previousBodyOverflow = ''
 
 onMounted(async () => {
@@ -516,9 +507,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* The chrome mirrors the other RPIS document modals: fixed overlay, card, header
-   with title and actions, the document itself filling the body, and a footer with
-   Close. Teleported to <body> so it covers whichever workflow modal opened it. */
+/* Matches the other RPIS document modals; teleported to <body> to cover workflow modals. */
 .doc-template-overlay {
   position: fixed;
   inset: 0;
@@ -546,7 +535,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-/* ===== HEADER ===== */
 .doc-template-header {
   flex-shrink: 0;
   display: flex;
@@ -629,7 +617,6 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
-/* ===== FEEDBACK ===== */
 .doc-template-notice {
   flex-shrink: 0;
   margin: 0;
@@ -655,9 +642,7 @@ onBeforeUnmount(() => {
   }
 }
 
-/* ===== TEMPLATE AREA ===== */
-/* One scroll area only. With a PDF the frame fills the body and the viewer inside
-   it scrolls; with text (empty state, error, history) this body scrolls. */
+/* One scroll area only: PDF viewer scrolls inside the frame; text states scroll here. */
 .doc-template-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -732,8 +717,7 @@ onBeforeUnmount(() => {
   }
 }
 
-/* ===== VERSION HISTORY ===== */
-/* The table scrolls with the modal body; it is not a second scroll container. */
+/* Table scrolls with the modal body; not a second scroll container. */
 .doc-template-history {
   width: 100%;
   border-collapse: collapse;
@@ -815,7 +799,6 @@ onBeforeUnmount(() => {
   background: var(--ui-surface-hover);
 }
 
-/* ===== FOOTER ===== */
 .doc-template-footer {
   flex-shrink: 0;
   display: flex;
@@ -854,7 +837,6 @@ onBeforeUnmount(() => {
   border: 0;
 }
 
-/* ===== CONFIRMATION ===== */
 .doc-template-confirm-overlay {
   position: fixed;
   inset: 0;
@@ -914,7 +896,7 @@ onBeforeUnmount(() => {
   gap: 10px;
 }
 
-/* Small screens: actions wrap below the title and Close spans the footer. */
+/* Small screens: actions wrap below the title; Close spans the footer. */
 @media (max-width: 640px) {
   .doc-template-overlay {
     padding: 8px;

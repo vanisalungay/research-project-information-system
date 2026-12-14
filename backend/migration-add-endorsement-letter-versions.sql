@@ -1,20 +1,9 @@
--- =============================================================================
--- RPIS migration: preserve every version of an issued endorsement letter
--- =============================================================================
--- A reissue has always written a new PDF and left the superseded file in place, but
--- only the current file was reachable: endorsement_requests carries one
--- letter_file_path, and the old path existed only inside the LETTER_REISSUED audit
--- text. This migration adds the structured history the Dean's review screen needs.
---
--- Additive and idempotent, like every other migration-*.sql:
---   * the table is created only when it does not exist;
---   * the current letter of every approved request is back-filled once;
---   * a superseded version named by a LETTER_REISSUED event is back-filled once.
---
--- Existing data limitation: a reissued request whose LETTER_REISSUED event does not
--- name the superseded path cannot have that file attributed to it. Its current version
--- is still back-filled, and every reissue from now on records both files.
--- =============================================================================
+-- RPIS migration: preserve every version of an issued endorsement letter.
+-- Adds structured history backing the Dean's review screen.
+-- Additive and idempotent: creates the table if missing; backfills each approved
+-- request's current letter once and superseded versions named by LETTER_REISSUED.
+-- Limitation: superseded files not named in a LETTER_REISSUED event cannot be
+-- attributed; current versions are still backfilled and future reissues record both.
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -85,9 +74,7 @@ ON CONFLICT (endorsement_request_id, version_number) DO NOTHING;
 
 COMMIT;
 
--- ===========================================================================
--- VERIFICATION (read-only)
--- ===========================================================================
+-- Verification (read-only).
 SELECT 'letter version rows' AS check_name, count(*)::text AS value
   FROM endorsement_letter_versions
 UNION ALL

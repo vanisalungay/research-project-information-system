@@ -11,19 +11,11 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Decides whether a notification should be written for one recipient.
- *
- * <p>Rules:
- * <ul>
- *   <li>Core workflow alerts are always delivered: review requests, returns,
- *       rejections, approvals, financial actions and endorsement requests.</li>
- *   <li>Types outside the two preference groups are always delivered.</li>
- *   <li>An account that has not saved the Notifications tab gets optional proposal
- *       alerts by default, but no deadline reminders (opt-in).</li>
- *   <li>An account that saved the tab gets exactly the optional keys it selected; an
- *       empty selection is a real all-off choice.</li>
- *   <li>Unknown types fail open, so a future producer cannot be silently hidden.</li>
- * </ul>
+ * Decides whether a notification should be written for one recipient. Core workflow
+ * alerts and types outside the two preference groups always deliver; accounts that never
+ * saved the Notifications tab get optional proposal alerts by default but no deadline
+ * reminders (opt-in); saved accounts get exactly their selected optional keys (empty means
+ * all off); unknown types fail open so a future producer is never silently hidden.
  */
 @Service
 public class NotificationPreferencePolicy {
@@ -39,11 +31,7 @@ public class NotificationPreferencePolicy {
             NotificationTypes.PROPOSAL_SUBMISSION,
             NotificationTypes.ENDORSEMENT);
 
-    /**
-     * The only types that can be suppressed by a preference. Everything else - the
-     * mandatory set above, the types outside the preference groups, and any future type -
-     * is delivered, so a new producer is never silently hidden.
-     */
+    /** The only types a preference can suppress; everything else is delivered. */
     private static final Set<String> OPTIONAL_TYPES = Set.of(
             NotificationTypes.PROPOSAL_UPDATE,
             NotificationTypes.SPECIAL_ORDER_DRAFT,

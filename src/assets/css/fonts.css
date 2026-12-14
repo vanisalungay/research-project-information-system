@@ -1,14 +1,5 @@
-/* ============================================================
-   Inter — self-hosted variable font
-
-   Two upright and two italic latin subsets. Inter is a variable
-   font, so one file per subset covers every weight the UI uses
-   (400–800). Loading only latin + latin-ext avoids the cyrillic,
-   greek and vietnamese files the old Google Fonts request pulled.
-
-   License: SIL Open Font License 1.1 (see ./fonts/LICENSE-Inter.txt).
-   ============================================================ */
-
+/* Self-hosted Inter variable font, latin + latin-ext only (upright and italic).
+   License: SIL Open Font License 1.1 (see ./fonts/LICENSE-Inter.txt). */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
@@ -55,14 +46,7 @@
     U+A720-A7FF;
 }
 
-/* ============================================================
-   Type role utilities
-
-   The role classes live in ui.css. These helpers only expose the
-   size steps for the rare element that needs a size without the
-   rest of a role (for example a numeral inside a heading).
-   ============================================================ */
-
+/* Size-only helpers; full role classes live in ui.css. */
 .text-caption {
   font-size: var(--ui-font-caption);
 }

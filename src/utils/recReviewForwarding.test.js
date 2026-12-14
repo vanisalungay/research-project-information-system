@@ -1,16 +1,7 @@
 /**
- * recReviewForwarding.test.js
- * ---------------------------------------------------------------------------
- * Guards the REC evaluation form's scoring and forwarding contract.
- *
- * The page was previously presentational: the 15 score fields were unbound number inputs and the
- * Approve action only changed the proposal status. These assertions lock in the replacement - a
- * circular 1-5 radio picker, a confirmation modal, and a single review submission that persists
- * the scores - so a later restyle cannot quietly drop any of them.
- *
- * The file is read as text, the technique the other guard tests use, so this needs no browser.
- *
- * Run with: npm test
+ * Guards the REC evaluation form's scoring and forwarding contract as source text:
+ * the 1-5 radio picker, confirmation modal and single review submission that persists
+ * scores replace the old unbound number inputs.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

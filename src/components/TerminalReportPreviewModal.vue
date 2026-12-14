@@ -79,14 +79,10 @@ import {
 import { fileTypeLabel, previewKindOf } from '@/utils/documentPreview'
 
 /**
- * Read-only preview modal for a submitted Terminal Report.
- *
- * It shows the actual uploaded file: a PDF through the browser's own viewer in
- * an iframe, an image in an <img> (never stretched or cropped), and a clear
- * message for formats the browser cannot display in-app (DOC/DOCX) - the modal
- * is never blank. Download fetches the same file through the existing authorized
- * endpoint and keeps the original file name. Nothing here edits, replaces or
- * deletes the report.
+ * Read-only preview modal for a submitted Terminal Report: PDF in an iframe, contained
+ * image, or an explanatory message for formats the browser cannot display (DOC/DOCX).
+ * Download uses the same authorized endpoint with the original file name; nothing edits,
+ * replaces or deletes the report.
  */
 const props = defineProps({
   /** Report row id used by the existing document endpoint. */
@@ -107,18 +103,14 @@ const emit = defineEmits(['close'])
 
 const typeLabel = computed(() => fileTypeLabel(props.fileName))
 
-// ---------------------------------------------------------------------------
-// Document preview
-// The bytes come from the existing authorized endpoint and are displayed from an
-// object URL: that route needs the bearer token, so a plain <iframe src="/api/…">
-// could not authenticate. The object URL is released when the modal closes.
-// ---------------------------------------------------------------------------
+// Bytes come from the authorized endpoint and display via an object URL: the route
+// needs the bearer token, so a plain <iframe src="/api/…"> could not authenticate.
+// The object URL is released when the modal closes.
 const previewUrl = ref('')
 const previewKind = ref('')
 const previewLoading = ref(false)
 const previewError = ref('')
 
-/** Releases the current preview URL and clears its state. */
 function clearPreview() {
   releaseObjectUrl(previewUrl.value)
   previewUrl.value = ''
@@ -153,16 +145,12 @@ async function loadPreview() {
   }
 }
 
-/** Called when the browser cannot render the previewed file. */
 function onPreviewError() {
   clearPreview()
   previewError.value = 'The Terminal Report file could not be displayed.'
 }
 
-// ---------------------------------------------------------------------------
-// Download: the same file, through the same endpoint, with the original name.
-// The preview stays open and the report record is never touched.
-// ---------------------------------------------------------------------------
+// Download keeps the preview open and never touches the report record.
 const downloading = ref(false)
 const downloadError = ref('')
 
@@ -179,7 +167,6 @@ async function download() {
   }
 }
 
-// Escape closes the modal, like the other modals in the application.
 function onKeydown(e) {
   if (e.key === 'Escape') emit('close')
 }
@@ -191,18 +178,13 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
-  // Never leave a preview object URL behind.
   clearPreview()
 })
 </script>
 
 <style scoped>
-/* ============================================================
-   Terminal Report preview modal
-   The modal chrome mirrors the report view modal so both document modals look
-   the same: fixed overlay, white card, and a header holding the file name, the
-   Download action and the close button.
-   ============================================================ */
+/* Chrome mirrors the report view modal: fixed overlay, white card, header with file
+   name, Download and close. */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -267,10 +249,8 @@ onBeforeUnmount(() => {
   font-weight: var(--ui-weight-semibold);
   cursor: pointer;
 }
-/* ---------- Layout ----------
-   Column layout: the header keeps its place and only the document area scrolls.
-   The modal uses most of the viewport height (capped so it can never leave the
-   screen) so as much of the document as possible is visible at once. */
+/* Column layout: the header stays put and only the document area scrolls. The modal
+   uses most of the viewport height (capped so it never leaves the screen). */
 .modal-overlay--terminal .modal {
   /* Centre the modal vertically. Auto margins (instead of align-items: center)
      keep the top of the modal reachable if the overlay has to scroll on a very
@@ -319,11 +299,8 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 10px;
 }
-/* ---------- Document preview ----------
-   The document fills the modal body: a PDF is rendered by the browser's own
-   viewer inside the iframe (which scrolls internally, so a multi-page report
-   scrolls without moving the modal header), and an image is contained so it is
-   never stretched, cropped or distorted. */
+/* The document fills the modal body: PDFs scroll inside the iframe without moving the
+   header, and images are contained (never stretched, cropped or distorted). */
 .terminal-preview {
   flex: 1 1 auto;
   min-height: 0;
@@ -393,9 +370,8 @@ onBeforeUnmount(() => {
   font-weight: var(--ui-weight-semibold);
 }
 
-/* Small screens: the header actions wrap below the file name instead of
-   squeezing it away, and the document keeps the modal width (no horizontal
-   overflow, no distortion). */
+/* Small screens: header actions wrap below the file name and the document keeps the
+   modal width (no horizontal overflow or distortion). */
 @media (max-width: 640px) {
   .modal--terminal .modal-header {
     flex-wrap: wrap;

@@ -1,14 +1,7 @@
 /**
- * priorityAgendaAccess.test.js
- * ---------------------------------------------------------------------------
- * Guards the transfer of the Priority Agenda page from ORPS Staff to ORPS Admin.
- *
- * The page itself was not rewritten: it is the same component, the same endpoints and the
- * same records - only the role that may reach it changed. All three layers that enforce that
- * are pinned here (the sidebar item, the route guard and the backend rule), because hiding a
- * menu item alone would still let an ORPS Staff account open the page by typing its URL.
- *
- * Run with: npm test
+ * Guards the Priority Agenda transfer from ORPS Staff to ORPS Admin. Pins all three
+ * enforcement layers (sidebar item, route guard, backend rule) because hiding a menu
+ * item alone would still let ORPS Staff open the page by typing its URL.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

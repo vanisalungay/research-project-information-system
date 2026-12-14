@@ -1,8 +1,6 @@
 <template>
   <div class="end-page end-page--fluid">
-    <!-- The view had no way back to the list it was opened from; the standard Back
-         control sits above the header so it is always available, whether the request
-         loaded, failed or is still loading. -->
+    <!-- Back control stays above the header in loading, error, and loaded states. -->
     <div class="end-back-row">
       <BackButton label="Back to My Endorsements" to="/endorsements" />
     </div>
@@ -83,7 +81,6 @@
         </div>
       </div>
 
-      <!-- DECISION -->
       <div v-if="!isPending(request.status)" class="end-card">
         <h3 class="end-section-title">Decision</h3>
         <div class="end-grid">
@@ -115,7 +112,6 @@
         </div>
       </div>
 
-      <!-- ISSUED LETTER -->
       <div v-if="request.hasLetter" class="end-card">
         <h3 class="end-section-title">Official endorsement letter</h3>
         <p class="end-value">
@@ -135,7 +131,6 @@
         </div>
       </div>
 
-      <!-- CONTINUE -->
       <div v-if="isApproved(request.status)" class="end-card">
         <h3 class="end-section-title">Continue to proposal submission</h3>
         <p class="end-value">
@@ -150,7 +145,6 @@
         </div>
       </div>
 
-      <!-- TIMELINE -->
       <div class="end-card">
         <h3 class="end-section-title">History</h3>
         <ul v-if="events.length" class="end-timeline">
@@ -204,7 +198,6 @@ const busy = ref(false)
 const actionMessage = ref('')
 const actionError = ref('')
 
-/** Labels of the audit events, so the history reads as sentences. */
 const EVENT_LABELS = {
   CREATED: 'Request created',
   ASSIGNED: 'Routed to a Dean',
@@ -251,7 +244,6 @@ async function withLetter(action, message) {
   }
 }
 
-/** The letter is served by the same endpoint for the preview and the download. */
 function previewLetter() {
   return withLetter(async () => {
     const blob = await fetchEndorsementDocument(request.value.id)
@@ -266,7 +258,6 @@ function downloadLetter() {
   })
 }
 
-/** Hands over to the existing proposal form, carrying the endorsement reference. */
 function continueToProposal() {
   router.push({ path: '/proposals', query: { endorsement: request.value.id } })
 }

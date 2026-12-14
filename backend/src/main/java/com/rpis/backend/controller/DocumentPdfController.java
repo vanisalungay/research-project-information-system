@@ -15,17 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 /**
- * The single PDF rendering endpoint used by every proposal Download action.
- *
- * <p>Rendering on the server is what removes the browser's automatic print
- * header/footer (date, time, document title, URL, page number) from downloaded
- * proposals: no print dialog is involved, so none of that metadata can appear.
- * The document's own {@code @bottom-right} page-number margin box is rendered by
- * the PDF engine instead.
- *
- * <p>Authentication is required by the security chain's catch-all rule. The
- * endpoint renders a document the caller's browser already has; it reads no
- * record itself and cannot expose another user's data beyond the HTML supplied.
+ * Server-side PDF rendering for every proposal Download action, avoiding the
+ * browser's automatic print headers/footers. Authentication is required by the
+ * security chain's catch-all rule; the endpoint reads no record itself and renders
+ * only the supplied HTML.
  */
 @RestController
 @RequestMapping("/api/documents")

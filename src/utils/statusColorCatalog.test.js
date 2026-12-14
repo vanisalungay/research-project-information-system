@@ -1,28 +1,7 @@
 /**
- * statusColorCatalog.test.js
- * ---------------------------------------------------------------------------
- * Pins the approved status colour system.
- *
- * The labels live in the category maps of statusCatalog.js; the colours live in the same
- * module (`STATUS_PALETTE`, `STATUS_COLOR_VARIANTS`, `STATUS_VARIANT_CLASSES`). These tests
- * are the acceptance criteria of the colour standardisation:
- *
- *   1. every canonical status has a valid colour mapping;
- *   2. every known alias resolves to the same label and colour (opposite return
- *      directions share the colour but are not aliases);
- *   3. APPROVED reads "Implementation Approved" and is green;
- *   4. COMPLETED reads "Completed" and is a darker green;
- *   5. those two greens are distinguishable;
- *   6. READY_FOR_RELEASE is orange, not green;
- *   7. all returned statuses share the one orange;
- *   8. the RPS forwarding stage and the REC/OVCRIGE approval stages keep distinct labels;
- *      RPS forwarding and OVCRIGE approval use the OVCRIGE cyan, REC keeps indigo;
- *   9. the OVCAF budget decision is distinguishable from the proposal status;
- *  10. a submitted report is blue;
- *  11. the mapping never depends on the page or the role;
- *  12. an unknown status falls back to gray and can never look approved or completed.
- *
- * Run with: npm test
+ * Pins the approved status colour system in statusCatalog.js (`STATUS_PALETTE`,
+ * `STATUS_COLOR_VARIANTS`, `STATUS_VARIANT_CLASSES`): canonical mappings, aliases,
+ * distinct stage colours, theme tokens, and gray fallback for unknown statuses.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -190,16 +169,13 @@ test('Implementation Approved and Completed badges use their approved surfaces',
   const token = (name) =>
     BASE_CSS.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`, 'gi')) || []
 
-  // Implementation Approved: green text on a light green surface.
   assert.equal(token('status-approved-bg')[0].toLowerCase().replace(/\s+/g, ''), '--status-approved-bg:#dcfce7;')
   assert.equal(token('status-approved-text')[0].toLowerCase().replace(/\s+/g, ''), '--status-approved-text:#15803d;')
 
-  // Completed: white text on the dark forest green surface.
   assert.equal(token('status-completed-bg')[0].toLowerCase().replace(/\s+/g, ''), '--status-completed-bg:#14532d;')
   assert.equal(token('status-completed-text')[0].toLowerCase().replace(/\s+/g, ''), '--status-completed-text:#ffffff;')
 
-  // Each token is declared in the light theme and again in the dark theme, so the badge
-  // looks the same in both.
+  // Each token is declared in both light and dark themes.
   for (const name of ['status-approved-bg', 'status-approved-text', 'status-completed-bg', 'status-completed-text']) {
     assert.equal(token(name).length, 2, `${name} must be fixed in both themes`)
   }
@@ -223,7 +199,6 @@ test('Implementation Approved and Completed badges use their approved surfaces',
     )
   }
 
-  // Unrelated status surfaces are untouched by this visual update.
   assert.match(BASE_CSS, /--status-rejected-bg:\s*#fee2e2;/i)
   assert.match(BASE_CSS, /--status-orange-bg:\s*#ffedd5;/i)
   assert.match(BASE_CSS, /--status-blue-bg:\s*#dbeafe;/i)

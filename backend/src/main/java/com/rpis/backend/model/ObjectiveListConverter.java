@@ -8,10 +8,6 @@ import jakarta.persistence.Converter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Serializes the list of objective rows of a Quarterly Progress Report to/from
- * the {@code objectives_json} TEXT column.
- */
 @Converter
 public class ObjectiveListConverter implements AttributeConverter<List<QuarterlyObjective>, String> {
 

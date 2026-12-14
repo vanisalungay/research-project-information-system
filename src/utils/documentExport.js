@@ -1,8 +1,6 @@
 /**
- * documentExport.js
- * Shared utilities for generating a standalone, print-ready document from the
- * on-screen form data so users can save a properly formatted PDF (via the
- * browser's "Save as PDF") that mirrors the structure/layout of the form.
+ * Shared utilities for generating a standalone, print-ready document from on-screen
+ * form data (browser "Save as PDF" or backend PDF rendering) mirroring the form layout.
  */
 
 import { SDG_OPTIONS, sdgToSet } from '@/utils/sdg'
@@ -359,8 +357,7 @@ export function buildStandaloneHtml({ title, subtitle = '', body }) {
 }
 
 /**
- * Render the generated HTML in a hidden iframe and open the browser's print
- * dialog so the user can save it as a PDF with full formatting preserved.
+ * Render HTML in a hidden iframe and open the browser print dialog for saving as PDF.
  */
 export function printDocument({ title, html }) {
   return new Promise((resolve, reject) => {
@@ -382,11 +379,8 @@ export function printDocument({ title, html }) {
     doc.open()
     doc.write(html)
     doc.close()
-    // The title names the printed document (and the tab). It is not printed as running text.
-    // Note that Chrome's own print header/footer cannot be disabled from the page: when the
-    // dialog's "Headers and footers" option is on it prints the date, title and URL regardless
-    // of the @page margin. Proposal downloads therefore use savePdfDocument() below, which has
-    // no browser chrome at all; this helper remains for the in-app reports.
+    // Chrome's own print header/footer cannot be disabled from the page, so proposal
+    // downloads use savePdfDocument() below; this helper remains for in-app reports.
     if (title) {
       try {
         doc.title = title
@@ -421,12 +415,12 @@ export function printDocument({ title, html }) {
         cleanup(error instanceof Error ? error : new Error('The print dialog could not be opened.'))
         return
       }
-      // Safety fallback in case afterprint is not fired.
+      // Safety fallback if afterprint never fires.
       setTimeout(() => cleanup(), 120000)
     }
 
-    // Wait until the fonts and the images (the seal, signatures) are actually ready: printing
-    // before they load is what produced blank images and shifted/reflowed text in the PDF.
+    // Wait for fonts and images (seal, signatures); printing early produced blank
+    // images and reflowed text in the PDF.
     const waitForAssets = async () => {
       try {
         if (doc.fonts && typeof doc.fonts.ready?.then === 'function') {
@@ -453,8 +447,8 @@ export function printDocument({ title, html }) {
     waitForAssets()
       .catch(() => {})
       .then(() => {
-        // One frame plus a short settle delay, so the layout has settled after the assets
-        // above (a decoded image can still change the row heights it sits in).
+        // One frame plus a short delay so layout settles after assets (a decoded image
+        // can still change row heights).
         if (typeof win.requestAnimationFrame === 'function') {
           win.requestAnimationFrame(() => setTimeout(trigger, 60))
         } else {
@@ -475,22 +469,13 @@ export function documentFileName(title, fallback = 'Proposal Details') {
 }
 
 /**
- * Render a standalone document to a PDF and save it as a file.
- *
- * The PDF is produced by the backend {@code POST /api/documents/pdf} endpoint
- * (DocumentPdfService), not by the browser's print dialog. That is deliberate:
- * Chrome prints its own automatic header (date + document title) and footer
- * (URL + page number) whenever the dialog's "Headers and footers" option is on,
- * and no CSS margin can prevent it. A server-rendered file has no browser chrome,
- * so no date, timestamp, localhost URL or browser title can reach the download.
- * The document's own bottom-right "Page n of N" margin box is part of the render.
- *
- * The file is written through a Blob + download link, so no print preview is
- * opened and the PDF is the file the user gets.
+ * Render a standalone document via backend POST /api/documents/pdf and save it as a
+ * file. Server rendering avoids Chrome's automatic print header/footer (date, title,
+ * URL, page number) that CSS cannot suppress; "Page n of N" is rendered by the document.
  *
  * @param {{title?: string, html: string, filename?: string}} input
- * @returns {Promise<void>} resolves once the browser has been handed the file;
- *   rejects with the server's message when the document cannot be generated.
+ * @returns {Promise<void>} resolves once handed to the browser; rejects with the
+ *   server's message on failure.
  */
 export async function savePdfDocument({ title, html, filename } = {}) {
   let response
@@ -501,9 +486,8 @@ export async function savePdfDocument({ title, html, filename } = {}) {
       { responseType: 'blob', timeout: 120000 },
     )
   } catch (error) {
-    // With responseType 'blob' the JSON error body also arrives as a Blob, so the
-    // callers' usual `error.response.data.message` would be unreadable. Decode it
-    // here and keep the normal error shape.
+    // With responseType 'blob' a JSON error body arrives as a Blob; decode it to keep
+    // the usual `error.response.data.message` shape for callers.
     const data = error?.response?.data
     if (data && typeof data.text === 'function') {
       try {
@@ -526,27 +510,22 @@ export async function savePdfDocument({ title, html, filename } = {}) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  // Both an explicit file name and the title can contain characters Windows and
-  // macOS reject in a file name (proposal titles may contain "/" or ":"), so the
-  // final name is always sanitised.
+  // Titles may contain characters Windows/macOS reject ("/" or ":"), so always sanitize.
   link.download = documentFileName(filename ? String(filename).replace(/\.pdf$/i, '') : title)
   link.rel = 'noopener'
   document.body.appendChild(link)
   link.click()
   link.remove()
-  // Revoking immediately can cancel the download in some browsers; one second is
-  // enough for the browser to take the blob.
+  // Revoking immediately can cancel the download in some browsers; one second suffices.
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 // ===== Proposal document builder (backend `Proposal` DTO shape) =====
 
 /**
- * The label of one agenda row. The display name comes from the caller's
- * `agendaLabels` map ({ agendaKey: { name, subLabel } }), which is resolved from the
- * Priority Agenda master data - so a framework an administrator configured later, and
- * an agenda that has since been deactivated, both print correctly. Without the map the
- * stable key is used; no program name or coverage period is ever hard-coded here.
+ * Agenda row label from the caller's `agendaLabels` map ({ agendaKey: { name, subLabel } })
+ * resolved from Priority Agenda master data, so configured and deactivated agendas both
+ * print correctly. Falls back to the stable key; nothing is hard-coded.
  */
 function agendaLabelFor(agendaLabels, agendaKey) {
   const meta = (agendaLabels && agendaLabels[agendaKey]) || {}
@@ -577,13 +556,8 @@ function parseLabeledLines(text) {
 }
 
 /**
- * Build the full proposal document body from a backend `Proposal` object
- * (camelCase fields and nested entity lists). Returns HTML for the form
- * sections so the downloaded/printed file mirrors the on-screen form.
- */
-/**
- * Render the SDG section as a full 17-item checklist with only the selected
- * goals checked. Accepts an array (new format) or a legacy free-form string.
+ * Render the SDG section as a 17-item checklist with selected goals checked. Accepts
+ * an array (new format) or a legacy free-form string.
  */
 export function sdgChecklistHtml(value) {
   const selected = sdgToSet(value)
@@ -599,6 +573,10 @@ export function sdgChecklistHtml(value) {
   </div>`
 }
 
+/**
+ * Build the full proposal document body from a backend `Proposal` object (camelCase
+ * fields, nested entity lists) as form-section HTML mirroring the on-screen form.
+ */
 export function buildProposalDocument(p = {}) {
   const researchTypeLabel =
     p.researchType === 'Basic'
@@ -622,15 +600,12 @@ export function buildProposalDocument(p = {}) {
   ])
   const logFrameRows = asList(p.logFrames).map((r) => [r.outcome, r.output])
   const personnelRows = asList(p.personnel).map((r) => [r.position, formatTimeDevoted(r.timeDevoted), r.responsibilities])
-  // The line-item budget is an uploaded PDF/DOCX document, so the document names the
-  // attachment instead of rebuilding a table from legacy budget rows (which are empty for
-  // every proposal created since the upload design). Amounts are never invented.
+  // Section 25 names the uploaded budget document; legacy budget rows are empty for
+  // proposals created since the upload design. Amounts are never invented.
   const budgetFileName = budgetDocumentName(p)
   const otherProjectsRows = asList(p.otherProjects).map((o) => [o.title, o.agency, o.involvement])
   const limitationRows = asList(p.limitations).map((l) => [l.limitation, l.remarks])
-  // Section 21: the Risk Management Plan as a table (identified risk, likelihood, impact,
-  // mitigation measure). Empty for a proposal that predates the table, which then prints
-  // its single-text plan instead.
+  // Section 21 risk table; empty for proposals predating it, which print their text plan.
   const riskRows = riskRowsFrom(p).map((row) => [
     row.identifiedRisks,
     row.likelihood,
@@ -741,8 +716,8 @@ export function buildProposalDocument(p = {}) {
     section({
       number: '17',
       title: 'Target Beneficiaries',
-      // The stored beneficiaries_* file is the Line-Item Budget document (section 25),
-      // not a target-beneficiaries attachment, so it is not repeated here.
+      // The stored beneficiaries_* file is the section 25 budget document, not a
+      // target-beneficiaries attachment, so it is not repeated here.
       body: textBlock('Target Beneficiaries', p.beneficiaries)
     }),
     section({
@@ -806,9 +781,8 @@ export function buildProposalDocument(p = {}) {
 }
 
 /**
- * One-call helper: build + print/download a proposal as a clean A4 document.
- * Used by every read-only view's "Print" / "Download Proposal" action so the
- * behavior is identical across all roles and pages.
+ * Build and print/download a proposal as an A4 document; shared by all read-only
+ * views' "Print" / "Download Proposal" actions.
  */
 export function downloadProposalDocument(proposal) {
   const p = proposal || {}

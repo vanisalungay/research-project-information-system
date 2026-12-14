@@ -47,18 +47,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Regression test for the project completion transition, exercised through the real
- * HTTP controller and the real service on PostgreSQL - the same path the frontend uses.
- *
- * <p>Reproduces the failure reported from the running application: a project with Q1,
- * Q2, Q3 and a Terminal Report submitted stayed APPROVED. The sequence below is exactly
- * what the form sends ({@code ProponentQuarterlyReportForm.vue}): each stage is created
- * or saved, the Terminal Report is first saved as a DRAFT, and the final Submit sends
+ * Regression test for the reported completion bug: a project with Q1-Q3 plus a Terminal
+ * Report saved as DRAFT stayed APPROVED after the form's Submit sent
  * {@code PUT /api/quarterly-reports/{id}} with {@code status = SUBMITTED}. That request
  * must move the proposal to COMPLETED, persist exactly one history row, and return the
- * updated proposal status in the response body.</p>
- *
- * <p>The tests run against the isolated {@code rpis_test} database only.</p>
+ * updated proposal status, through the real controller/service path on PostgreSQL.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -128,10 +121,6 @@ class ProjectCompletionWorkflowApiPostgresTest {
         SecurityContextHolder.clearContext();
     }
 
-    // ------------------------------------------------------------------
-    // Request bodies, shaped like the JSON the form sends
-    // ------------------------------------------------------------------
-
     private User account(String name, String email, String role) {
         User user = new User();
         user.setName(name);
@@ -188,10 +177,6 @@ class ProjectCompletionWorkflowApiPostgresTest {
         return request;
     }
 
-    // ------------------------------------------------------------------
-    // Helpers: the controller calls the frontend makes
-    // ------------------------------------------------------------------
-
     private ResultActions postReport(QuarterlyProgressReportRequest request) throws Exception {
         return mockMvc.perform(post("/api/quarterly-reports")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -232,10 +217,6 @@ class ProjectCompletionWorkflowApiPostgresTest {
         return count == null ? 0 : count;
     }
 
-    // ------------------------------------------------------------------
-    // The reported failure, through the exact endpoint the form calls
-    // ------------------------------------------------------------------
-
     @Test
     void reportSubmissionsNotifyRpsAndOvcrigeAndCompletionNotifiesOnce() throws Exception {
         submitQuarterly("Q1");
@@ -271,10 +252,8 @@ class ProjectCompletionWorkflowApiPostgresTest {
         Long terminalId = idOf(draft);
         flush();
 
-        // A saved Terminal Report draft does not complete the project.
         assertEquals("APPROVED", storedStatus());
 
-        // The Submit button sends the same endpoint the form uses.
         putReport(terminalId, terminal("SUBMITTED"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUBMITTED"))
@@ -294,8 +273,7 @@ class ProjectCompletionWorkflowApiPostgresTest {
         submitQuarterly("Q1");
         submitQuarterly("Q2");
 
-        // The terminal row can only reach the form once it is the next stage, so it is
-        // created directly to exercise the completion check with Q3 still missing.
+        // Created directly because the form only exposes the next stage.
         QuarterlyProgressReport earlyTerminal = new QuarterlyProgressReport();
         earlyTerminal.setProposalId(proposal.getId());
         earlyTerminal.setReportType(QuarterlyProgressReportService.TYPE_TERMINAL);
@@ -313,8 +291,7 @@ class ProjectCompletionWorkflowApiPostgresTest {
         assertEquals("APPROVED", storedStatus(), "a missing Q3 keeps the project approved");
         assertEquals(0, completionHistoryRows());
 
-        // Submitting the still-missing Q3 then completes the project, because the
-        // Terminal Report is already submitted and the check reads the stored stages.
+        // The completion check reads stored stages, so submitting the missing Q3 completes it.
         submitQuarterly("Q3");
         flush();
         assertEquals("COMPLETED", storedStatus());
@@ -332,7 +309,6 @@ class ProjectCompletionWorkflowApiPostgresTest {
                 .andReturn();
         Long terminalId = idOf(draft);
 
-        // Saving the draft again through the form's Save action must not complete it.
         putReport(terminalId, terminal("DRAFT"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DRAFT"));
@@ -371,8 +347,6 @@ class ProjectCompletionWorkflowApiPostgresTest {
         putReport(terminalId, terminal("SUBMITTED")).andExpect(status().isOk());
         flush();
 
-        // The completed project's reports stay readable: all four rows are listed and
-        // the Terminal Report document is still reachable.
         mockMvc.perform(get("/api/quarterly-reports/proposal/{id}", proposal.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(4));
@@ -382,12 +356,10 @@ class ProjectCompletionWorkflowApiPostgresTest {
                 .andExpect(jsonPath("$.terminalReport.projectTitle")
                         .value("Completion Workflow Project"));
 
-        // The stage resolves as complete rather than offering a fifth report.
         mockMvc.perform(get("/api/quarterly-reports/next-stage/{id}", proposal.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.allStagesComplete").value(true));
 
-        // Starting another reporting stage stays closed.
         postReport(quarterly("Q1", "DRAFT"))
                 .andExpect(status().isForbidden());
     }

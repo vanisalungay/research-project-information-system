@@ -1,11 +1,6 @@
 /**
- * scrollReset.test.js
- * Verifies that the scroll reset targets the element that actually scrolls in
- * the authenticated layout - <main class="content"> - instead of only the
- * window, so opening the Quarterly Progress Report after scrolling down Proposal
- * Monitoring starts the report at the very top.
- *
- * Run with: npm test
+ * Scroll reset must target the authenticated layout's scrolling element
+ * (main.app-content, with legacy main.content) so a newly opened report starts at the top.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

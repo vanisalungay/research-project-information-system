@@ -65,20 +65,11 @@ public class ProposalService {
     private final PriorityAgendaService priorityAgendaService;
     private final UploadStorage uploadStorage;
 
-    /**
-     * Project durations (in months) a proponent may select for an internally funded
-     * MSUN project. The RPIS only handles internally funded proposals, so every new
-     * proposal and draft must use one of these values.
-     */
+    /** Project durations (months) allowed for an internally funded MSUN project. */
     public static final Set<String> SUPPORTED_DURATIONS = Set.of("12", "24", "36");
 
-    // ========================
-    // TECHNOLOGY MAP (section 13 of the Create Proposal form)
-    // ========================
-    // The proponent uploads the technology map as an image. The same limits the form
-    // enforces in the browser are enforced again here, so a request that bypasses the
-    // form cannot store an oversized file or a non-image that merely has a .png /
-    // .jpg name.
+    // Server-side mirror of the form limits so a bypassing request cannot store an
+    // oversized file or a non-image with a .png / .jpg name.
 
     /** Largest accepted Technology Map image: 10 MB (10 * 1024 * 1024 bytes). */
     public static final long TECHNOLOGY_MAP_MAX_BYTES = 10L * 1024 * 1024;
@@ -97,14 +88,6 @@ public class ProposalService {
 
     /** Folder the Technology Map images are stored in, inside the uploads root. */
     private static final String TECHNOLOGY_MAP_DIR = "technology-maps";
-
-    // ========================
-    // LINE-ITEM BUDGET FILE (section 25 of the Create Proposal form)
-    // ========================
-    // The proponent uploads the filled-out line-item budget instead of entering the
-    // budget details into the form. The same limits the form enforces in the browser
-    // are enforced again here, so a request that bypasses the form cannot store an
-    // oversized file or a document that merely has a .pdf / .docx name.
 
     /** Largest accepted Line-Item Budget file: 10 MB (10 * 1024 * 1024 bytes). */
     public static final long BUDGET_FILE_MAX_BYTES = 10L * 1024 * 1024;
@@ -130,19 +113,11 @@ public class ProposalService {
     /** Folder the Line-Item Budget documents are stored in, inside the uploads root. */
     private static final String BUDGET_FILE_DIR = "budget-files";
 
-    /** "%PDF-": the header of every PDF document. */
+    /** "%PDF-" header. */
     private static final byte[] PDF_HEADER = { 0x25, 0x50, 0x44, 0x46, 0x2d };
 
-    /** "PK": the header of a ZIP archive, and therefore of an OOXML (.docx) package. */
+    /** "PK" ZIP header, also used by OOXML (.docx) packages. */
     private static final byte[] ZIP_HEADER = { 0x50, 0x4b };
-
-    // ========================
-    // ENDORSEMENT DOCUMENT (Certification & Endorsement step - "Endorsed By")
-    // ========================
-    // The Dean's signed endorsement is uploaded as a PDF. The same limits the form
-    // enforces in the browser are enforced again here, so a request that bypasses the
-    // form cannot store an oversized document or an image that merely carries a .pdf
-    // name, and the document is opened as well, so a corrupted PDF is refused too.
 
     /** Largest accepted endorsement document: 10 MB (10 * 1024 * 1024 bytes). */
     public static final long ENDORSEMENT_DOCUMENT_MAX_BYTES = 10L * 1024 * 1024;
@@ -161,13 +136,6 @@ public class ProposalService {
     /** Folder the endorsement documents are stored in, inside the uploads root. */
     private static final String ENDORSEMENT_DOCUMENT_DIR = "endorsement-documents";
 
-    // ========================
-    // SUBMITTED BY SIGNATURE (Certification & Endorsement step)
-    // ========================
-    // The proponent's signature shown in the "Submitted By" section is kept with the
-    // proposal (not only on the account), so a reopened draft and a reviewer both see the
-    // exact signature that was submitted. A PNG/JPEG image or a PDF is accepted.
-
     /** Largest accepted submitted signature: 10 MB (10 * 1024 * 1024 bytes). */
     public static final long SUBMITTED_BY_SIGNATURE_MAX_BYTES = 10L * 1024 * 1024;
 
@@ -184,16 +152,6 @@ public class ProposalService {
 
     /** Folder the submitted signatures are stored in, inside the uploads root. */
     private static final String SUBMITTED_BY_SIGNATURE_DIR = "submitted-by-signatures";
-
-    // ========================
-    // OC FINAL APPROVAL AND SPECIAL ORDER (Stage 1 of the OC -> OVCAF workflow)
-    // ========================
-    // The Office of the Chancellor records the issued Special Order (SO) and routes
-    // the proposal to OVCAF. The upload is validated here - size, extension, declared
-    // media type and the real bytes - so a renamed file or an oversized scan is
-    // refused with a readable message instead of being stored or cut off by the
-    // container. The document itself is optional (historic proposals carry only an SO
-    // number); when one is supplied it is kept with the proposal.
 
     /** Folder the issued Special Order documents are stored in, inside the uploads root. */
     private static final String SPECIAL_ORDER_DIR = "special-orders";
@@ -214,13 +172,9 @@ public class ProposalService {
             (byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1 };
 
     /**
-     * Largest accepted Special Order document, in megabytes. It matches the 10 MB
-     * ceiling of the other form attachments and the size shown beside the upload
-     * control; every deployment can override it without a code change. It is
-     * deliberately below the servlet's multipart ceiling
-     * ({@code spring.servlet.multipart.max-file-size}) so a file between this limit
-     * and the container ceiling is answered here with a readable 400 instead of an
-     * opaque 413.
+     * Largest accepted Special Order document, in megabytes. Deliberately below the
+     * servlet multipart ceiling so a file between this limit and that ceiling gets a
+     * readable 400 instead of an opaque 413.
      */
     @Value("${rpis.special-order.max-size-mb:10}")
     private long specialOrderMaxSizeMb = 10;
@@ -248,14 +202,6 @@ public class ProposalService {
             "Only a proposal awaiting the Chancellor's final approval can be returned to ORPS. "
                     + "The proposal must be at FOR_OC_APPROVAL.";
 
-    // ========================
-    // PERSONNEL "% TIME DEVOTED" (section 24 of the Create Proposal form)
-    // ========================
-    // The column holds a percentage. The form only accepts a number and shows the %
-    // symbol beside the field, and the stored value is always the plain number between
-    // 0 and 100 - so the symbol can never be stored twice, and a legacy "50 %" is
-    // normalized instead of being kept as a string.
-
     /** Accepted range of the personnel percentage. */
     public static final int TIME_DEVOTED_MIN = 0;
     public static final int TIME_DEVOTED_MAX = 100;
@@ -264,19 +210,12 @@ public class ProposalService {
     public static final String TIME_DEVOTED_MESSAGE =
             "% Time Devoted must be a number between 0 and 100.";
 
-    // ========================
-    // PROPOSAL ID AND REVISION FORMAT
-    // ========================
-    // Proposal ID: 3-digit continuous counter (001, 002, 003, ... 139)
-    // Revision number: 2-digit format (00 = initial, 01 = first revision, 02 =
-    // second, etc.)
+    // Proposal ID: 3-digit continuous counter; revision: 2 digits (00 = initial).
     // Document format: MSUN-ORPS-DA-{proposalId}-{year}-REV{revisionNo}
-    // Example: MSUN-ORPS-DA-001-2026-REV00
 
     /**
-     * Allocate the next proposal code (3-digit continuous counter) from the
-     * database sequence. The counter never resets across years and is safe under
-     * concurrent submissions and multiple backend instances.
+     * Allocates the next 3-digit proposal code from the database sequence; safe
+     * under concurrent submissions and multiple backend instances.
      */
     private String generateNextProposalCode() {
         Number next = proposalRepository.nextProposalCodeSequence();
@@ -287,15 +226,7 @@ public class ProposalService {
         return String.format("%03d", next.longValue());
     }
 
-    /**
-     * Generate the document ID in format:
-     * MSUN-ORPS-DA-{proposalCode}-{year}-REV{revisionNo}
-     * 
-     * @param proposalCode   3-digit proposal code (e.g., "001")
-     * @param revisionNumber revision number (e.g., 0 for initial, 1 for first
-     *                       revision)
-     * @return formatted document ID
-     */
+    /** Builds MSUN-ORPS-DA-{proposalCode}-{year}-REV{revisionNo}. */
     private String generateDocumentId(String proposalCode, int revisionNumber) {
         int year = Year.now().getValue();
         return String.format("MSUN-ORPS-DA-%s-%d-REV%02d", proposalCode, year, revisionNumber);
@@ -345,12 +276,8 @@ public class ProposalService {
     }
 
     /**
-     * As above, optionally ordered by the workflow event date the caller names.
-     * <p>
-     * Sorting is server-side so every client gets the same order regardless of how
-     * much of the list it fetched. The order is newest event first; records with no
-     * date for that event sort last, and the proposal id (descending) is the stable
-     * tie-breaker. It is opt-in (`sort=<field>`) so other callers keep the
+     * As above, optionally ordered by workflow event date. Newest first, nulls last,
+     * id descending as tie-breaker; opt-in (`sort=<field>`) so other callers keep the
      * repository's default order.
      */
     public List<Proposal> getProposalsForCurrentUser(Long requestedProponentId, String status,
@@ -364,12 +291,7 @@ public class ProposalService {
         return proposals;
     }
 
-    /**
-     * One page of the caller's authorized proposals, with the same search/status rules as
-     * the list screens. The legacy {@code GET /api/proposals} array endpoint is untouched
-     * for callers that still need the complete list; paginated screens use this method so
-     * a large dataset is not transferred only to be sliced in the browser.
-     */
+    /** One page of the caller's authorized proposals; the legacy array endpoint is unchanged. */
     public com.rpis.backend.dto.ProposalPageResponse getProposalPage(Long requestedProponentId,
             String status, List<String> statusIn, String sort, String search, int page, int size) {
         return getProposalPage(requestedProponentId, status, statusIn, sort, search,
@@ -377,10 +299,9 @@ public class ProposalService {
     }
 
     /**
-     * As above, additionally narrowed by college and by an inclusive submission-date range
-     * ({@code yyyy-MM-dd}). A malformed date is ignored rather than failing the request, so
-     * an empty or partly filled date input never breaks the list. The response reports the
-     * distinct colleges present in the category so the filter dropdown can stay accurate.
+     * As above, narrowed by college and inclusive {@code yyyy-MM-dd} submission range.
+     * Malformed dates are ignored; the response reports the distinct colleges in the
+     * category so the filter dropdown stays accurate.
      */
     public com.rpis.backend.dto.ProposalPageResponse getProposalPage(Long requestedProponentId,
             String status, List<String> statusIn, String sort, String search,
@@ -478,12 +399,7 @@ public class ProposalService {
         return value != null && value.toLowerCase(java.util.Locale.ROOT).contains(keyword);
     }
 
-    /**
-     * The supported list orderings, each keyed by the actual event timestamp it sorts by:
-     * submission, RPS endorsement, the reviewing office's return, RPS's forward to the
-     * proponent, the latest workflow change, or creation. An unrecognised value is ignored
-     * instead of failing the list request.
-     */
+    /** Supported sort keys; an unrecognised value is ignored. */
     private static Comparator<Proposal> orderingFor(String sort) {
         if (sort == null) {
             return null;
@@ -499,10 +415,7 @@ public class ProposalService {
         };
     }
 
-    /**
-     * Newest timestamp first; records with no timestamp sort last; the proposal id
-     * (descending) breaks ties so equal timestamps keep a stable order.
-     */
+    /** Newest first, nulls last, id descending as tie-breaker. */
     private static Comparator<Proposal> newestFirst(
             java.util.function.Function<Proposal, LocalDateTime> timestamp) {
         return Comparator
@@ -548,11 +461,7 @@ public class ProposalService {
         return getAllProposals();
     }
 
-    /**
-     * Loads a single proposal, enforcing ownership for Proponents. Used by every
-     * endpoint that returns proposal data (details, versions, reviews, ...) so a
-     * Proponent cannot reach another user's proposal by changing the id.
-     */
+    /** Loads a proposal with ownership enforced for Proponents. */
     public Proposal getProposalByIdForCurrentUser(Long id) {
         Proposal proposal = getProposalById(id);
         currentUser.requireAccessTo(proposal);
@@ -574,11 +483,8 @@ public class ProposalService {
                     .orElseThrow(() -> new IllegalArgumentException("Proposal not found: " + proposalId));
             // A Proponent may only modify a proposal they own.
             currentUser.requireAccessTo(proposal);
-            // A save on a proposal that is currently under revision is only a
-            // resubmission when the request actually carries a submission status. A
-            // draft save (Save Draft, or any request without a submission status) stores
-            // the edits and leaves the revision state, its revision number and its
-            // deadline untouched, so the Proponent can keep editing before submitting.
+            // Only a request carrying a submission status is a resubmission; a draft
+            // save leaves revision state, number and deadline untouched.
             if (proposalVersionService.isRevisionStatus(proposal.getStatus())
                     && ProposalStatus.isSubmissionRequest(request.getStatus())) {
                 isRevisionResubmission = true;
@@ -602,25 +508,20 @@ public class ProposalService {
             proposal.setProponent(resolveOwnerForNewProposal(request));
         }
 
-        // The status the proposal had before this save. Notifications are raised only for
-        // a real transition, so re-saving an already submitted draft (an attachment, a
-        // late field edit) cannot send the "submitted" or any later notification twice.
+        // Notifications are raised only for a real status transition, so re-saving an
+        // already submitted draft cannot duplicate them.
         String previousStatus = ProposalStatus.normalize(proposal.getStatus());
 
-        // Validate the requested status after the access/ownership checks but before any
-        // write. An unsupported value (for example a typo sent by a client or integration)
-        // is a request error, so it fails with the controller's readable 400 instead of
-        // reaching PostgreSQL and appearing as a status foreign-key violation. Both
-        // submission spellings are accepted and stored as FOR REVIEW.
+        // Validate before writing so an unsupported status returns a readable 400
+        // instead of a PostgreSQL foreign-key violation. Both submission spellings are
+        // stored as FOR REVIEW.
         String requestedStatus = ProposalStatus.toStoredStatus(request.getStatus());
         if (requestedStatus != null) {
             ProposalStatus.requireSupportedStatus(requestedStatus);
         }
 
-        // Proposal Announcement gatekeeper (server-side enforcement): new proposals and
-        // final submissions are only accepted while a proposal announcement is active.
-        // Revision resubmissions belong to the review lifecycle of an already
-        // submitted proposal and remain allowed outside an active announcement.
+        // Announcement gatekeeper: new proposals and final submissions require an active
+        // announcement; revision resubmissions of an already submitted proposal do not.
         boolean isSubmission = ProposalStatus.isSubmissionRequest(request.getStatus());
 
         // The "Address *" / "Contact *" sections are validated again here, so a
@@ -631,10 +532,7 @@ public class ProposalService {
             validateCooperatingAgencies(request);
         }
         ProposalAnnouncement activeAnnouncement = null;
-        // The Call for Proposal the proponent selected in step 1 of the Create Proposal
-        // workflow. When it is sent, that selection wins over the implicit "currently
-        // active" announcement, so a proposal can never end up under a different call
-        // than the one the proponent chose.
+        // An explicit call selection wins over the implicit active announcement.
         Long selectedAnnouncementId = request.getProposalAnnouncementId();
         boolean hasSelectedCall = selectedAnnouncementId != null;
 
@@ -652,12 +550,8 @@ public class ProposalService {
             proposal.setProposalAnnouncementId(activeAnnouncement.getId());
         }
 
-        // The selected call is validated whenever it is actually used or changed -
-        // creating the proposal, submitting it, or pointing an existing draft at another
-        // call - so a closed, cancelled or not-yet-open call is refused instead of being
-        // silently accepted. Re-saving a draft that already carries its (possibly closed)
-        // call stays possible, exactly as before; the gatekeeper above still blocks the
-        // final submission of such a draft.
+        // Validate the selected call when it is used or changed; re-saving a draft that
+        // already carries its (possibly closed) call stays possible.
         if (hasSelectedCall && !isRevisionResubmission
                 && (isNewProposal || isSubmission
                         || !selectedAnnouncementId.equals(proposal.getProposalAnnouncementId()))) {
@@ -665,15 +559,12 @@ public class ProposalService {
                     proposalAnnouncementService.requireOpenAnnouncement(selectedAnnouncementId).getId());
         }
 
-        // Generate proposal code and document ID for new proposals
         if (isNewProposal) {
             String proposalCode = generateNextProposalCode();
             proposal.setProposalCode(proposalCode);
             proposal.setRevisionNumber(0);
             proposal.setDocumentId(generateDocumentId(proposalCode, 0));
         }
-        // Increment revision number and regenerate document ID for revision
-        // resubmissions
         else if (isRevisionResubmission) {
             int newRevisionNumber = (proposal.getRevisionNumber() != null ? proposal.getRevisionNumber() : 0) + 1;
             proposal.setRevisionNumber(newRevisionNumber);
@@ -689,18 +580,14 @@ public class ProposalService {
             proposal.setProponent(proponent);
         }
 
-        // Standard properties
         proposal.setProgramTitle(request.getProgramTitle());
         proposal.setProjectTitle(request.getProjectTitle());
         // Person names are stored in the one RPIS format (see PersonNameFormatter), so a
         // client that bypasses the browser cannot save an all-uppercase or lowercase name.
         proposal.setProjectLeader(PersonNameFormatter.format(request.getProjectLeader()));
         proposal.setProjectLeaderSex(request.getProjectLeaderSex());
-        // Project duration is selected by the proponent (12, 24 or 36 months). It is
-        // validated server-side (not only by the frontend dropdown) so a modified API
-        // request cannot persist an unsupported value on a new proposal or on a draft
-        // that is still being prepared. Proposals already in the review lifecycle
-        // (e.g. revision resubmissions) keep their existing duration handling.
+        // Validated server-side on new proposals and drafts; proposal in review keep
+        // their existing duration handling.
         boolean applySelectedDuration = isNewProposal
                 || proposal.getStatus() == null
                 || "DRAFT".equalsIgnoreCase(proposal.getStatus());
@@ -749,19 +636,13 @@ public class ProposalService {
         if (request.getBeneficiariesFileName() != null) {
             proposal.setBeneficiariesFileName(request.getBeneficiariesFileName());
         }
-        // The endorsement document of the Certification & Endorsement step ("Endorsed
-        // By"): only its display name travels in the request, and only when the client
-        // sends it, so a save that does not mention the document never blanks a stored
-        // one (the bytes and the stored path are set by #attachEndorsementDocument).
+        // Display name only; bytes and stored path come from #attachEndorsementDocument.
         if (request.getEndorsementFileName() != null) {
             proposal.setEndorsementFileName(request.getEndorsementFileName());
         }
         proposal.setSustainability(request.getSustainability());
 
-        // "Submitted By" / "Endorsed By" of the Certification & Endorsement step. Each
-        // value is only written when the request carries it, so a partial save (the
-        // revision form, an integration) preserves what was already stored; an explicit
-        // empty string still clears a field the proponent emptied.
+        // Written only when carried by the request; an explicit empty string clears.
         if (request.getSubmittedByName() != null) {
             proposal.setSubmittedByName(PersonNameFormatter.format(request.getSubmittedByName()));
         }
@@ -781,12 +662,8 @@ public class ProposalService {
             proposal.setEndorsedByDate(request.getEndorsedByDate());
         }
 
-        // Section 19 - the interactive GAD Checklist 2. Only when the client sends one (a
-        // legacy client that only sends the file leaves the stored checklist untouched). The
-        // total, interpretation and completion state are RECALCULATED here from the responses,
-        // never trusted from the client, and the total is mirrored onto the legacy gadScore
-        // column so the existing screens and exports keep working. A checklist submitted with
-        // a non-draft status must be complete.
+        // Section 19 - GAD Checklist 2. Total and completion are recalculated here,
+        // never trusted from the client, and mirrored onto legacy gadScore.
         GadChecklistData incomingChecklist = request.getGadChecklist();
         boolean hadStoredChecklist = proposal.getGadChecklist() != null;
         if (incomingChecklist != null) {
@@ -868,43 +745,33 @@ public class ProposalService {
             proposal.setStatus(ProposalStatus.DRAFT);
         }
 
-        // Record the actual submission event. It is written only when this save moves the
-        // proposal into FOR REVIEW from a non-submitted state (a brand-new submission or a
-        // revision resubmission), so editing an already submitted proposal, an attachment
-        // upload, or a later review action never rewrites the original submission date.
+        // Only a transition into FOR REVIEW records the submission date, so later edits
+        // never overwrite it.
         if (ProposalStatus.isForReview(proposal.getStatus())
                 && !ProposalStatus.isForReview(previousStatus)) {
             proposal.setSubmittedAt(LocalDateTime.now());
         }
 
-        // Dates parsing
         try {
             if (request.getStartDate() != null && !request.getStartDate().isEmpty()) {
                 proposal.setStartDate(LocalDate.parse(request.getStartDate()));
             }
         } catch (DateTimeParseException e) {
-            // Ignore format issues or log
         }
         try {
             if (request.getEndDate() != null && !request.getEndDate().isEmpty()) {
                 proposal.setEndDate(LocalDate.parse(request.getEndDate()));
             }
         } catch (DateTimeParseException e) {
-            // Ignore
         }
 
-        // Project period: the End Date is calculated by the system (the selected duration
-        // added to the start date - see validateProjectPeriod). Enforced here as well as in
-        // the form, so a modified API request cannot store another date. Only proposals that
-        // are still being prepared are checked, exactly like the duration rule above.
+        // End Date is computed from start + duration (see validateProjectPeriod), enforced
+        // here too so an API request cannot store another date.
         if (applySelectedDuration) {
             validateProjectPeriod(proposal.getStartDate(), proposal.getEndDate(), proposal.getDuration());
         }
 
-        // Section 23 (Literature Cited). The form sends the plain-text rendering of
-        // every reference and the structured entries behind it. A client that does not
-        // send them (null) leaves the stored value untouched, so a partial update can
-        // never wipe the literature cited.
+        // Section 23 (Literature Cited): null leaves stored values untouched.
         if (request.getReferencesText() != null) {
             proposal.setReferencesText(request.getReferencesText().trim());
         }
@@ -926,11 +793,8 @@ public class ProposalService {
             proposal.setReferencesText(sb.toString().trim());
         }
 
-        // Priority Agendas (section 05): the keys the proposal already stores are
-        // captured before the child list is cleared below. They are what lets a revision
-        // resubmit an agenda that belongs to an older (now deactivated) framework
-        // without ever letting a client introduce an unknown or inactive key. The list is
-        // only consulted when the request actually sends the section.
+        // Stored keys captured before clearing: they let a revision resubmit an agenda
+        // from an older (now deactivated) framework.
         List<String> storedAgendaKeys = request.getPriorityAgenda() != null
                 ? proposal.getPriorityAgendas().stream()
                         .map(ProposalPriorityAgenda::getAgendaKey)
@@ -938,11 +802,8 @@ public class ProposalService {
                         .toList()
                 : List.of();
 
-        // Clear existing child lists to overwrite (cascade all + orphan removal takes
-        // care of orphans). Each list is cleared ONLY when the request carries it: a
-        // client that does not edit a section (a partial save, the revision form, an
-        // integration) must never delete rows it never mentioned. The limitations table
-        // is handled separately below for the same reason.
+        // Each child list is cleared only when the request carries it, so a partial save
+        // never deletes rows it did not mention.
         if (request.getSites() != null) {
             proposal.getSites().clear();
         }
@@ -965,20 +826,14 @@ public class ProposalService {
         // Save parent proposal to generate ID if new
         proposal = proposalRepository.save(proposal);
 
-        // Cooperating Agencies (section 02). The checklist sends the ids of the
-        // agencies selected from the shared directory, so the selection is stored
-        // relationally in proposal_cooperating_agencies while the text column every
-        // existing screen reads is derived from the resolved names - the two can
-        // therefore never drift apart. A client that predates the checklist (the
-        // revision form before this change, integrations) sends only the text, which
-        // was stored above and is left untouched.
+        // Selection is stored relationally and the legacy text column derived from it,
+        // so the two cannot drift; old clients send only the text.
         if (request.getCooperatingAgencyIds() != null) {
             List<CooperatingAgency> selectedAgencies = cooperatingAgencyService
                     .replaceSelection(proposal, request.getCooperatingAgencyIds());
             proposal.setCooperatingAgencies(CooperatingAgencyService.describeSelection(selectedAgencies));
         }
 
-        // Sites
         if (request.getSites() != null) {
             for (ProposalRequest.SiteDTO s : request.getSites()) {
                 ProposalSite site = new ProposalSite(null, proposal, s.getCountry(), s.getRegion(), s.getProvince(),
@@ -987,7 +842,6 @@ public class ProposalService {
             }
         }
 
-        // LogFrames
         if (request.getLogFrame() != null) {
             for (ProposalRequest.LogFrameDTO lf : request.getLogFrame()) {
                 ProposalLogFrame logFrame = new ProposalLogFrame(null, proposal, lf.getOutcome(), lf.getOutput());
@@ -995,12 +849,8 @@ public class ProposalService {
             }
         }
 
-        // Personnel (section 24). The "% Time Devoted" column holds a percentage, so
-        // every value is normalized to the plain number the field stores - a legacy
-        // "50 %" becomes "50" and a value outside 0-100 is capped - before it is written.
-        // A value that is not a number at all (only a legacy record can hold one) is
-        // rejected when the proposal is being submitted and kept as it is on a draft, so
-        // an old draft can always still be saved.
+        // Section 24 "% Time Devoted" values are normalized to a plain 0-100 number;
+        // a non-number is rejected on submission but kept on a draft.
         if (request.getPersonnel() != null) {
             int position = 0;
             for (ProposalRequest.PersonnelDTO p : request.getPersonnel()) {
@@ -1012,7 +862,6 @@ public class ProposalService {
             }
         }
 
-        // Budget
         if (request.getBudget() != null) {
             for (ProposalRequest.BudgetDTO b : request.getBudget()) {
                 ProposalBudget budget = new ProposalBudget(null, proposal, b.getAgency(), b.getPs(), b.getMooe(),
@@ -1021,7 +870,6 @@ public class ProposalService {
             }
         }
 
-        // Other Projects
         if (request.getOtherProjects() != null) {
             for (ProposalRequest.OtherProjectDTO op : request.getOtherProjects()) {
                 ProposalOtherProject otherProject = new ProposalOtherProject(null, proposal, op.getTitle(),
@@ -1042,11 +890,8 @@ public class ProposalService {
             }
         }
 
-        // Priority Agendas (section 05). Every submitted key is validated against the
-        // configured master data: the active framework's active agendas plus the agendas
-        // this proposal already stores (so a revision of a proposal submitted under an
-        // older framework keeps working). An unknown or inactive key is rejected with a
-        // readable 400 instead of being persisted.
+        // Section 05: keys must exist in active master data or in this proposal's stored
+        // keys; unknown or inactive keys get a 400.
         if (request.getPriorityAgenda() != null) {
             Set<String> allowedAgendaKeys = priorityAgendaService.allowedProposalKeys(storedAgendaKeys);
             for (Map.Entry<String, ProposalRequest.PriorityAgendaDTO> entry : request.getPriorityAgenda().entrySet()) {
@@ -1067,15 +912,12 @@ public class ProposalService {
         // Save again to cascade save child collections
         proposal = proposalRepository.save(proposal);
 
-        // Record this submission in the immutable version history (original submission
-        // or a revision). Previous versions are preserved and never overwritten.
+        // Versions are immutable; previous versions are never overwritten.
         if (proposalVersionService.isSubmissionStatus(proposal.getStatus())) {
             proposalVersionService.recordSubmission(proposal, isRevisionResubmission, revisionRemarks);
         }
 
-        // A revision resubmission closes the open remark round: the feedback the
-        // reviewer gave for the previous cycle becomes history and the next review
-        // cycle starts a fresh round, so nothing is ever overwritten.
+        // A resubmission closes the open remark round so prior feedback becomes history.
         if (isRevisionResubmission) {
             proposalSectionRemarkService.closeActiveRound(proposal);
         }
@@ -1095,9 +937,8 @@ public class ProposalService {
     }
 
     /**
-     * Resolves the owner of a brand-new proposal. A Faculty Proponent is always the
-     * authenticated caller; privileged roles may create a proposal on behalf of a
-     * specified proponent.
+     * Proponents always own new proposals; privileged roles may create on behalf of
+     * another proponent.
      */
     private User resolveOwnerForNewProposal(ProposalRequest request) {
         if (!currentUser.isPrivileged()) {
@@ -1127,17 +968,9 @@ public class ProposalService {
     }
 
     /**
-     * The calculated End Date rule: the End Date is the start date plus the selected number
-     * of months, keeping the day of the month and using the last valid day when the target
-     * month is shorter (31 January + 1 month = 28 February). A 12-month project starting on
-     * 1 October 2026 therefore ends on 1 October 2027.
-     *
-     * <p>The same rule calculates the field in the Create Proposal form
-     * ({@code src/utils/projectDates.js}), so the form and the server always agree; a
-     * modified API request cannot store a different date.</p>
-     *
-     * <p>Only the ordering rule is applied when a proposal carries a duration that is not one
-     * of the supported options, because no end date can be derived from it.</p>
+     * End Date is start date plus the selected months, clamped to the last valid day
+     * (matches {@code src/utils/projectDates.js}). Unsupported durations only get the
+     * ordering check.
      */
     private void validateProjectPeriod(LocalDate startDate, LocalDate endDate, String duration) {
         if (startDate == null || endDate == null) {
@@ -1272,11 +1105,8 @@ public class ProposalService {
 
     /**
      * OVCRIGE routes a REC-approved proposal to OVCAF for budget validation (Path A).
-     *
-     * <p>This is the only place the "budget is required" classification is set at the
-     * routing stage; OVCAF then validates the budget and hands the proposal to OC. The
-     * classification is preserved when OVCAF forwards it, so OC always knows which path
-     * the proposal followed.
+     * This is the only place the budget-required classification is set; OVCAF preserves
+     * it when forwarding to OC.
      */
     @Transactional
     public Proposal forwardToOvcaf(Long proposalId) {
@@ -1304,14 +1134,8 @@ public class ProposalService {
     }
 
     /**
-     * Forwards a proposal to the Chancellor's Office for final approval.
-     *
-     * <p>OVCRIGE performs this transition at its second stage, when REC has approved
-     * and the proposal needs no budget validation (Path B); the proposal is marked as
-     * not requiring budget. OVCAF never routes: its hand-off to OC is the
-     * APPROVED_ENDORSED validation decision, which stores the budget decision and moves
-     * the proposal to FOR_OC_APPROVAL in the same audited transaction. In both paths OC
-     * is the final approving authority and records the Special Order.
+     * OVCRIGE forwards a REC-approved proposal needing no budget validation (Path B) to
+     * OC. OVCAF never routes here; its hand-off to OC is the APPROVED_ENDORSED decision.
      */
     @Transactional
     public Proposal forwardToOc(Long proposalId) {
@@ -1349,26 +1173,16 @@ public class ProposalService {
             "APPROVED", "RELEASED", "COMPLETED");
 
     /**
-     * A reviewing office rejects a proposal.
-     *
-     * <p>Every rejection is centralized in this one method so no office can deliver a
-     * rejection to the Proponent on its own:
+     * A reviewing office rejects a proposal; centralized so offices cannot bypass the
+     * rejection chain:
      * <ul>
-     *   <li>ORPS (RPS Admin / Staff) makes the final decision: the proposal becomes
-     *       {@code REJECTED} and the Proponent is notified;</li>
-     *   <li>OVCRIGE, REC, OVCAF and any other reviewing office hand the record to ORPS as
-     *       {@code RETURNED_TO_RPS} with {@code return_kind='REJECTION'} and the rejecting
-     *       office recorded. Only ORPS is notified; ORPS then forwards the decision
-     *       through {@link #finalizeRejection(Long, String)}.</li>
-     *   <li>OC is the last approving authority, so its rejection at
-     *       {@code FOR_OC_APPROVAL} is final: the proposal becomes {@code REJECTED}, the
-     *       decision stays at OC, and the Proponent is notified. It is never handed to
-     *       ORPS.</li>
+     *   <li>ORPS finalizes directly to {@code REJECTED} and notifies the Proponent;</li>
+     *   <li>other reviewing offices return the record to ORPS as
+     *       {@code RETURNED_TO_RPS} with {@code return_kind='REJECTION'}; ORPS then
+     *       forwards through {@link #finalizeRejection(Long, String)};</li>
+     *   <li>OC's rejection at {@code FOR_OC_APPROVAL} is final and never handed to ORPS.</li>
      * </ul>
-     *
-     * <p>Remarks are mandatory. They are stored on the proposal, in the audited status
-     * history and in the ORPS notification, so ORPS can review the rejection before
-     * communicating it.
+     * Remarks are mandatory and stored on the proposal, status history and notification.
      */
     @Transactional
     public Proposal rejectProposal(Long proposalId, String remarks) {
@@ -1418,14 +1232,7 @@ public class ProposalService {
         return saved;
     }
 
-    /**
-     * OC rejects a proposal at its own final-approval stage.
-     *
-     * <p>The Chancellor's Office is the last approving authority, so its rejection is
-     * final: the proposal becomes {@code REJECTED} with the OC decision recorded for the
-     * timeline, and the Proponent is notified directly. Unlike a reviewing office's
-     * rejection, it is not handed off to ORPS.</p>
-     */
+    /** OC's rejection is final, notified directly to the Proponent and not handed to ORPS. */
     private Proposal rejectAsOc(Long proposalId, String reason) {
         Proposal proposal = proposalRepository.findByIdForUpdate(proposalId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proposal not found."));
@@ -1507,15 +1314,9 @@ public class ProposalService {
     }
 
     /**
-     * RPS endorses a submitted proposal to OVCRIGE.
-     *
-     * <p>The proposal row is locked for the duration of the transaction, so a repeated
-     * click (or two concurrent requests) is serialized: the second request sees the
-     * already stored {@code ENDORSED} status and returns without writing a second
-     * notification. Only the existing submitted state ({@code FOR REVIEW}, or the legacy
-     * {@code SUBMITTED} spelling) may be endorsed - any other status is refused instead of
-     * silently advancing a proposal that is not awaiting RPS's decision. The notification
-     * that tells OVCRIGE about the endorsement is written in the same transaction as the
+     * RPS endorses a submitted proposal to OVCRIGE. Row lock serializes repeated clicks
+     * (second sees {@code ENDORSED} and returns). Only submitted states ({@code FOR REVIEW}
+     * or legacy {@code SUBMITTED}) may be endorsed. Notification is written in the same
      * status change, so a failure leaves neither a partial status nor a stray notification
      * behind.
      *
@@ -1924,12 +1725,7 @@ public class ProposalService {
         });
     }
 
-    /**
-     * The real format of an uploaded Special Order document: the extension must be
-     * PDF, DOC or DOCX, a declared media type (when the client sends one) must belong
-     * to that format, and the first bytes must carry the matching signature. A file
-     * that merely has a {@code .pdf} name is therefore rejected.
-     */
+    /** Validates extension, declared media type and magic bytes; returns the detected format. */
     private String readSpecialOrderFileFormat(MultipartFile file, byte[] bytes) {
         String original = file.getOriginalFilename();
         String name = original == null ? "" : original.replace('\\', '/');
@@ -2028,13 +1824,10 @@ public class ProposalService {
         recordStatusChange(proposal, previousStatus, "RETURNED_TO_RPS", remarks);
         proposal = proposalRepository.save(proposal);
 
-        // Persist the per-section remarks for this revision round (if any).
         proposalSectionRemarkService.recordReturnRemarks(
                 proposal, sectionRemarks, returnedByOffice, returnedByUserId, returnedByName);
 
-        // Notify RPS to review and forward the revision request, and tell the Proponent
-        // their proposal was returned for revision (the office and its remarks travel
-        // with the message). RPS forwarding later adds the deadline as a second event.
+        // RPS forwarding later adds the deadline as a second event.
         proposalNotificationPolicy.notifyForStatus(proposal);
         proposalNotificationPolicy.notifyProponentRevisionReturned(proposal, returnedByOffice);
 
@@ -2042,16 +1835,8 @@ public class ProposalService {
     }
 
     /**
-     * The Chancellor's Office returns a proposal to ORPS (RPS) instead of deciding it.
-     *
-     * <p>The destination is ORPS, the office that owns the proposal's processing, using
-     * the existing {@code RETURNED_TO_RPS} state that every reviewing office already uses
-     * to hand a record back. ORPS reviews the remarks and forwards the revision to the
-     * Proponent through the established workflow. The transition is recorded in
-     * {@code proposal_status_history} with its actor, remarks and time. ORPS is notified
-     * through the existing RETURNED_TO_RPS recipient rule, and the Proponent is told the
-     * proposal was returned for revision (naming the office and its remarks) so they are
-     * not left waiting for ORPS to forward it.
+     * OC returns a proposal to ORPS ({@code RETURNED_TO_RPS}). ORPS forwards it to the
+     * Proponent; the Proponent is also notified directly so they are not left waiting.
      */
     @Transactional
     public Proposal returnToOrps(Long proposalId, String remarks) {
@@ -2107,17 +1892,10 @@ public class ProposalService {
             "ENDORSED", "UNDER_REVIEW", "REC_APPROVED", "OVC_APPROVED");
 
     /**
-     * OVCRIGE rejects a proposal by returning it to ORPS (RPS), not by closing it.
-     *
-     * <p>The target is the existing {@code RETURNED_TO_RPS} state - the same state a
-     * reviewing office uses to hand a record back to ORPS. The rejection reason is
-     * stored in both {@code remarks} and {@code return_remarks}, the transition is
-     * written to {@code proposal_status_history}, and only ORPS is notified. The
-     * Proponent is deliberately not notified here: ORPS reviews the rejection and
-     * forwards the final decision through {@link #finalizeRejection(Long, String)}.
-     *
-     * <p>The row is locked so a repeated click (or two concurrent requests) cannot
-     * create a second history row or a duplicate ORPS notification.
+     * OVCRIGE rejects a proposal by returning it to ORPS ({@code RETURNED_TO_RPS}), not
+     * closing it. Only ORPS is notified; it finalizes via
+     * {@link #finalizeRejection(Long, String)}. Row lock prevents duplicate history or
+     * notifications on retries.
      */
     @Transactional
     public Proposal rejectToRps(Long proposalId, String remarks) {
@@ -2164,13 +1942,9 @@ public class ProposalService {
     }
 
     /**
-     * ORPS completes an OVCRIGE rejection by closing the proposal and informing the
-     * Proponent. Only a proposal returned to ORPS by OVCRIGE can be finalized this way;
-     * a revision return continues through the existing forward-revision workflow.
-     *
-     * <p>The OVCRIGE reason is preserved in {@code return_remarks}; an optional ORPS
-     * note is appended to {@code remarks} so the Proponent's notification carries the
-     * full explanation. The transition is recorded in the proposal's status history.
+     * ORPS finalizes an OVCRIGE rejection into {@code REJECTED}. A revision return
+     * continues through the forward-revision workflow instead. The OVCRIGE reason is
+     * kept in {@code return_remarks}; an optional ORPS note is appended to {@code remarks}.
      */
     @Transactional
     public Proposal finalizeRejection(Long proposalId, String remarks) {
@@ -2250,11 +2024,7 @@ public class ProposalService {
         proposal.getStatusHistory().add(entry);
     }
 
-    /**
-     * RPS-only action: set the revision deadline and forward the revision request to
-     * the Proponent. Also used when RPS itself returns a proposal during its own
-     * review (RPS is the forwarder, so it records remarks + deadline in one step).
-     */
+    /** Sets the revision deadline and forwards the revision request to the Proponent. */
     @Transactional
     public Proposal forwardRevisionToProponent(Long id, String deadline, String notes,
                                                Long forwardedByUserId, String forwardedByName,
@@ -2264,11 +2034,8 @@ public class ProposalService {
     }
 
     /**
-     * RPS-only action: set the revision deadline and forward the revision request to
-     * the Proponent. Also used when RPS itself returns a proposal during its own
-     * review (RPS is the forwarder, so it records remarks + deadline in one step).
-     * Section-specific remarks added by RPS are appended to the round already opened
-     * by the returning office, so both offices' feedback stays visible per section.
+     * Sets the revision deadline and forwards to the Proponent. RPS section remarks are
+     * appended to the returning office's open round, keeping both visible per section.
      */
     @Transactional
     public Proposal forwardRevisionToProponent(Long id, String deadline, String notes,
@@ -2310,8 +2077,6 @@ public class ProposalService {
 
         proposal = proposalRepository.save(proposal);
 
-        // Append RPS's own per-section remarks (if any) to the open revision round so
-        // the Proponent sees the office feedback and the RPS feedback together.
         proposalSectionRemarkService.recordForwardRemarks(
                 proposal, sectionRemarks, "RPS", forwardedByUserId, forwardedByName);
 
@@ -2368,23 +2133,9 @@ public class ProposalService {
     }
 
     /**
-     * Creates a brand-new DRAFT proposal by reusing the reusable content of an
-     * existing proposal.
-     * <p>
-     * The copy is an independent record: it receives its own proposal code and
-     * document id from the existing sequence allocation, its child rows are fresh
-     * copies bound to the new proposal, and none of the original proposal's workflow
-     * state (status, revision metadata, review remarks, approval/SO data, reports,
-     * notifications or submission history) is carried over. Uploaded attachments are
-     * intentionally not carried over either, because those files belong to the
-     * original proposal and the new-proposal form cannot prefill them — the proponent
-     * re-uploads them before submitting.
-     * <p>
-     * The original's status never decides whether it can be copied: the copy is a
-     * private DRAFT that starts the normal submission workflow from scratch, so
-     * reusing the content of a rejected, pending, under-review, approved or
-     * returned-for-revision proposal is always allowed. Only authorization is
-     * checked here - a proponent can only copy their own proposal.
+     * Creates an independent DRAFT copied from an existing proposal: own code/document
+     * id, fresh child rows, no workflow state or attachments carried over (proponent
+     * re-uploads them). Any source status may be copied; only ownership is checked.
      *
      * @param sourceId       id of the proposal to copy
      * @param announcementId id of the Call for Proposal the copy belongs to
@@ -2393,20 +2144,15 @@ public class ProposalService {
     @Transactional
     public Proposal duplicateProposal(Long sourceId, Long announcementId) {
         Proposal source = getProposalById(sourceId);
-        // Ownership is enforced server-side: a Proponent can never duplicate a
-        // proposal they are not authorized to access by manipulating the request.
         currentUser.requireAccessTo(source);
 
-        // A proposal whose proponent record was deleted has no owner, so a duplicate
-        // could never be reached by anyone. Fail instead of creating an orphan record.
+        // A proposal with no proponent would produce an orphan duplicate.
         if (source.getProponent() == null) {
             throw new IllegalStateException(
                     "This proposal has no proponent on record and cannot be duplicated.");
         }
 
-        // The Call for Proposal the proponent selected in the picker: without it no copy
-        // is created, and the call is validated with the same rule the submission
-        // gatekeeper uses (it must exist and still be open for submissions).
+        // Selected call is validated with the same open-call rule as submission.
         if (announcementId == null) {
             throw new IllegalArgumentException(
                     "Please select a call for proposal before making a copy.");
@@ -2414,11 +2160,7 @@ public class ProposalService {
         ProposalAnnouncement announcement = proposalAnnouncementService.requireOpenAnnouncement(announcementId);
 
         Proposal copy = new Proposal();
-        // The duplicate belongs to the same proponent so it stays in their workspace.
         copy.setProponent(source.getProponent());
-        // It belongs to the call the proponent selected, so it is listed under that call
-        // in their own workspace and in the RPS views, and its submission is validated
-        // against the same call.
         copy.setProposalAnnouncementId(announcement.getId());
         copy.setStatus("DRAFT");
         copy.setRevisionNumber(0);
@@ -2440,14 +2182,6 @@ public class ProposalService {
         return proposalRepository.save(copy);
     }
 
-    /**
-     * Copies only the content fields that are meaningful to reuse. Workflow fields
-     * (status, identifiers, revision/SO/approval metadata, remarks) are intentionally
-     * excluded and set explicitly by {@link #duplicateProposal(Long, Long)}, and uploaded
-     * attachment references (review/roadmap/beneficiaries/GAD file names) are left
-     * blank because those files belong to the original proposal and must be uploaded
-     * again on the copy.
-     */
     /** Longest accepted value per structured address part (mirrors the columns). */
     static final int ADDRESS_PART_MAX_LENGTH = 120;
     /** Longest accepted contact type / contact value (mirrors the columns). */
@@ -2469,20 +2203,9 @@ public class ProposalService {
     private static final Pattern CONTACT_NUMBER_PATTERN = Pattern.compile("^\\+?[()\\d\\s.-]*$");
 
     /**
-     * Server-side validation of the "Address *" and "Contact *" sections.
-     * <p>
-     * The form validates the same rules, but a request can also arrive from a
-     * client that skips that validation, so the values are checked again before a
-     * proposal is submitted: the address must be complete for the Philippine
-     * administrative hierarchy (see {@link #validateAddressHierarchy}) and the
-     * contact must match its selected type. Only what the client actually sends is
-     * validated: a client that predates the split (the revision form) sends neither
-     * section and its legacy {@code address} text keeps working unchanged.
-     * <p>
-     * The Address section is Philippine-only, so the country is not a question any
-     * more: a request that sends the address parts without a country is valid and
-     * the country is stored as the Philippines (see
-     * {@link #addressCountryOrDefault}).
+     * Server-side validation of the "Address *" and "Contact *" sections. Only
+     * sections sent by the client are validated; the address is Philippine-only, so a
+     * missing country defaults to the Philippines ({@link #addressCountryOrDefault}).
      */
     static void validateAddressAndContact(ProposalRequest request) {
         boolean addressSupplied = request.getAddressCountry() != null
@@ -2523,15 +2246,8 @@ public class ProposalService {
     }
 
     /**
-     * Server-side check of the "Cooperating Agencies" section (section 02): a
-     * submitted proposal must name at least one agency from the shared directory.
-     * The ids themselves are validated against the directory when the selection is
-     * stored ({@link CooperatingAgencyService#replaceSelection}), so a request can
-     * never point a proposal at an agency that does not exist.
-     * <p>
-     * A client that predates the checklist sends only the legacy text and keeps its
-     * existing behaviour: the form still requires that text, and nothing here
-     * overrides it.
+     * Section 02: when ids are sent, at least one agency must be selected. Directory
+     * existence is validated in {@link CooperatingAgencyService#replaceSelection}.
      */
     static void validateCooperatingAgencies(ProposalRequest request) {
         if (request.getCooperatingAgencyIds() == null) {
@@ -2558,21 +2274,9 @@ public class ProposalService {
     public static final List<String> RISK_LEVELS = List.of("High", "Medium", "Low");
 
     /**
-     * Validates and normalizes the structured Risk Management Plan (section 21) of a
-     * request.
-     * <ul>
-     *   <li>A row whose four fields are all empty carries no information (the form seeds
-     *       one empty row for a new proposal) and is dropped instead of being stored as an
-     *       empty entry.</li>
-     *   <li>{@code likelihood} and {@code impact} must be High, Medium or Low. An
-     *       unsupported value is rejected with the row number, so a modified API request
-     *       cannot store what the dropdowns never offer.</li>
-     *   <li>Every field of a row that is being <em>submitted</em> must be filled in:
-     *       whitespace-only text counts as empty. A draft is saved while the proponent is
-     *       still filling the table in, so a partial row is kept there (exactly like the
-     *       other required sections of the form, which the backend also only enforces on
-     *       submission).</li>
-     * </ul>
+     * Validates and normalizes the structured Risk Management Plan (section 21). Empty
+     * rows are dropped; likelihood/impact must be High, Medium or Low; all fields are
+     * required on submission, while partial rows are kept on a draft.
      */
     static List<RiskManagementEntry> validateRiskManagement(List<ProposalRequest.RiskManagementDTO> rows,
             boolean submission) {
@@ -2663,20 +2367,9 @@ public class ProposalService {
     }
 
     /**
-     * Normalizes one "% Time Devoted" value (section 24) to the plain number the column
-     * stores.
-     *
-     * <ul>
-     *   <li>A blank value stays blank, so an empty row is not turned into "0".</li>
-     *   <li>A percentage symbol, spacing and a trailing decimal point are removed, so a
-     *       legacy "50 %" becomes "50" and the symbol can never be stored twice.</li>
-     *   <li>A value outside 0-100 is capped, so the column can never hold a negative
-     *       percentage or more than 100% even when a client bypasses the form.</li>
-     *   <li>A value that is not a number at all is rejected while the proposal is being
-     *       submitted (the message names the row). A draft keeps it exactly as it was,
-     *       because only a legacy record can hold such a value and saving an old draft
-     *       must never fail or silently rewrite it.</li>
-     * </ul>
+     * Normalizes one "% Time Devoted" value (section 24) to a plain 0-100 number.
+     * Blank stays blank; "%", spacing and trailing "." are stripped; non-numbers are
+     * rejected on submission but kept as-is on a draft.
      */
     static String normalizeTimeDevoted(String value, int position, boolean submission) {
         String trimmed = trimToNull(value);
@@ -2713,17 +2406,9 @@ public class ProposalService {
     }
 
     /**
-     * The parts of the address must actually belong to each other: a province of
-     * another region, a city of another province or a district of another area
-     * would otherwise be stored as a valid-looking address.
-     * <p>
-     * The check runs against the same PSGC extract the form's dropdowns are built
-     * from ({@link PhilippineAddressCatalog}). The Address section is
-     * Philippine-only, so a request that omits the country is checked as a
-     * Philippine address ({@link #addressCountryOrDefault}); a country that is sent
-     * is still verified, and a country other than the Philippines has no structured
-     * hierarchy in RPIS - its parts are typed in by hand - so it keeps the simpler
-     * rule that a province or a district identifies the area.
+     * Ensures address parts belong to each other against the PSGC catalog
+     * ({@link PhilippineAddressCatalog}). Foreign addresses have no structured
+     * hierarchy, so they only require a province or district.
      */
     static void validateAddressHierarchy(ProposalRequest request) {
         String country = addressCountryOrDefault(request);
@@ -2747,14 +2432,8 @@ public class ProposalService {
     }
 
     /**
-     * Sites of Implementation are Philippine-only.
-     *
-     * <p>The form offers only the Philippines, but a request can arrive from a client
-     * that skips the browser, so every submitted site is checked again before the
-     * proposal is accepted. A blank country means the Philippines, exactly like the
-     * Address section. No other site part is validated here: the existing location
-     * data drives the dropdowns, and adding new rules to unrelated site fields would
-     * change their requirements.</p>
+     * Sites of Implementation are Philippine-only; a blank country means the
+     * Philippines. Re-checked server-side because clients can bypass the form.
      */
     static void validateSiteCountries(ProposalRequest request) {
         if (request == null || request.getSites() == null) {
@@ -2771,14 +2450,7 @@ public class ProposalService {
         }
     }
 
-    /**
-     * The country of the "Address *" section.
-     * <p>
-     * RPIS handles Philippine addresses only: the form has no country control, so a
-     * request that sends the address parts without a country means the Philippines.
-     * A country that is sent is used as it is, which keeps a proposal saved while
-     * the control still existed editable.
-     */
+    /** Country of the "Address *" section; defaults to the Philippines because RPIS handles Philippine addresses only. */
     static String addressCountryOrDefault(ProposalRequest request) {
         String country = request == null ? null : trimToNull(request.getAddressCountry());
         return country == null ? PhilippineAddressCatalog.PHILIPPINES : country;
@@ -2806,24 +2478,10 @@ public class ProposalService {
     }
 
     /**
-     * Maps the "Address *" and "Contact *" sections of the Create Proposal form
-     * (which replace the single "Address / Contact" field).
-     * <p>
-     * The structured columns are only written when the caller actually sends
-     * them: a client that predates the split (the revision form, integrations)
-     * sends no such values, and its {@code null} must not wipe an address the
-     * proponent already saved. An empty string still clears a part, because the
-     * form always sends what it currently holds.
-     * <p>
-     * The Address section is Philippine-only, so the country is never asked for: when
-     * the address parts are supplied without one, the country is stored as the
-     * Philippines (see {@link #addressCountryOrDefault}).
-     * <p>
-     * Whenever the structured values are supplied, the combined {@code address}
-     * column is rewritten from them plus the contact, so the proposal details,
-     * reviewer views, exports and printouts - which all read that single column -
-     * keep showing the complete "Address / Contact" text. A client that sends
-     * only the legacy text has it stored unchanged.
+     * Applies the structured "Address *" and "Contact *" fields. Only non-null
+     * values are written so older clients cannot wipe saved data; when structured
+     * values are supplied the combined {@code address} text is regenerated for
+     * views and exports.
      */
     static void applyAddressAndContact(Proposal proposal, ProposalRequest request) {
         boolean addressPartsSupplied = request.getAddressCountry() != null
@@ -2907,19 +2565,9 @@ public class ProposalService {
         return value == null ? "" : value;
     }
 
-    // ========================
-    // TECHNOLOGY MAP UPLOAD (section 13 of the Create Proposal form)
-    // ========================
-
     /**
-     * Stores the Technology Map image of a proposal and records it on that proposal.
-     * <p>
-     * The image is attached to the caller's own proposal only (ownership is resolved
-     * from the authenticated principal, never from the request), it must be a real
-     * PNG/JPEG raster file of at most {@link #TECHNOLOGY_MAP_MAX_BYTES} bytes, and
-     * the file is stored under a generated name - the proponent's own file name is
-     * kept for display only. Replacing an image deletes the previous file, so a
-     * proposal never accumulates orphaned uploads.
+     * Attaches a PNG/JPEG Technology Map to the caller's own proposal. Stored under
+     * a generated name; replacing it deletes the previous file.
      */
     @Transactional
     public Proposal attachTechnologyMap(Long proposalId, MultipartFile file) {
@@ -2954,9 +2602,8 @@ public class ProposalService {
     }
 
     /**
-     * Reads the real image format of the uploaded bytes. A file that is not a
-     * PNG/JPEG raster image has no usable reader and is rejected, so the stored
-     * format can never be spoofed through the file name or the declared MIME type.
+     * Detects the real image format from the bytes so it cannot be spoofed via the
+     * file name or declared MIME type; rejects anything but PNG/JPEG.
      */
     private String readTechnologyMapFormat(byte[] bytes) {
         try (ImageInputStream stream = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
@@ -2986,22 +2633,12 @@ public class ProposalService {
         }
     }
 
-    /**
-     * Stores the bytes under a generated name inside the uploads directory and
-     * returns the path relative to it - the value the authorized download route
-     * ({@code GET /api/files?path=...}) expects.
-     */
+    /** Stores under a generated name and returns the path relative to the upload root. */
     private String writeTechnologyMap(byte[] bytes, String extension) {
-        // The storage layer generates the stored name and returns the path relative to
-        // its root - the value the authorized download route expects.
         return uploadStorage.store(bytes, TECHNOLOGY_MAP_DIR, "technology-map." + extension);
     }
 
-    /**
-     * The proponent's own file name, kept for display only. Any directory part is
-     * stripped and the length is capped to the column size, so a crafted upload can
-     * never store a path-like value.
-     */
+    /** Display-only file name with any directory part stripped and length capped. */
     private String technologyMapDisplayName(MultipartFile file, String extension) {
         String fallback = "technology-map." + extension;
         String original = file.getOriginalFilename();
@@ -3016,32 +2653,15 @@ public class ProposalService {
         return truncate(name, 255);
     }
 
-    /**
-     * Removes the file a previous upload of this proposal stored. Only paths inside
-     * the Technology Map upload directory are touched, and a missing file (or a
-     * leftover path from before this feature) is not an error.
-     */
+    /** Deletes the previous upload; the storage layer only touches paths inside its own root. */
     private void deleteStoredTechnologyMap(String storedPath) {
-        // The storage layer only ever removes a path inside its own root, so a corrupted
-        // column value cannot delete anything else.
         uploadStorage.delete(storedPath);
     }
 
-    // ========================
-    // LINE-ITEM BUDGET UPLOAD (section 25 of the Create Proposal form)
-    // ========================
-
     /**
-     * Stores the filled-out Line-Item Budget of a proposal and records it on that
-     * proposal.
-     * <p>
-     * The document is attached to the caller's own proposal only (ownership is
-     * resolved from the authenticated principal, never from the request), it must be
-     * a PDF or a DOCX of at most {@link #BUDGET_FILE_MAX_BYTES} bytes - decided from
-     * the file name, the declared media type and the real bytes, so a renamed file
-     * is rejected - and it is stored under a generated name while the proponent's own
-     * file name is kept for display only. Replacing the file deletes the previous
-     * one, so a proposal never accumulates orphaned uploads.
+     * Attaches a PDF/DOCX Line-Item Budget to the caller's own proposal. Format is
+     * checked against the extension, declared media type and real bytes; replacing
+     * the file deletes the previous one.
      */
     @Transactional
     public Proposal attachBudgetFile(Long proposalId, MultipartFile file) {
@@ -3075,10 +2695,8 @@ public class ProposalService {
     }
 
     /**
-     * The real format of an uploaded Line-Item Budget document: the extension must be
-     * PDF or DOCX, a declared media type (when the client sends one) must belong to
-     * that format, and the first bytes must be a PDF header or a ZIP (OOXML) header.
-     * A document that only carries a ".pdf" name is therefore rejected.
+     * Verifies the extension is PDF/DOCX, the declared media type matches, and the
+     * first bytes are a PDF or ZIP (OOXML) header so renamed files are rejected.
      */
     private String readBudgetFileFormat(MultipartFile file, byte[] bytes) {
         String original = file.getOriginalFilename();
@@ -3127,22 +2745,12 @@ public class ProposalService {
         return true;
     }
 
-    /**
-     * Stores the bytes under a generated name inside the uploads directory and
-     * returns the path relative to it - the value the authorized download route
-     * ({@code GET /api/files?path=...}) expects.
-     */
+    /** Stores under a generated name and returns the path relative to the upload root. */
     private String writeBudgetFile(byte[] bytes, String extension) {
-        // The storage layer generates the stored name and returns the path relative to
-        // its root - the value the authorized download route expects.
         return uploadStorage.store(bytes, BUDGET_FILE_DIR, "line-item-budget." + extension);
     }
 
-    /**
-     * The proponent's own file name, kept for display only. Any directory part is
-     * stripped and the length is capped to the column size, so a crafted upload can
-     * never store a path-like value.
-     */
+    /** Display-only file name with any directory part stripped and length capped. */
     private String budgetFileDisplayName(MultipartFile file, String extension) {
         String fallback = "line-item-budget." + extension;
         String original = file.getOriginalFilename();
@@ -3157,29 +2765,15 @@ public class ProposalService {
         return truncate(name, 255);
     }
 
-    /**
-     * Removes the file a previous upload of this proposal stored. Only paths inside
-     * the Line-Item Budget upload directory are touched, and a missing file (or a
-     * leftover path from before this feature) is not an error.
-     */
+    /** Deletes the previous upload; the storage layer only touches paths inside its own root. */
     private void deleteStoredBudgetFile(String storedPath) {
-        // The storage layer only ever removes a path inside its own root, so a corrupted
-        // column value cannot delete anything else.
         uploadStorage.delete(storedPath);
     }
 
     /**
-     * Attaches the endorsement document of the Certification &amp; Endorsement step
-     * ("Endorsed By") to a proposal.
-     * <p>
-     * The document is attached to the caller's own proposal only (ownership is resolved
-     * from the authenticated principal, never from the request), it must be a PDF of at
-     * most {@link #ENDORSEMENT_DOCUMENT_MAX_BYTES} bytes - decided from the file name,
-     * the declared media type, the real bytes and by opening the document, so an image
-     * renamed to {@code .pdf} and a corrupted PDF are both rejected - and it is stored
-     * under a generated name while the proponent's own file name is kept for display
-     * only. Replacing the document deletes the previous one, so a proposal never
-     * accumulates orphaned uploads.
+     * Attaches the "Endorsed By" endorsement PDF to the caller's own proposal. The
+     * file must open as a valid PDF with at least one page; replacing it deletes the
+     * previous one.
      */
     @Transactional
     public Proposal attachEndorsementDocument(Long proposalId, MultipartFile file) {
@@ -3214,11 +2808,8 @@ public class ProposalService {
     }
 
     /**
-     * Verifies that an uploaded endorsement document really is a PDF: the extension must
-     * be {@code .pdf}, a declared media type (when the client sends one) must be
-     * {@code application/pdf}, the first bytes must be the PDF header, and the document
-     * must open with at least one page - which is what rejects a truncated or corrupted
-     * file that merely starts with "%PDF-".
+     * Requires a .pdf extension, matching media type, PDF header and at least one
+     * readable page, rejecting corrupted files that merely start with "%PDF-".
      */
     private void requireEndorsementPdf(MultipartFile file, byte[] bytes) {
         String original = file.getOriginalFilename();
@@ -3256,11 +2847,7 @@ public class ProposalService {
         }
     }
 
-    /**
-     * The proponent's own file name, kept for display only. Any directory part is
-     * stripped and the length is capped to the column size, so a crafted upload can
-     * never store a path-like value.
-     */
+    /** Display-only file name with any directory part stripped and length capped. */
     private String endorsementDocumentDisplayName(MultipartFile file) {
         String fallback = "endorsement-document.pdf";
         String original = file.getOriginalFilename();
@@ -3275,26 +2862,14 @@ public class ProposalService {
         return truncate(name, 255);
     }
 
-    /**
-     * Removes the endorsement document a previous upload stored. Only a path inside the
-     * storage root is ever touched, and a missing file (or a path left over from before
-     * this feature) is not an error - so historical records are never affected.
-     */
+    /** Deletes the previous endorsement upload; paths outside the storage root are never touched. */
     private void deleteStoredEndorsementDocument(String storedPath) {
         uploadStorage.delete(storedPath);
     }
 
     /**
-     * Attaches the proponent's own signature of the Certification &amp; Endorsement step
-     * ("Submitted By") to a proposal.
-     * <p>
-     * The file is attached to the caller's own proposal only (ownership is resolved from
-     * the authenticated principal, never from the request), it must be a readable PNG or
-     * JPEG image, or a valid PDF, of at most {@link #SUBMITTED_BY_SIGNATURE_MAX_BYTES}
-     * bytes - decided from the real bytes, never only from the file name - and it is
-     * stored under a generated name while the proponent's own file name is kept for
-     * display only. Replacing the signature deletes only the previous submitted-signature
-     * file; the endorsement PDF and every other attachment are untouched.
+     * Attaches the "Submitted By" signature to the caller's own proposal. Accepts a
+     * readable PNG/JPEG or valid PDF; replacing it deletes only the previous signature.
      */
     @Transactional
     public Proposal attachSubmittedBySignature(Long proposalId, MultipartFile file) {
@@ -3329,10 +2904,8 @@ public class ProposalService {
     }
 
     /**
-     * Verifies the real format of an uploaded signature and returns the stored extension.
-     * A {@code .pdf} name is checked as a PDF (header and readable pages); every other
-     * name is accepted only when the bytes are a readable PNG/JPEG raster image, so an
-     * image renamed to {@code .pdf} - or any other document - is refused.
+     * Verifies the signature bytes and returns the stored extension: .pdf must be a
+     * valid PDF, anything else must be a readable PNG/JPEG image.
      */
     private String requireSubmittedBySignature(MultipartFile file, byte[] bytes) {
         String original = file.getOriginalFilename();
@@ -3388,21 +2961,15 @@ public class ProposalService {
         return truncate(name, 255);
     }
 
-    /**
-     * Removes the submitted signature a previous upload stored. Only a path inside the
-     * storage root is ever touched, and a missing file (or a path left over from before
-     * this feature) is not an error.
-     */
+    /** Deletes the previous signature upload; paths outside the storage root are never touched. */
     private void deleteStoredSubmittedBySignature(String storedPath) {
         uploadStorage.delete(storedPath);
     }
 
     /**
-     * Copies the reusable proposal content onto a duplicate. Uploaded documents (the
-     * technology map, the Line-Item Budget, the endorsement PDF and the submitted
-     * signature) and the certification fields are deliberately NOT copied: the existing
-     * "Make a Copy" flow starts a fresh draft whose files are uploaded again, and a copy
-     * must never silently point at another proposal's stored file.
+     * Copies reusable proposal content onto a duplicate. Uploaded documents and
+     * certification fields are deliberately not copied so a copy never points at
+     * another proposal's stored file.
      */
     private void copyReusableContent(Proposal source, Proposal copy) {
         copy.setProgramTitle(source.getProgramTitle());

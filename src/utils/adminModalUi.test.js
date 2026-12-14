@@ -1,14 +1,7 @@
 /**
- * adminModalUi.test.js
- * ---------------------------------------------------------------------------
- * Guards the shared administrator modal language: Create user account and Reset password
- * must stay one component family.
- *
- * The two dialogs live in different SFCs (CreateUserModal.vue and UserAccounts.vue), so
- * nothing type-checks that they keep the same header, fields, panel, footer and buttons.
- * Both files are read as text and checked against the shared stylesheet they import.
- *
- * Run with: npm test
+ * Guards the shared administrator modal language. The two dialogs live in different SFCs,
+ * so nothing type-checks that they keep the same header, fields, panel, footer and buttons;
+ * both files are read as text and checked against the shared stylesheet they import.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

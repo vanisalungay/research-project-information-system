@@ -1,9 +1,7 @@
 /**
- * gadSection19.test.js
- * ---------------------------------------------------------------------------
- * Guards how Section 19 is wired: the Proponent form uses the interactive GAD Checklist 2
- * (no file upload), the payload and the submission validation use the checklist helpers, and
- * the reviewer / detail views render the completed checklist read-only. Run with: npm test
+ * Section 19 wiring: the Proponent form uses the interactive GAD Checklist 2
+ * (no file upload), payload and validation use the checklist helpers, and the
+ * reviewer/detail views render the completed checklist read-only.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

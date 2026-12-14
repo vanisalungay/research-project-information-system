@@ -1,16 +1,6 @@
 /**
- * agendaPickerPage.test.js
- * ---------------------------------------------------------------------------
- * Guards how the searchable agenda picker is wired into the Add Agenda form
- * (src/views/Admin/PriorityAgendas.vue).
- *
- * The picker must never become a static dropdown: its options are the agenda records
- * the page loads from the API, and the create / edit / activate / toggle workflows
- * around it must survive. The files are read as text - the technique
- * navigation.test.js and the dashboard guard tests already use - so this needs no
- * browser and no build.
- *
- * Run with: npm test
+ * Source-text guard for the agenda picker wiring in PriorityAgendas.vue: options must be
+ * derived from API data (never a static list), and the surrounding workflows stay intact.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

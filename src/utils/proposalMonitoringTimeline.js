@@ -1,41 +1,20 @@
 /**
- * proposalMonitoringTimeline.js
- * ---------------------------------------------------------------------------
- * Builds the Proposal Monitoring progress timeline for the proponent's page.
- *
- * The real PRIS approval trail is:
- *
- *   Proponent -> ORPS -> OVCRIGE -> REC -> OVCRIGE -> OVCAF -> OC
- *
- * OVCRIGE appears twice: the first review before REC and the second review
- * after REC. They are separate stages, because a return from the first must
- * never be reported as a return from the second (or the other way round).
- *
- * The timeline is derived from the proposal's real workflow state, never from a
- * cosmetic list of steps:
- *   - `proposal.status` says where the proposal stands now;
- *   - `GET /api/proposals/{id}/status-history` supplies the real transitions
- *     (BASELINE_SEED rows are generated from `updated_at`, not events, so they
- *     are ignored exactly as proposalTimeline.js does);
- *   - the linked endorsement request only confirms a rejected endorsement; an
- *     `ENDORSED` proposal is otherwise past the office that could reject it.
- *
- * A returned or rejected proposal keeps every stage it really passed and marks
- * the exact office and occurrence that stopped it; the stages after that
- * occurrence stay pending. The occurrence is read from the `fromStatus` of the
- * return row: `ENDORSED` stopped at the first OVCRIGE review, while
- * `REC_APPROVED`/`OVC_APPROVED` stopped at the second. A resubmission starts a
- * new cycle at ORPS (the backend stores `FOR REVIEW` again), so earlier-cycle
- * stages are never counted as completed and the earlier return is reported as
- * `lastReturn` instead.
- *
- * Run the rules with: npm test
+ * Proposal Monitoring timeline for the proponent's page.
+ * Approval trail: Proponent -> ORPS -> OVCRIGE -> REC -> OVCRIGE -> OVCAF -> OC.
+ * OVCRIGE appears twice (before/after REC) as separate stages so returns map to the
+ * correct occurrence. The timeline derives from real workflow state: `proposal.status`,
+ * `GET /api/proposals/{id}/status-history` (ignoring BASELINE_SEED rows), and the
+ * linked endorsement request (only confirms a rejected endorsement). A returned/rejected
+ * proposal marks the stopping office/occurrence from the return row's `fromStatus`
+ * (`ENDORSED` -> first OVCRIGE, `REC_APPROVED`/`OVC_APPROVED` -> second); later stages
+ * stay pending. Resubmission starts a new cycle at ORPS, with the earlier return kept
+ * as `lastReturn`.
  */
 import { proposalStatusLabel } from './proposalStatus.js'
 
 /**
- * The full workflow, in order. OVCRIGE is rendered twice on purpose, and OVCAF
- * only exists when the proposal needs budget validation.
+ * Full workflow in order. OVCRIGE renders twice; OVCAF exists only when budget
+ * validation is needed.
  */
 const STAGE_DEFINITIONS = Object.freeze([
   { key: 'DRAFT', label: proposalStatusLabel('DRAFT') },
@@ -50,7 +29,7 @@ const STAGE_DEFINITIONS = Object.freeze([
   { key: 'COMPLETED', label: proposalStatusLabel('COMPLETED') },
 ])
 
-/** Stages that record a decision: once passed they read as approved, not completed. */
+/** Decision stages read as approved once passed, not completed. */
 const MILESTONE_STAGES = new Set(['OVCRIGE_FINAL', 'OC_APPROVAL', 'IMPLEMENTATION'])
 
 /** Stored statuses that stop the workflow instead of advancing it. */
@@ -70,9 +49,8 @@ const BLOCKING_STATUSES = new Set([
 const REJECTION_STATUSES = new Set(['REJECTED', 'REC_REJECTED'])
 
 /**
- * Stored status -> stage the proposal currently occupies. `REC_APPROVED` and
- * `OVC_APPROVED` are both at the second OVCRIGE review: the first is the
- * proposal sent back to OVCRIGE after REC, the second is OVCRIGE's approval.
+ * Stored status -> current stage. `REC_APPROVED` and `OVC_APPROVED` both map to the
+ * second OVCRIGE review (sent back after REC; OVCRIGE's approval).
  */
 const STATUS_STAGE = Object.freeze({
   DRAFT: 'DRAFT',
@@ -98,9 +76,8 @@ const STATUS_STAGE = Object.freeze({
 })
 
 /**
- * Offices that return/reject -> the stage the proposal was stopped at. OVCRIGE
- * is deliberately absent: it occurs twice, so its stage is resolved from the
- * return row's `fromStatus` (see `ovcriceOccurrence`).
+ * Returning/rejecting office -> stopped stage. OVCRIGE is absent because it occurs
+ * twice and is resolved from the return row's `fromStatus`.
  */
 const OFFICE_STAGE = Object.freeze({
   RPS: 'ORPS_REVIEW',
@@ -158,10 +135,7 @@ const officeLabelFor = (office, stageKey) => {
   return STAGE_OFFICE_LABEL[stageKey] ?? 'the reviewing office'
 }
 
-/**
- * Real history rows, oldest first. BASELINE_SEED rows are snapshots of
- * `updated_at`, not events, so they never decide a stage or an order.
- */
+/** Real history rows, oldest first; BASELINE_SEED rows never decide a stage or order. */
 const realHistory = (history) =>
   (Array.isArray(history) ? history : [])
     .filter((row) => row && normalizeKey(row.source) !== 'BASELINE_SEED')
@@ -174,7 +148,7 @@ const realHistory = (history) =>
       return (Number(a.id) || 0) - (Number(b.id) || 0)
     })
 
-/** The stages to render: OVCAF only when budget validation is actually required. */
+/** Stages to render; OVCAF only when budget validation is required. */
 const stagesFor = (proposal, status) => {
   const includeOvcaF = proposal?.needsBudget !== false || OVCAF_STATUSES.has(status)
   return STAGE_DEFINITIONS.filter((stage) => stage.key !== 'OVCAF_APPROVAL' || includeOvcaF).map(
@@ -183,11 +157,9 @@ const stagesFor = (proposal, status) => {
 }
 
 /**
- * The stage a stopped proposal occupied: the status it was in before the
- * return. `ENDORSED` resolves to the first OVCRIGE review and `REC_APPROVED` /
- * `OVC_APPROVED` to the second, which is what distinguishes the two OVCRIGE
- * occurrences. A `DRAFT` `fromStatus` is not evidence (a stopped proposal had
- * already been submitted), so the row's actor office is used instead.
+ * Stage a stopped proposal occupied, from the status before the return: `ENDORSED` ->
+ * first OVCRIGE, `REC_APPROVED`/`OVC_APPROVED` -> second. A `DRAFT` `fromStatus` is
+ * ignored in favor of the row's actor office, since a stopped proposal was submitted.
  */
 const rowStageKey = (row) => {
   const fromStage = STATUS_STAGE[normalizeKey(row?.fromStatus)]
@@ -204,9 +176,8 @@ const reachedRec = (rows) =>
   )
 
 /**
- * The exact OVCRIGE occurrence that stopped the proposal. The return row's
- * `fromStatus` is authoritative; when it is missing, the proposal can only have
- * been at the second OVCRIGE review if it had already reached REC.
+ * OVCRIGE occurrence that stopped the proposal: return row's `fromStatus` is
+ * authoritative; if missing, second review only if REC was already reached.
  */
 const ovcriceOccurrence = (rows, stoppedStage) => {
   if (stoppedStage && OVCRIGE_STAGE_KEYS.has(stoppedStage)) return stoppedStage
@@ -214,9 +185,8 @@ const ovcriceOccurrence = (rows, stoppedStage) => {
 }
 
 /**
- * The furthest stage the history itself proves was reached, for statuses the
- * catalogue does not know. The `fromStatus` counts too, because a row whose
- * `toStatus` is unknown still proves the stage the proposal had reached.
+ * Furthest stage proven by history for unknown statuses; `fromStatus` counts too since
+ * a row with an unknown `toStatus` still proves the stage reached.
  */
 const historyLatestStageKey = (rows) => {
   for (let index = rows.length - 1; index >= 0; index -= 1) {
@@ -267,10 +237,7 @@ export function buildMonitoringTimeline(proposal, history = [], { endorsement } 
 
   const indexOfStage = (key) => stages.findIndex((stage) => stage.key === key)
 
-  /**
-   * Resolves a stage key to a rendered index, tolerating an omitted OVCAF
-   * stage: moving forward keeps the proposal at the next rendered stage.
-   */
+  /** Stage key -> rendered index, tolerating an omitted OVCAF stage. */
   const resolveIndex = (key) => {
     const exact = indexOfStage(key)
     if (exact !== -1) return exact
@@ -304,9 +271,7 @@ export function buildMonitoringTimeline(proposal, history = [], { endorsement } 
       stoppedStage ??
       'ORPS_REVIEW'
   } else if (endorsementRejected && currentStageKey === 'OVCRIGE_REVIEW') {
-    // The Dean rejected the endorsement, so the proposal never entered OVCRIGE.
-    // There is no separate Dean stage in the PRIS trail; the block belongs to
-    // the office that holds the proposal before OVCRIGE.
+    // Dean rejection has no separate PRIS stage; assign the block to the pre-OVCRIGE office.
     blockedStageKey = 'ORPS_REVIEW'
   }
   const blockedIndex = blockedStageKey === null ? null : Math.max(resolveIndex(blockedStageKey), 0)
@@ -360,10 +325,8 @@ export function buildMonitoringTimeline(proposal, history = [], { endorsement } 
                 ),
         }
 
-  // A return that was followed by progress is history, not a block: report it so
-  // the page can say the proposal was previously returned without marking the
-  // current stage as stopped. The row's own actor and fromStatus identify the
-  // exact occurrence, even if `returnedByOffice` has since been overwritten.
+  // A return followed by progress is history, not a block: report via lastReturn. The
+  // row's actor/fromStatus identify the occurrence even if `returnedByOffice` changed.
   let lastReturn = null
   if (blockedIndex === null && blockingRow) {
     const stageKey = rowStageKey(blockingRow) ?? 'ORPS_REVIEW'

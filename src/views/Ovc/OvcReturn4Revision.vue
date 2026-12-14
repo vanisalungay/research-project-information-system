@@ -1,15 +1,12 @@
 <template>
   <div class="page-wrapper">
-    <!-- HEADER -->
     <div class="page-header">
       <h2>Return Proposal for Revision</h2>
       <p class="subtitle">Review proposal details, provide feedback, and set a revision deadline</p>
     </div>
 
     <div class="layout">
-      <!-- LEFT SIDE -->
       <div class="left">
-       <!-- PROPOSAL INFORMATION -->
 <section class="card">
   <h3>Proposal Information</h3>
 
@@ -41,13 +38,11 @@
   </div>
 </section>
 
-        <!-- SET DEADLINE (handled by RPS) -->
         <section class="card">
           <h3>Revision Deadline</h3>
           <p class="note">The revision deadline will be set by RPS when they forward this request to the proponent.</p>
         </section>
 
-        <!-- REVISION COMMENTS -->
         <section class="card">
           <h3>Revision Comments</h3>
 
@@ -72,7 +67,6 @@
           </div>
         </section>
 
-        <!-- FIELD REMARKS RECORDED ON THE REVIEW PAGE -->
         <section class="card">
           <h3>Field Remarks Recorded</h3>
           <p class="hint">
@@ -89,12 +83,10 @@
           </div>
         </section>
 
-        <!-- SECTION-SPECIFIC REMARKS -->
         <section class="card">
           <SectionRemarksEditor v-model="sectionRemarks" />
         </section>
 
-        <!-- OPTIONAL ATTACHMENTS -->
         <section class="card">
           <h3>Optional Attachments</h3>
           <p class="hint">
@@ -110,7 +102,6 @@
         </section>
       </div>
 
-      <!-- RIGHT SIDE -->
       <div class="right">
         <section class="card">
           <h3>Review Checklist</h3>
@@ -147,7 +138,6 @@
       </div>
     </div>
 
-    <!-- CONFIRMATION DIALOG (the shared RPIS dialog) -->
     <ConfirmDialog
       v-if="dialogState.show"
       v-bind="dialogState"
@@ -156,12 +146,10 @@
       @close="dialogState.show = false"
     />
 
-    <!-- SUCCESS MESSAGE -->
     <div v-if="showSuccessMessage" class="success-toast">
       ✔ Done: Proposal returned for revision.
     </div>
 
-    <!-- ERROR MESSAGE -->
     <div v-if="showError || loadError" class="error-toast">
       ⚠ {{ loadError || 'Please complete all required fields before continuing.' }}
     </div>
@@ -301,7 +289,6 @@ onMounted(async () => {
   background: #f6f7fb;
 }
 
-/* HEADER */
 .page-header h2 {
   margin-bottom: 5px;
 }
@@ -311,7 +298,6 @@ onMounted(async () => {
   font-size: var(--ui-font-small);
 }
 
-/* LAYOUT */
 .layout {
   display: grid;
   grid-template-columns: 3fr 1.2fr;
@@ -319,7 +305,6 @@ onMounted(async () => {
   margin-top: 20px;
 }
 
-/* CARDS */
 .card {
   background: white;
   padding: 18px;
@@ -327,7 +312,6 @@ onMounted(async () => {
   margin-bottom: 15px;
 }
 
-/* PROPOSAL INFO */
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -351,7 +335,6 @@ onMounted(async () => {
   font-size: var(--ui-font-caption);
 }
 
-/* DEADLINE */
 input[type='date'] {
   width: 100%;
   padding: 10px;
@@ -365,7 +348,6 @@ input[type='date'] {
   margin-top: 8px;
 }
 
-/* UPLOAD */
 .upload-box {
   border: 2px dashed #cbd5e1;
   padding: 25px;
@@ -387,7 +369,6 @@ input[type='date'] {
   cursor: pointer;
 }
 
-/* CHECKLIST */
 .checklist {
   list-style: none;
   padding: 0;
@@ -442,7 +423,7 @@ textarea:focus {
   transition: background 0.2s;
 }
 
-/* BUTTONS — layout only; the tones come from assets/actions.css. */
+/* Layout only; the tones come from assets/actions.css. */
 .btn {
   width: 100%;
   padding: 10px;
@@ -457,7 +438,6 @@ textarea:focus {
   cursor: not-allowed;
 }
 
-/* INFO BOX */
 .info-box {
   background: #fff8d6;
   padding: 12px;
@@ -466,7 +446,6 @@ textarea:focus {
   margin-top: 12px;
 }
 
-/* SUCCESS MESSAGE */
 .success-toast {
   position: fixed;
   bottom: 25px;

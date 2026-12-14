@@ -1,12 +1,6 @@
 /**
- * proposalSummary.test.js
- * Verifies the proposal buckets the Proponent dashboard summarises by.
- *
- * The point of these tests is that the summary can never disagree with the records: every
- * status the application knows belongs to a bucket, a proposal is counted exactly once,
- * and an unknown status is never guessed into the wrong card.
- *
- * Run with: npm test
+ * Verifies Proponent dashboard summary buckets: every known status is bucketed,
+ * counts are exact, and unknown statuses are never guessed into a card.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -21,8 +15,7 @@ import {
 } from './proposalSummary.js'
 
 test('every status the application stores belongs to a summary bucket', () => {
-  // The shared vocabulary (utils/proposalStatus.js) is the source of truth: a status added
-  // there without a bucket would only show up in Total and silently vanish from the cards.
+  // A status in the shared vocabulary without a bucket would vanish from the cards.
   assert.equal(
     isEveryStatusBucketed(PROPOSAL_STATUSES),
     true,
@@ -31,7 +24,7 @@ test('every status the application stores belongs to a summary bucket', () => {
 })
 
 test('the statuses the workflow pages and the backend use are mapped', () => {
-  // Stage keys of the Proposal Monitoring timeline and statuses the backend services write.
+  // Timeline stage keys and statuses the backend services write.
   const pipeline = [
     'DRAFT',
     'FOR REVIEW',
@@ -118,7 +111,6 @@ test('the counts add up and every proposal is counted once', () => {
     approved: 2,
     returned: 2,
   })
-  // 9 of the 10 belong to a bucket; the unknown one is counted only in Total.
   const bucketed =
     counts.draft + counts.submitted + counts.underReview + counts.approved + counts.returned
   assert.equal(bucketed, 9)
@@ -139,7 +131,6 @@ test('the cards are declared in display order with their accent and icon', () =>
     PROPOSAL_SUMMARY_BUCKETS.map((bucket) => bucket.id),
     ['total', 'draft', 'submitted', 'underReview', 'approved', 'returned'],
   )
-  // One restrained accent per meaning, and every card carries an icon.
   assert.deepEqual(
     PROPOSAL_SUMMARY_BUCKETS.map((bucket) => bucket.accent),
     ['indigo', 'blue', 'violet', 'amber', 'green', 'red'],

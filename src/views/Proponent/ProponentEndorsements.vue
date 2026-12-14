@@ -8,9 +8,8 @@
       </p>
     </div>
 
-    <!-- The three parts of the endorsement workflow are sections of this one page instead
-         of three sidebar items. The active section is part of the URL (?tab=...), so a
-         refresh, a bookmark or a link from another screen opens the same section. -->
+    <!-- The three workflow sections share this page; the active section lives in ?tab= so
+         refresh, bookmarks, and links reopen it. -->
     <div class="end-tabs" role="tablist" aria-label="Endorsement sections">
       <button
         v-for="tab in tabs"
@@ -31,7 +30,6 @@
 
     <p class="end-subtitle">{{ activeTabMeta.description }}</p>
 
-    <!-- ===================== MY REQUESTS ===================== -->
     <template v-if="activeTab === 'requests'">
       <div v-if="successMessage" class="end-banner is-success">
         <span>{{ successMessage }}</span>
@@ -125,17 +123,13 @@
       </template>
     </template>
 
-    <!-- ===================== REQUEST ENDORSEMENT ===================== -->
-    <!-- The existing form, unchanged: it only reports the result and the Cancel action
-         back to this page instead of navigating away. -->
+    <!-- Existing form reports its result and Cancel action back to this page. -->
     <ProponentEndorsementRequestForm
       v-else-if="activeTab === 'new'"
       @submitted="onSubmitted"
       @cancel="selectTab('requests')"
     />
 
-    <!-- ===================== ISSUED CERTIFICATIONS ===================== -->
-    <!-- The issued endorsement letters, from the existing Certifications endpoint. -->
     <ProponentCertifications v-else @open-requests="selectTab('requests')" />
   </div>
 </template>
@@ -207,7 +201,6 @@ const visibleRequests = computed(() =>
     : requests.value,
 )
 
-// Ten requests per page by default; changing the status filter starts at page one.
 const { page, pageSize, pageItems, setPage, setPageSize, reset } =
   usePagination(visibleRequests)
 watch(statusFilter, reset)
@@ -225,10 +218,6 @@ async function load() {
   }
 }
 
-/**
- * A request was accepted by the form: the confirmation is shown here, the page returns to
- * the tracking list and the list is reloaded so the new request is already in it.
- */
 function onSubmitted(created) {
   successMessage.value = `Request ${created?.referenceNumber ?? ''} was submitted and is now pending your Dean's endorsement.`
   selectTab(DEFAULT_ENDORSEMENT_TAB)

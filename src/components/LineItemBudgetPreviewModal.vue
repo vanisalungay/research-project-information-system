@@ -7,7 +7,6 @@
         aria-modal="true"
         aria-labelledby="line-item-budget-preview-title"
       >
-        <!-- HEADER: title, uploaded file name, Download and the close icon -->
         <header class="lib-preview-header">
           <div class="lib-preview-heading">
             <h2 id="line-item-budget-preview-title">Line-Item Budget Preview</h2>
@@ -47,7 +46,6 @@
           </div>
         </header>
 
-        <!-- BODY: the actual uploaded document, rendered in place -->
         <div class="lib-preview-body">
           <p v-if="downloadError" class="lib-preview-error">{{ downloadError }}</p>
 
@@ -87,7 +85,6 @@
           ></div>
         </div>
 
-        <!-- FOOTER: an always visible Close action besides the header icon -->
         <footer class="lib-preview-footer">
           <button type="button" class="btn-close btn-secondary" @click="emit('close')">Close</button>
         </footer>
@@ -116,22 +113,11 @@ import {
 } from '@/utils/fileDownload'
 
 /**
- * Read-only preview modal for the uploaded Line-Item Budget of a proposal.
- *
- * It is opened from the OVCAF screen and stays on top of the current page. The
- * bytes come from the existing authenticated `/api/files` route (the same file the
- * View/Download actions already used); the original upload is never modified,
- * replaced or copied:
- *
- * - PDF: rendered by the browser's own viewer in an <iframe>.
- * - DOCX: converted to readable HTML in memory by mammoth and shown in a
- *   sanitised fragment (never an iframe - browsers do not render DOCX).
- * - Image: shown in an <img>, contained and never stretched.
- * - Anything else: a clear message plus the Download action.
- *
- * The preview object URL is released when the modal closes or the preview is
- * replaced, and Escape / the × / clicking outside close it like the other RPIS
- * modals.
+ * Read-only preview modal for the uploaded Line-Item Budget of a proposal, opened from OVCAF.
+ * Bytes come from the authenticated `/api/files` route; the original upload is never modified.
+ * PDF renders in an <iframe>, DOCX is converted to sanitised HTML in memory (never an iframe),
+ * images are contained, and other formats show a message plus Download. Object URLs are
+ * released on close, and Escape / the × / clicking outside close the modal.
  */
 const props = defineProps({
   /** Stored path served by the authorized file route (never a public URL). */
@@ -162,16 +148,12 @@ const previewFileName = computed(() => {
 })
 const typeLabel = computed(() => fileTypeLabel(previewFileName.value))
 
-// ---------------------------------------------------------------------------
-// Preview
-// ---------------------------------------------------------------------------
 const previewKind = ref('')
 const previewUrl = ref('')
 const previewLoading = ref(false)
 const previewError = ref('')
 const docxContainer = ref(null)
 
-/** Releases the current preview resources and clears its state. */
 function clearPreview() {
   releaseObjectUrl(previewUrl.value)
   previewUrl.value = ''
@@ -226,15 +208,11 @@ async function loadPreview() {
   }
 }
 
-/** Called when the browser cannot render the previewed file. */
 function onPreviewError() {
   clearPreview()
   previewError.value = 'The Line-Item Budget document could not be displayed.'
 }
 
-// ---------------------------------------------------------------------------
-// Download: the same uploaded file, saved under its display name.
-// ---------------------------------------------------------------------------
 const downloading = ref(false)
 const downloadError = ref('')
 
@@ -252,12 +230,8 @@ async function download() {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Modal interactions
-// ---------------------------------------------------------------------------
 const closeIconRef = ref(null)
 
-// Escape closes the modal, like the other modals in the application.
 function onKeydown(event) {
   if (event.key === 'Escape') emit('close')
 }
@@ -272,19 +246,13 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
-  // Never leave a preview object URL or rendered document behind.
   clearPreview()
 })
 </script>
 
 <style scoped>
-/* ============================================================
-   Line-Item Budget preview modal
-   The chrome mirrors the other document modals of the application (fixed
-   overlay, white card, header with the file name, Download and close). It is
-   teleported to <body> so it always sits on top of the OVCAF page, which keeps
-   its state underneath.
-   ============================================================ */
+/* Chrome mirrors the other document modals: fixed overlay, white card, header with file
+   name, Download and close. Teleported to <body> so it sits on top of the OVCAF page. */
 .lib-preview-overlay {
   position: fixed;
   inset: 0;
@@ -312,7 +280,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-/* ===== HEADER ===== */
 .lib-preview-header {
   flex-shrink: 0;
   display: flex;
@@ -399,9 +366,8 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
-/* ===== DOCUMENT AREA =====
-   The document fills the modal body: a PDF scrolls inside its iframe, a DOCX
-   scrolls in its own page-styled area, and every state message is centred. */
+/* The document fills the modal body: PDF scrolls inside its iframe, DOCX scrolls in its own
+   page-styled area, and state messages are centred. */
 .lib-preview-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -545,7 +511,6 @@ onBeforeUnmount(() => {
   font-weight: var(--ui-weight-semibold);
 }
 
-/* ===== FOOTER ===== */
 .lib-preview-footer {
   flex-shrink: 0;
   display: flex;

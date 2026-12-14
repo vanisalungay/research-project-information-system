@@ -10,11 +10,10 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 
 /**
- * Runs the revision-deadline reminder sweep in the background.
- *
- * <p>Disabled through {@code rpis.notifications.deadline-reminders.enabled=false}
- * (the test profile does this). The service itself remains available so tests can call
- * {@link RevisionDeadlineReminderService#remindDue(LocalDateTime)} with a fixed clock.
+ * Runs the revision-deadline reminder sweep in the background. Disabled through
+ * {@code rpis.notifications.deadline-reminders.enabled=false} (the test profile does this);
+ * {@link RevisionDeadlineReminderService#remindDue(LocalDateTime)} stays callable by tests
+ * with a fixed clock.
  */
 @Slf4j
 @Component

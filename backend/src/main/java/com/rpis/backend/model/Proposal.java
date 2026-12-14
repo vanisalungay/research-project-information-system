@@ -25,7 +25,6 @@ public class Proposal {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Proposal ID and Revision tracking
     @Column(name = "proposal_code", unique = true)
     private String proposalCode; // 3-digit continuous counter: '001', '002', etc.
 
@@ -341,7 +340,6 @@ public class Proposal {
     @Column(name = "needs_budget")
     private Boolean needsBudget;
 
-    // ===== Return-for-Revision routing metadata =====
     // Captured when an authorized reviewing office returns the proposal for
     // revision. The return is routed to RPS first, never directly to the Proponent.
 

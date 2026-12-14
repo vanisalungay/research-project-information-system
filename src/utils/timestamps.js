@@ -1,15 +1,8 @@
-/**
- * timestamps.js
- * ---------------------------------------------------------------------------
- * The readable date-and-time format the application shows for a stored timestamp
- * (e.g. "Oct 29, 2026, 4:12 AM"), in one place so the screens that display one - the
- * endorsement workflow and the notifications - cannot drift apart.
- */
+/** Shared readable timestamp format, e.g. "Oct 29, 2026, 4:12 AM". */
 
 /**
- * A stored timestamp as a readable local date and time. An unusable value is returned
- * unchanged (never "Invalid Date") and a missing one as an empty string, so a row never
- * shows a broken timestamp.
+ * A stored timestamp as a readable local date and time. Unusable values are returned
+ * unchanged (never "Invalid Date") and missing ones as ''.
  */
 export function formatTimestamp(value) {
   const text = String(value ?? '').trim()

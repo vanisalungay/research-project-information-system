@@ -28,14 +28,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Covers section 21 (Risk Management Plan) now that the proponent fills it in as a
- * structured table instead of one big text field.
- *
- * <p>What is asserted here is the persistence contract the form and every review page
- * rely on: several entries are stored per proposal with their four fields kept separate,
- * the entries survive a draft save, a request that does not edit the section can never
- * wipe what is already stored, and a proposal whose plan is only the legacy hand-written
- * text keeps that text.</p>
+ * Section 21 (Risk Management Plan) structured-table persistence: entries keep their four
+ * fields separate, survive draft saves, are untouched by requests that do not edit the
+ * section, and legacy text-only plans keep their text.
  */
 class RiskManagementPlanSaveTest {
 

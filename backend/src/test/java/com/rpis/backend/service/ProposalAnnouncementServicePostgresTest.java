@@ -23,12 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PostgreSQL-backed tests for proposal announcement creation, focused on the
- * removal of the date-overlap restriction. Overlapping announcements must be
- * allowed, while the existing field/date validation, status handling and
- * notification behaviour are preserved.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * Proposal announcement creation against {@code rpis_test}: overlapping announcements
+ * are allowed, while field/date validation, status handling and notification behaviour
+ * are unchanged.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -70,7 +67,6 @@ class ProposalAnnouncementServicePostgresTest {
         return request;
     }
 
-    // 1. Overlap with an existing Open announcement -> creation succeeds.
     @Test
     void overlappingWithAnExistingOpenAnnouncementIsAllowed() {
         service.createAnnouncement(request("Call for Proposal TESTINGG", "2026-10-01", "2026-10-31", "ACTIVE"));
@@ -80,7 +76,6 @@ class ProposalAnnouncementServicePostgresTest {
         assertEquals(2, announcementRepository.count());
     }
 
-    // 2. Identical start and end dates -> both allowed.
     @Test
     void identicalStartAndEndDatesAreAllowed() {
         service.createAnnouncement(request("A", "2026-10-01", "2026-10-31", "DRAFT"));
@@ -89,7 +84,6 @@ class ProposalAnnouncementServicePostgresTest {
         assertEquals(2, announcementRepository.count());
     }
 
-    // 3. Partially overlapping ranges -> both allowed.
     @Test
     void partiallyOverlappingRangesAreAllowed() {
         service.createAnnouncement(request("A", "2026-10-01", "2026-10-20", "DRAFT"));
@@ -98,7 +92,6 @@ class ProposalAnnouncementServicePostgresTest {
         assertEquals(2, announcementRepository.count());
     }
 
-    // 4. Non-overlapping ranges -> still work.
     @Test
     void nonOverlappingRangesStillWork() {
         service.createAnnouncement(request("A", "2026-01-01", "2026-01-31", "DRAFT"));
@@ -107,7 +100,6 @@ class ProposalAnnouncementServicePostgresTest {
         assertEquals(2, announcementRepository.count());
     }
 
-    // 5. Invalid date range (end before start) -> still rejected.
     @Test
     void endDateBeforeStartDateIsStillRejected() {
         assertThrows(IllegalArgumentException.class,
@@ -115,14 +107,12 @@ class ProposalAnnouncementServicePostgresTest {
         assertEquals(0, announcementRepository.count());
     }
 
-    // 5b. Required fields are still validated (name required).
     @Test
     void requiredFieldsAreStillValidated() {
         assertThrows(IllegalArgumentException.class,
                 () -> service.createAnnouncement(request("", "2026-10-01", "2026-10-31", "DRAFT")));
     }
 
-    // 6. Overlapping announcements keep their own status.
     @Test
     void overlappingAnnouncementsKeepTheirOwnStatus() {
         service.createAnnouncement(request("Open Call", "2026-10-01", "2026-10-31", "ACTIVE"));
@@ -134,7 +124,6 @@ class ProposalAnnouncementServicePostgresTest {
         assertTrue(all.stream().anyMatch(a -> "Draft Call".equals(a.getName()) && "DRAFT".equals(a.getStatus())));
     }
 
-    // 7. Saving with Open (ACTIVE) status still notifies proponents.
     @Test
     void savingWithOpenStatusStillNotifiesProponents() {
         service.createAnnouncement(request("Open Call", "2026-10-01", "2026-10-31", "ACTIVE"));
@@ -151,7 +140,6 @@ class ProposalAnnouncementServicePostgresTest {
         assertTrue(notificationRepository.findByUserOrderByCreatedAtDesc(proponent).isEmpty());
     }
 
-    // 9. The ORPS announcement list is ordered by Start Date descending (newest first).
     @Test
     void announcementListIsOrderedByStartDateDescending() {
         service.createAnnouncement(request("September Call", "2026-09-28", "2026-09-30", "DRAFT"));
@@ -166,7 +154,6 @@ class ProposalAnnouncementServicePostgresTest {
         assertEquals(List.of("December Call", "November Call", "October Call", "September Call"), names);
     }
 
-    // 10. Announcements sharing a Start Date keep a stable creation-order tie-break.
     @Test
     void announcementsWithTheSameStartDateUseCreationOrderAsTieBreaker() {
         service.createAnnouncement(request("First Same Start", "2026-10-14", "2026-10-29", "DRAFT"));

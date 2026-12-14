@@ -15,18 +15,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Pins the canonical role vocabulary.
+ * Pins the canonical role vocabulary shared by {@code users.role}, bearer tokens and
+ * security rules. The endorsement routes once required {@code DEAN} while accounts
+ * carried {@code RPS_DEAN}, so every Dean decision answered 403.
  *
- * <p>These are the assertions that make a rename safe: the role value is stored in
- * {@code users.role}, embedded in the bearer token and compared in the security
- * configuration, so the three layers have to agree. They had not: the endorsement
- * decision routes required {@code DEAN} while every account carried
- * {@code RPS_DEAN}, and every Dean decision answered 403.
- *
- * <p>The Dean is an independent role, not part of RPS, which is why its value carries
- * no {@code RPS_} prefix. It is also deliberately not a privileged role: a Dean must
- * never inherit the university-wide proposal access that the RPS and reviewing roles
- * hold.
+ * <p>The Dean is an independent role with no {@code RPS_} prefix and is deliberately not
+ * privileged, so it never inherits the university-wide proposal access of RPS and
+ * reviewing roles.
  */
 class UserRolesTest {
 

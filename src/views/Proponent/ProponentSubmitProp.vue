@@ -1,7 +1,6 @@
 <template>
   <div v-if="modelValue" class="modal-backdrop">
     <div class="modal-container">
-      <!-- HEADER -->
       <header class="modal-header">
         <div class="header-left">
           <h2>Submit New Proposal</h2>
@@ -27,7 +26,6 @@
         </div>
       </header>
 
-      <!-- PROGRESS BAR -->
       <div class="progress-bar">
         <!-- Step 1 (the Call for Proposal) is already done: it can be reopened to
              select a different call. -->
@@ -52,7 +50,6 @@
         </div>
       </div>
 
-      <!-- PROGRESS WITHIN PROPOSAL DETAILS -->
       <!-- The four main steps above are unchanged; this bar only shows how far the
            proponent is inside step 2, and lets them step back to a page already seen. -->
       <div class="substep-bar">
@@ -74,10 +71,9 @@
         <span class="substep-name">{{ currentSubstepName }}</span>
       </div>
 
-      <!-- VALIDATION ERROR BANNER.
-           Every incomplete section is listed, with its own clickable heading and
-           messages. Choosing one shows that page, scrolls to the field and
-           highlights it; the entered values are untouched. -->
+      <!-- Every incomplete section is listed with a clickable heading and messages;
+           choosing one shows that page, scrolls to the field and highlights it
+           without touching entered values. -->
       <div v-if="showValidation && incompleteSections.length > 0" class="validation-banner" ref="errorBannerRef">
         <div class="banner-icon">⚠</div>
         <div class="banner-content">
@@ -102,7 +98,6 @@
         </div>
       </div>
 
-      <!-- BODY -->
       <div class="modal-body" ref="modalBodyRef">
         <!-- The call chosen in step 1. It stays visible so the proposal is always
              prepared for the right call, and it can be changed from here. -->
@@ -119,11 +114,9 @@
           </button>
         </div>
 
-        <!-- ===================== SUBSTEP 1 of 6: Project Profile =====================
-             Step 2 is completed a page at a time. The panels below are consecutive
+        <!-- Step 2 is completed a page at a time. The panels below are consecutive
              slices of the existing sections: no field was moved, renamed or removed. -->
         <div v-show="currentSubstep === 1" class="substep-panel" data-substep="1">
-        <!-- 1. Project Profile -->
         <section class="form-section" ref="section_project_profile">
           <div class="section-header">
             <span class="section-number">01</span>
@@ -343,9 +336,7 @@
 
         </div>
 
-        <!-- ============ SUBSTEP 2 of 6: Agencies, Sites & Research Focus ============ -->
         <div v-show="currentSubstep === 2" class="substep-panel" data-substep="2">
-        <!-- 2. Cooperating Agency/ies -->
         <section class="form-section" ref="section_cooperating_agencies">
           <div class="section-header">
             <span class="section-number">02</span>
@@ -366,7 +357,6 @@
           </div>
         </section>
 
-        <!-- 3. Sites of Implementation -->
         <section class="form-section" ref="section_sites">
           <div class="section-header">
             <span class="section-number">03</span>
@@ -420,7 +410,6 @@
           </div>
         </section>
 
-        <!-- 4. Type of Research -->
         <section class="form-section" ref="section_research_type">
           <div class="section-header">
             <span class="section-number">04</span>
@@ -447,9 +436,8 @@
           </div>
         </section>
 
-        <!-- 5. Priority Agenda. The framework heading and the agenda list are master
-             data configured by an administrator (Priority Agendas page), so they are
-             read from the backend - never hard-coded. -->
+        <!-- Priority agenda heading and list are administrator-managed master data
+             read from the backend, never hard-coded. -->
         <section class="form-section" ref="section_priority_agendas">
           <div class="section-header">
             <span class="section-number">05</span>
@@ -499,9 +487,7 @@
 
         </div>
 
-        <!-- ================= SUBSTEP 3 of 6: Project Background ================== -->
         <div v-show="currentSubstep === 3" class="substep-panel" data-substep="3">
-        <!-- 6–9: Text Sections -->
         <section class="form-section" ref="section_innovation_goals">
           <div class="section-header">
             <span class="section-number">06</span>
@@ -568,7 +554,6 @@
           </div>
         </section>
 
-        <!-- 10. INTRODUCTION -->
         <section class="form-section" ref="section_introduction">
           <div class="section-header">
             <span class="section-number">10</span>
@@ -611,9 +596,7 @@
 
         </div>
 
-        <!-- ================ SUBSTEP 4 of 6: Methodology & Roadmap ================= -->
         <div v-show="currentSubstep === 4" class="substep-panel" data-substep="4">
-        <!-- 11. Review of Literature -->
         <section class="form-section" ref="section_review_of_literature">
           <div class="section-header">
             <span class="section-number">11</span>
@@ -630,7 +613,6 @@
           </div>
         </section>
 
-        <!-- 12. Methodology -->
         <section class="form-section" ref="section_methodology">
           <div class="section-header">
             <span class="section-number">12</span>
@@ -645,7 +627,6 @@
           </div>
         </section>
 
-        <!-- 13. Technology Roadmap -->
         <section class="form-section" ref="section_technology">
           <div class="section-header">
             <span class="section-number">13</span>
@@ -716,7 +697,6 @@
           </div>
         </section>
 
-        <!-- 14–16: Outputs, Outcomes, Impacts -->
         <section class="form-section" ref="section_expected_outputs">
           <div class="section-header">
             <span class="section-number">14</span>
@@ -780,9 +760,7 @@
 
         </div>
 
-        <!-- ============== SUBSTEP 5 of 6: Beneficiaries, GAD & Plans =============== -->
         <div v-show="currentSubstep === 5" class="substep-panel" data-substep="5">
-        <!-- 17. Target Beneficiaries -->
         <section class="form-section" ref="section_target_beneficiaries">
           <div class="section-header">
             <span class="section-number">17</span>
@@ -798,7 +776,6 @@
           </div>
         </section>
 
-        <!-- 18. Sustainability Plan -->
         <section class="form-section" ref="section_sustainability_plan">
           <div class="section-header">
             <span class="section-number">18</span>
@@ -814,7 +791,7 @@
           </div>
         </section>
 
-        <!-- 19. GAD Score: the interactive GAD Checklist 2 (replaces the file upload) -->
+        <!-- Interactive GAD Checklist 2 replaces the file upload. -->
         <section class="form-section" ref="section_gad_score">
           <div class="section-header">
             <span class="section-number">19</span>
@@ -834,7 +811,6 @@
           </div>
         </section>
 
-        <!-- 20. Limitations -->
         <section class="form-section" ref="section_limitations">
           <div class="section-header">
             <span class="section-number">20</span>
@@ -849,7 +825,6 @@
           </div>
         </section>
 
-        <!-- 21. Risk Management Plan (structured table) -->
         <section class="form-section" ref="section_risks">
           <div class="section-header">
             <span class="section-number">21</span>
@@ -868,7 +843,6 @@
           </div>
         </section>
 
-        <!-- 22. Logical Framework -->
         <section class="form-section" ref="section_logical_framework">
           <div class="section-header">
             <span class="section-number">22</span>
@@ -903,9 +877,7 @@
 
         </div>
 
-        <!-- =============== SUBSTEP 6 of 6: References, Team & Budget =============== -->
         <div v-show="currentSubstep === 6" class="substep-panel" data-substep="6">
-        <!-- 23. Literature Cited -->
         <section class="form-section" ref="section_literature_cited">
           <div class="section-header">
             <span class="section-number">23</span>
@@ -943,7 +915,6 @@
           </div>
         </section>
 
-        <!-- 24. Personnel -->
         <section class="form-section" ref="section_personnel">
           <div class="section-header">
             <span class="section-number">24</span>
@@ -992,7 +963,6 @@
           </div>
         </section>
 
-        <!-- 25. Budget -->
         <section class="form-section" ref="section_budget">
           <div class="section-header">
             <span class="section-number">25</span>
@@ -1086,7 +1056,6 @@
           </div>
         </section>
 
-        <!-- 26. Other Projects -->
         <section class="form-section" ref="section_other_projects">
           <div class="section-header">
             <span class="section-number">26</span>
@@ -1134,7 +1103,6 @@
           </div>
         </section>
 
-        <!-- 27. Other Supporting Documents -->
         <section class="form-section" ref="section_supporting_documents">
           <div class="section-header">
             <span class="section-number">27</span>
@@ -1148,7 +1116,6 @@
         </div>
       </div>
 
-      <!-- FOOTER -->
       <footer class="modal-footer">
         <button class="btn-secondary" @click="close">Cancel</button>
         <div class="footer-right">
@@ -1439,11 +1406,9 @@ const sectionElementRefs = {}
 // what the End Date calculation uses (utils/projectDates.js).
 const DURATION_OPTIONS = PROJECT_DURATION_OPTIONS
 
-// ===== PROGRAM TITLE (optional: reuse an existing title or create a new one) =====
-// A Proponent may leave this field empty, pick one of their own previously submitted
-// program titles, or create a brand new one. The sentinel that marks the "create new"
-// choice and the option list itself live in utils/programTitleOptions.js, shared with
-// the control that renders them.
+// A proponent may leave this field empty, pick one of their own previously
+// submitted program titles, or create a new one. The sentinel and option list
+// live in utils/programTitleOptions.js, shared with the control that renders them.
 const programTitleChoice = ref('')
 const existingProgramTitles = ref([])
 const programTitlesLoading = ref(false)
@@ -1497,10 +1462,9 @@ const onProgramTitleChoiceChange = () => {
 }
 
 /**
- * Opens the existing inline "new program title" flow (the input under the field). It
- * is reached by choosing the blue option, by double clicking the control, or from the
- * keyboard through the highlighted option. Opening it twice is harmless: the flow is
- * already showing, so the proponent keeps what they typed and only the focus moves.
+ * Opens the inline "new program title" flow, reached by choosing the blue option,
+ * double clicking, or the keyboard. Opening it twice keeps what was typed and only
+ * moves focus.
  */
 const startProgramTitleCreation = () => {
   if (programTitleChoice.value === CREATE_NEW_PROGRAM_TITLE) {
@@ -1516,7 +1480,6 @@ const startProgramTitleCreation = () => {
   nextTick(() => newProgramTitleInput.value?.focus())
 }
 
-/** Cancels the creation: the field goes back to what it held, nothing else changes. */
 const cancelProgramTitleCreation = () => {
   programTitleChoice.value = programTitleBeforeCreation.value?.choice ?? ''
   proposal.program_title = programTitleBeforeCreation.value?.title ?? ''
@@ -1630,12 +1593,9 @@ const getInitialProposal = () => ({
 
 const proposal = reactive(getInitialProposal())
 
-/* ===== PRIORITY AGENDA (section 05) =====
-   The framework heading and the agenda checkboxes come from the Priority Agenda master
-   data an administrator maintains on the Priority Agendas page. Nothing here is
-   hard-coded: activating another framework (its name, coverage period and agenda list)
-   changes this section without any source change. A failed load shows an error and never
-   falls back to a built-in list. */
+// The framework heading and agenda checkboxes come from administrator-managed
+// Priority Agenda master data (the Priority Agendas admin page), never hard-coded.
+// A failed load shows an error and never falls back to a built-in list.
 const {
   agendaPrograms,
   agendaLabel,
@@ -1647,7 +1607,6 @@ const {
 /** True while the agenda of this key is checked (false when it is not rendered at all). */
 const isAgendaSelected = (key) => Boolean(proposal.priority_agendas?.[key]?.selected)
 
-/** Checks / unchecks one agenda, creating its entry when it is missing. */
 const toggleAgenda = (key, checked) => {
   if (!proposal.priority_agendas[key]) {
     proposal.priority_agendas[key] = { selected: false, value: '' }
@@ -1678,12 +1637,10 @@ watch(agendaPrograms, () => {
   resetAgendaState({ ...proposal.priority_agendas })
 })
 
-/* ===== END DATE (section 01) =====
-   The End Date is not chosen by the proponent: it is calculated by adding the selected
-   duration to the start date (October 2026 + 12 months = October 2027), keeping the day of
-   the month and using the last valid day when the target month is shorter. The rule lives in
-   utils/projectDates.js and is enforced again by the backend (ProposalService), so the form
-   and the server always agree. */
+// The End Date is not chosen: it adds the selected duration to the start date
+// (October 2026 + 12 months = October 2027), keeps the day, and uses the last valid
+// day when the target month is shorter. The rule lives in utils/projectDates.js and
+// is enforced again by the backend (ProposalService), so form and server agree.
 const calculatedEndDate = computed(() => projectEndDate(proposal.start_date, proposal.duration))
 
 /** Helper text of the End Date field: why it is still empty, or that it is calculated. */
@@ -1727,7 +1684,6 @@ const selectedCallDeadline = computed(() =>
   props.selectedCall ? callDeadlineLabel(props.selectedCall) : ''
 )
 
-// ===== LITERATURE CITED (section 23) =====
 // The references live as a list of entries (what the builder produces). The list is
 // mirrored into the proposal state twice: as plain text - the canonical value the API
 // stores and every other screen shows - and as the structured entries, so italics and
@@ -1737,7 +1693,6 @@ const showReferenceModal = ref(false)
 const editingReference = ref(null)
 const editingReferenceIndex = ref(-1)
 
-/** Keeps the proposal state in sync with the entry list. */
 const syncReferences = () => {
   proposal.literature_cited = entriesToText(references.value)
   proposal.literature_json = entriesToJson(references.value)
@@ -1883,9 +1838,7 @@ const resetForm = () => {
   programTitleChoice.value = ''
   programTitleBeforeCreation.value = null
   budgetFileError.value = ''
-  // The guided form starts again on its first page.
   currentSubstep.value = 1
-  // Section 23: the reference list is part of the form state that is reset.
   references.value = []
   showReferenceModal.value = false
   editingReference.value = null
@@ -1893,7 +1846,6 @@ const resetForm = () => {
 }
 
 const loadProposal = (data) => {
-  // Map backend DTO fields to form fields
   proposal.proposal_id = data.id || null
   applyProgramTitleSelection(data.programTitle)
   proposal.project_title = data.projectTitle || ''
@@ -1971,7 +1923,6 @@ const loadProposal = (data) => {
   // when it is no longer offered.
   resetAgendaState(data.priorityAgendas)
 
-  // Map logical framework
   if (data.logFrames && data.logFrames.length > 0) {
     proposal.logical_framework = data.logFrames.map(lf => ({
       outcome_indicator: lf.outcome || '',
@@ -1979,7 +1930,6 @@ const loadProposal = (data) => {
     }))
   }
 
-  // Map personnel
   if (data.personnel && data.personnel.length > 0) {
     proposal.personnel_requirements = data.personnel.map(p => ({
       position: p.position || '',
@@ -1989,7 +1939,6 @@ const loadProposal = (data) => {
     }))
   }
 
-  // Map other projects
   if (data.otherProjects && data.otherProjects.length > 0) {
     proposal.other_projects = data.otherProjects.map(op => ({
       project_title: op.title || '',
@@ -2027,7 +1976,6 @@ const legacyRiskPlan = computed(() => {
   return isBlankText(proposal.risks_assumptions) ? '' : proposal.risks_assumptions
 })
 
-/** Section 21: the printable rows of the structured plan. */
 const riskManagementRows = computed(() =>
   riskEntriesPayload(proposal.risk_management).map((row) =>
     RISK_COLUMNS.map((column) => row[column.key])
@@ -2109,10 +2057,9 @@ const addTableRow = (key) => {
 
 const removeTableRow = (key, index) => proposal[key].splice(index, 1)
 
-/* ===== SECTION 24: "% TIME DEVOTED" =====
-   The proponent types a number only; the % symbol is shown beside the field. Every
-   keystroke is sanitized, so letters, a typed "%" and a minus sign are dropped and a
-   value above 100 is capped at 100 (with a note saying why). */
+// The proponent types a number only; the % symbol is shown beside the field. Every
+// keystroke is sanitized, so letters, a typed "%" and a minus sign are dropped and a
+// value above 100 is capped at 100 (with a note saying why).
 const timeDevotedNotice = ref('')
 
 const onTimeDevotedInput = (row, event) => {
@@ -2151,7 +2098,6 @@ const handleFileUpload = (type, event) => {
   else if (type === 'supporting') proposal.supporting_documents.push(file)
 }
 
-// ===== TECHNOLOGY MAP (section 13) =====
 // The technology map is uploaded as an image (PNG or JPEG, at most 10 MB). The file
 // is validated the moment it is chosen - size, type and the real image signature - so
 // an unsupported file never reaches the form, a preview lets the proponent verify the
@@ -2213,7 +2159,6 @@ const removeTechnologyMap = () => {
 
 onBeforeUnmount(releaseTechnologyMapPreview)
 
-// ===== LINE-ITEM BUDGET FILE (section 25) =====
 // The proponent uploads the filled-out line-item budget instead of entering the
 // budget details into the form. The file is validated the moment it is chosen -
 // size, format and the real file signature - so an unsupported file never reaches
@@ -2654,14 +2599,11 @@ const proposalSectionsB = () => {
   ]
 }
 
-// ===== VALIDATION =====
 const isBlank = (val) => !val || (typeof val === 'string' && val.trim() === '')
 
 const validateStep1 = () => {
-  // Clear previous errors
   Object.keys(errors).forEach(key => delete errors[key])
 
-  // 01 - Project Profile
   // Program Title is optional: the proponent may leave it empty, reuse one of their
   // own titles or create a new one, so nothing here blocks the form when it is empty.
   if (isBlank(proposal.project_title)) errors.project_title = 'Project Title is required.'
@@ -2678,9 +2620,8 @@ const validateStep1 = () => {
     if (endDateError) errors.end_date = endDateError
   }
   if (isBlank(proposal.department)) errors.department = 'Implementing College/Department is required.'
-  // 01 - Address and Contact (replacing the old combined "Address / Contact"):
-  // the address must be complete for the selected administrative hierarchy and
-  // the contact must match its selected type.
+  // The address must be complete for the selected administrative hierarchy and the
+  // contact must match its selected type.
   const addressError = validateAddress(proposal.address_details, {
     hasProvinces: addressCascade.provinceOptions.length > 0,
     manual: addressCascade.manual,
@@ -2693,15 +2634,15 @@ const validateStep1 = () => {
   const contactError = validateContact(proposal.contact_details)
   if (contactError) errors.contact = contactError
 
-  // 02 - Cooperating Agencies: at least one agency from the shared directory. A
-  // proposal saved before the checklist (free text only) keeps the previous rule.
+  // At least one agency from the shared directory is required. A proposal saved before
+  // the checklist (free text only) keeps the previous rule.
   if (!normalizeSelectedIds(proposal.cooperating_agency_ids).length && isBlank(proposal.cooperating_agencies)) {
     errors.cooperating_agencies = 'Please select at least one cooperating agency.'
   }
 
-  // 03 - Sites of Implementation. Each row knows which levels its selected
-  // hierarchy actually has, so a province in NCR is not reported as missing; the
-  // District is optional and is never reported either.
+  // Each site row knows which levels its selected hierarchy actually has, so a
+  // province in NCR is not reported as missing; the District is optional and is never
+  // reported either.
   if (!proposal.sites.length) {
     siteRowErrors.value = []
     errors.sites = 'At least one site of implementation is required.'
@@ -2723,10 +2664,8 @@ const validateStep1 = () => {
     if (siteMessages.length) errors.sites = siteMessages.join(' ')
   }
 
-  // 04 - Research Type
   if (isBlank(proposal.research_type)) errors.research_type = 'Please select a research type.'
 
-  // 05 - Priority Agenda
   const selectedAgendas = Object.entries(proposal.priority_agendas).filter(([, v]) => v.selected)
   if (selectedAgendas.length === 0) {
     errors.priority_agendas = 'Please select at least one Priority Agenda.'
@@ -2735,25 +2674,20 @@ const validateStep1 = () => {
     if (hasEmptyValue) errors.priority_agendas = 'Please fill in the details for each selected Priority Agenda.'
   }
 
-  // 06-09 - Text sections
   if (isBlank(proposal.innovation_goals)) errors.innovation_goals = 'Innovation Goals is required.'
   if (isBlank(proposal.sector_relevance)) errors.sector_relevance = 'Sector Relevance is required.'
   if (!Array.isArray(proposal.sustainable_development_goals) || proposal.sustainable_development_goals.length === 0) errors.sustainable_development_goals = 'Please select at least one SDG.'
   if (isBlank(proposal.executive_summary)) errors.executive_summary = 'Executive Summary is required.'
 
-  // 10 - Introduction
   if (isBlank(proposal.rationale)) errors.rationale = 'Rationale / Significance is required.'
   if (isBlank(proposal.theoretical_framework)) errors.theoretical_framework = 'Theoretical Framework is required.'
   if (isBlank(proposal.general_objective)) errors.general_objective = 'General Objective is required.'
   if (isBlank(proposal.specific_objectives)) errors.specific_objectives = 'Specific Objectives is required.'
 
-  // 11 - Review of Literature
   if (isBlank(proposal.review_of_literature)) errors.review_of_literature = 'Review of Literature is required.'
 
-  // 12 - Methodology
   if (isBlank(proposal.methodology)) errors.methodology = 'Methodology is required.'
 
-  // 14-16 - Outputs, Outcomes, Impacts
   const selectedOutputs = Object.entries(proposal.expected_outputs).filter(([, v]) => v.selected)
   if (selectedOutputs.length === 0) {
     errors.expected_outputs = 'Please select at least one Expected Output (6P).'
@@ -2765,25 +2699,22 @@ const validateStep1 = () => {
   if (isBlank(proposal.economic_impact)) errors.economic_impact = 'Economic Impact is required.'
   if (isBlank(proposal.social_ethical_impact)) errors.social_ethical_impact = 'Social / Ethical Impact is required.'
 
-  // 17-18
   if (isBlank(proposal.target_beneficiaries)) errors.target_beneficiaries = 'Target Beneficiaries is required.'
   if (isBlank(proposal.sustainability_plan)) errors.sustainability_plan = 'Sustainability Plan is required.'
 
-  // 19 - GAD Score: every one of the 17 GAD Checklist 2 items must have a response.
+  // Every one of the 17 GAD Checklist 2 items must have a response.
   const gadResult = gadChecklistValidation(proposal.gad_checklist)
   if (!gadResult.valid) errors.gad_checklist = gadResult.message
 
-  // 20-21
   if (isBlank(proposal.limitations)) errors.limitations = 'Limitations is required.'
-  // 21 - Risk Management Plan. The section was already required before the table existed,
-  // so a submission still needs it: every entry the proponent started must be complete and
+  // The Risk Management Plan was already required before the table existed, so a
+  // submission still needs it: every entry the proponent started must be complete and
   // at least one entry must exist. A proposal whose plan is only the old single text (no
   // structured entry started) stays valid, so an older record is never blocked by this
   // change, and the message names the row that is incomplete.
   const riskPlan = validateRiskPlan(proposal.risk_management, { legacyText: proposal.risks_assumptions })
   if (!riskPlan.valid) errors.risk_management = riskPlan.message
 
-  // 22 - Logical Framework
   if (!proposal.logical_framework.length) {
     errors.logical_framework = 'At least one Logical Framework row is required.'
   } else {
@@ -2793,11 +2724,10 @@ const validateStep1 = () => {
     if (hasIncompleteRow) errors.logical_framework = 'All Logical Framework fields must be filled.'
   }
 
-  // 23 - Literature Cited
   if (isBlank(proposal.literature_cited)) errors.literature_cited = 'Literature Cited is required.'
 
-  // 24 - Personnel. Every field must be filled, and "% Time Devoted" must be a number
-  // between 0 and 100 (the field only accepts a number; the message names the row).
+  // Every personnel field must be filled, and "% Time Devoted" must be a number between
+  // 0 and 100 (the field only accepts a number; the message names the row).
   if (!proposal.personnel_requirements.length) {
     errors.personnel_requirements = 'At least one personnel entry is required.'
   } else {
@@ -2817,9 +2747,9 @@ const validateStep1 = () => {
     }
   }
 
-  // 25 - Budget is optional, as is section 26 (Other Ongoing Projects). Leaving
-  // the budget file empty must never block a draft or a submission; an entered
-  // file is still carried and stored by the normal save path.
+  // Budget and Other Ongoing Projects are optional. Leaving the budget file empty must
+  // never block a draft or a submission; an entered file is still carried and stored by
+  // the normal save path.
   return Object.keys(errors).length === 0
 }
 
@@ -2953,7 +2883,6 @@ async function showIncompleteSections() {
   }
 }
 
-// ===== SUBSTEPS OF STEP 2 (PROPOSAL DETAILS) =====
 // The 27 sections of this step are presented as consecutive pages ("substeps") so a
 // proponent completes a small group of fields at a time instead of scrolling one very
 // long form. The pages are defined in utils/proposalSubsteps.js as slices of the
@@ -3099,7 +3028,6 @@ watch(() => props.modelValue, (isOpen) => {
   color: #475569;
 }
 
-/* ===== BACKDROP ===== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -3112,7 +3040,6 @@ watch(() => props.modelValue, (isOpen) => {
   padding: 20px;
 }
 
-/* ===== CONTAINER ===== */
 .modal-container {
   background: #f8fafc;
   width: 100%;
@@ -3125,7 +3052,6 @@ watch(() => props.modelValue, (isOpen) => {
   overflow: hidden;
 }
 
-/* ===== HEADER ===== */
 .modal-header {
   display: flex;
   justify-content: space-between;
@@ -3197,7 +3123,6 @@ watch(() => props.modelValue, (isOpen) => {
   color: #475569;
 }
 
-/* ===== PROGRESS BAR ===== */
 .progress-bar {
   display: flex;
   align-items: center;
@@ -3272,7 +3197,6 @@ watch(() => props.modelValue, (isOpen) => {
   margin: 0 12px;
 }
 
-/* ===== SUBSTEP BAR (progress inside step 2) ===== */
 /* Sits under the four-step bar and only describes the pages of this step, so the two
    are never confused: the main steps stay exactly as they were. */
 .substep-bar {
@@ -3361,7 +3285,6 @@ watch(() => props.modelValue, (isOpen) => {
   color: var(--ui-text-muted);
 }
 
-/* ===== VALIDATION BANNER ===== */
 .validation-banner {
   display: flex;
   gap: 12px;
@@ -3478,19 +3401,16 @@ watch(() => props.modelValue, (isOpen) => {
   }
 }
 
-/* ===== BODY ===== */
 .modal-body {
   padding: 24px 28px;
   overflow-y: auto;
   flex: 1;
 }
 
-/* ===== FORM SECTIONS ===== */
 .form-section {
   margin-bottom: 28px;
 }
 
-/* ===== SECTION 21: RISK MANAGEMENT PLAN ===== */
 /* A proposal saved before the table existed keeps its single-text plan: it is shown,
    never lost, and is replaced only when the proponent adds structured entries. */
 .risk-legacy-note {
@@ -3511,8 +3431,6 @@ watch(() => props.modelValue, (isOpen) => {
   color: #1e293b;
 }
 
-
-/* ===== SECTION 23: LITERATURE CITED ===== */
 /* The instruction sits above the list, clearly apart from the Add Reference button. */
 .reference-instruction {
   margin: 0 0 14px 0;
@@ -3687,7 +3605,6 @@ watch(() => props.modelValue, (isOpen) => {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
-/* ===== VALIDATION ERROR STYLES ===== */
 .req {
   color: #dc2626;
   font-weight: var(--ui-weight-regular);
@@ -3842,7 +3759,6 @@ watch(() => props.modelValue, (isOpen) => {
   vertical-align: middle;
 }
 
-/* ===== FORM ELEMENTS ===== */
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3989,7 +3905,6 @@ select {
   margin: 0 0 10px 0;
 }
 
-/* ===== SUB-SECTIONS ===== */
 .sub-section {
   margin-bottom: 20px;
   padding-bottom: 20px;
@@ -4009,7 +3924,6 @@ select {
   margin: 0 0 6px 0;
 }
 
-/* ===== TABLES ===== */
 .table-wrapper {
   overflow-x: auto;
   margin-bottom: 12px;
@@ -4061,9 +3975,8 @@ select {
   box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.08);
 }
 
-/* ===== SECTION 24: "% TIME DEVOTED" =====
-   A number field with the % symbol shown beside it: the symbol is never typed, and the
-   value stays a plain number between 0 and 100. */
+/* The % symbol beside the field is never typed; the value stays a plain number
+   between 0 and 100. */
 .percent-cell {
   min-width: 130px;
 }
@@ -4083,7 +3996,6 @@ select {
   color: #475569;
 }
 
-/* ===== BUTTONS ===== */
 .btn-add {
   display: inline-flex;
   align-items: center;
@@ -4140,7 +4052,6 @@ select {
   color: #dc2626;
 }
 
-/* ===== RADIO CARDS ===== */
 .radio-group {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -4188,7 +4099,6 @@ select {
   color: var(--ui-text-muted);
 }
 
-/* ===== AGENDA ===== */
 .agenda-state {
   margin: 0;
   font-size: var(--ui-font-small);
@@ -4307,7 +4217,6 @@ select {
   border-bottom-color: #4f46e5;
 }
 
-/* ===== EXPECTED OUTPUTS (6Ps) ===== */
 .sixp-value {
   margin-top: 10px;
   margin-left: 30px;
@@ -4331,7 +4240,6 @@ select {
   border-color: #4f46e5;
 }
 
-/* ===== FILE UPLOAD ===== */
 .file-upload {
   margin-bottom: 8px;
 }
@@ -4366,7 +4274,6 @@ select {
   color: #94a3b8;
 }
 
-/* ===== TECHNOLOGY MAP (section 13) ===== */
 /* The upload field is labelled and documented like every other form field, but it
    sits inside the section card rather than inside a .form-group, so its label is
    styled here. */
@@ -4598,7 +4505,6 @@ select {
   transition: all 0.15s;
 }
 
-/* ===== FOOTER ===== */
 .modal-footer {
   display: flex;
   justify-content: space-between;
@@ -4670,7 +4576,6 @@ select {
   transform: translateY(-1px);
 }
 
-/* ===== SCROLLBAR ===== */
 .modal-body::-webkit-scrollbar {
   width: 6px;
 }
@@ -4688,7 +4593,6 @@ select {
   background: #94a3b8;
 }
 
-/* ===== EVALUATION CRITERIA MODAL ===== */
 .eval-criteria-backdrop {
   position: fixed;
   inset: 0;
@@ -4705,15 +4609,11 @@ select {
   max-width: 850px;
 }
 
-/* ===========================================================================
-   Dark theme
-   ---------------------------------------------------------------------------
-   The agenda cards, their selected state and the historical panel are already
+/* The agenda cards, their selected state and the historical panel are already
    repainted by assets/dark-overrides.css. What remains here is the text and
    control detail base.css forces to near-white: the error messages lose their
    red, the field subtitle is too bright, and the inline agenda value keeps the
-   light underline. Restated from the shared tokens; geometry is untouched.
-   =========================================================================== */
+   light underline. Restated from the shared tokens; geometry is untouched. */
 @media (prefers-color-scheme: dark) {
   .agenda-sub {
     color: var(--ui-text-muted) !important;

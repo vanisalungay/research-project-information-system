@@ -1,11 +1,6 @@
 /**
- * dashboardProposalLimits.test.js
- * ---------------------------------------------------------------------------
- * Every dashboard proposal preview is limited by the shared helper, not by CSS
- * and not by an un-sorted slice of the API response. The full authorized list is
- * still available to the dashboard for its statistics and for "View all".
- *
- * Run with: npm test
+ * Dashboard proposal previews are limited by the shared helper (not CSS or an unsorted
+ * slice), while the full list stays available for statistics and "View all".
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

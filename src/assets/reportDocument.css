@@ -1,12 +1,6 @@
-/* ============================================================
-   reportDocument.css
-   Shared "printed paper" shell for the MSUN quarterly reporting documents:
-     - Quarterly Progress Report, page 1 and page 2
-     - Project Workplan, page 3
-   Used by src/components/QuarterlyReportForm.vue and
-   src/components/ProjectWorkplanForm.vue so the three pages share one
-   document design. Presentation only - no report data or logic lives here.
-   ============================================================ */
+/* Shared "printed paper" shell for the quarterly reporting documents (Quarterly
+   Progress Report and Project Workplan), used by QuarterlyReportForm.vue and
+   ProjectWorkplanForm.vue. Presentation only. */
 
 .doc-scroll {
   overflow-x: auto;
@@ -38,7 +32,6 @@
   padding: 10px 12px 14px;
 }
 
-/* ---------- Document header ---------- */
 .doc-header {
   position: relative;
   overflow: hidden;
@@ -163,7 +156,6 @@
   background: #ffd400;
 }
 
-/* ---------- Section headings ---------- */
 .doc-section {
   display: flex;
   align-items: center;
@@ -194,7 +186,6 @@
   color: #4a4a68;
 }
 
-/* ---------- Information tables ---------- */
 .doc-info-table {
   width: 100%;
   border-collapse: collapse;
@@ -227,7 +218,6 @@
   color: #202044;
   overflow-wrap: anywhere;
 }
-/* ---------- Data tables ---------- */
 .doc-table {
   width: 100%;
   border-collapse: collapse;
@@ -264,7 +254,6 @@
   background: #fff8de;
 }
 
-/* ---------- Bordered narrative areas ---------- */
 .doc-note {
   position: relative;
   border: 1px solid #d8d9e8;
@@ -294,7 +283,6 @@
   background: #16834b;
 }
 
-/* ---------- Footer ---------- */
 .doc-footer {
   display: flex;
   align-items: center;
@@ -328,10 +316,8 @@
   white-space: nowrap;
 }
 
-/* ---------- Light document guard ----------
-   The report is a printable MSUN form and must stay a light document even when
-   the operating system (and src/assets/css/base.css) switches the rest of the
-   application to dark mode. */
+/* The printable report stays a light document even when base.css switches the
+   rest of the application to dark mode. */
 .doc-sheet {
   color-scheme: light;
 }
@@ -411,11 +397,9 @@
   background-color: transparent !important;
 }
 
-/* ---------- Print / PDF ----------
-   Each .doc-sheet becomes one printed A4 sheet: the 281mm minimum height is A4
-   (297mm) minus the @page top/bottom margins (8mm each) set in
-   src/assets/print.css, so the footer sits at the bottom of its own page and
-   never overlaps the next page's content. */
+/* Each .doc-sheet prints as one A4 sheet: 281mm is A4 (297mm) minus the @page
+   top/bottom margins (8mm each) in src/assets/print.css, so the footer sits at
+   the bottom of its own page and never overlaps the next page's content. */
 @media print {
   .doc-scroll {
     overflow: visible !important;

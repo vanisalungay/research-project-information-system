@@ -28,17 +28,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Guards the start-up contract of the four schema-bootstrap steps.
- *
- * These steps used to create schema objects on every application start. They are now gated
- * behind an explicitly-enabled property, and this test pins both halves of that promise:
- * the default start-up issues SELECT statements only (so starting the application against a
- * real database cannot alter it), and the enabled path still never issues an UPDATE, DELETE,
- * TRUNCATE, DROP or ALTER and never moves a sequence backwards.
- *
- * No database is involved: the JdbcTemplate is a Mockito mock and the DataSource is a mock
- * whose connection reports "lock acquired". The behaviour under test is which SQL is issued,
- * and proving it must not require touching the live rpis_db.
+ * Guards the start-up contract of the four schema-bootstrap steps: the default path issues
+ * SELECT only, and the enabled path never issues UPDATE, DELETE, TRUNCATE, DROP or ALTER
+ * and never moves a sequence backwards. JDBC is mocked, so the live database is untouched.
  */
 class BootstrapInitializerSafetyTest {
 

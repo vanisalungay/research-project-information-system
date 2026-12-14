@@ -1,23 +1,7 @@
-/**
- * auth.css
- * ---------------------------------------------------------------------------
- * The shared visual language of the two RPIS authentication pages:
- *
- *   src/views/Auth/Login.vue          Sign In
- *   src/views/Auth/CreateAccount.vue  Sign Up
- *
- * It is one stylesheet so the split-screen layout, the left branding panel, the
- * inputs, role cards, buttons and links cannot drift apart between the two pages.
- * Every class is prefixed `auth-`; nothing here changes the global form defaults
- * for the rest of the application.
- *
- * Nothing in this file affects authentication behaviour: it only paints the
- * markup the existing pages already render.
- */
+/* Shared visual language for Sign In and Sign Up so the split layout, branding
+   panel, inputs, role cards, buttons and links cannot drift apart. Every class
+   is `auth-` prefixed and nothing changes the global form defaults. */
 
-/* ===========================================================================
-   Page: 45% dark branding panel / 55% white authentication panel
-   =========================================================================== */
 .auth-page {
   display: flex;
   width: 100%;
@@ -86,28 +70,26 @@
   box-sizing: border-box;
 }
 
-/* The actual MSU-Naawan seal, in a subtle gold ring. */
+/* The official RPS logo is a transparent PNG shown directly on the panel colour.
+   The wrapper stays undecorated so the circular artwork, lettering and university
+   seal are never cropped, and object-fit keeps the logo whole and undistorted. */
 .auth-brand__logo {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: clamp(76px, 6.2vw, 92px);
-  height: clamp(76px, 6.2vw, 92px);
-  margin-bottom: 28px;
-  padding: 5px;
-  box-sizing: border-box;
-  border: 1px solid rgba(255, 201, 40, 0.55);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  width: clamp(104px, 8vw, 124px);
+  height: clamp(104px, 8vw, 124px);
+  margin-bottom: 20px;
+  padding: 0;
+  background: transparent;
+  border: none;
 }
 
 .auth-brand__logo img {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .auth-brand__title {
@@ -146,9 +128,6 @@
   line-height: var(--ui-line-body);
 }
 
-/* ===========================================================================
-   Right panel and form column
-   =========================================================================== */
 .auth-right {
   flex: 1 1 55%;
   display: flex;
@@ -186,9 +165,6 @@
   line-height: var(--ui-line-body);
 }
 
-/* ===========================================================================
-   Role selection (Sign In)
-   =========================================================================== */
 .auth-roles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -291,9 +267,6 @@
   height: 10px;
 }
 
-/* ===========================================================================
-   Fields
-   =========================================================================== */
 .auth-form__fields {
   display: flex;
   flex-direction: column;
@@ -374,9 +347,6 @@
   flex: 1 1 0;
 }
 
-/* ===========================================================================
-   Remember me and Forgot password
-   =========================================================================== */
 .auth-meta {
   display: flex;
   align-items: center;
@@ -415,9 +385,6 @@
   text-decoration: underline;
 }
 
-/* ===========================================================================
-   Primary action
-   =========================================================================== */
 .auth-submit {
   display: flex;
   align-items: center;
@@ -474,9 +441,6 @@
   }
 }
 
-/* ===========================================================================
-   Links, error banner, Sign Up extras
-   =========================================================================== */
 .auth-switch {
   margin: 16px 0 0;
   color: var(--ui-text-muted);
@@ -557,11 +521,8 @@
   border-radius: 8px;
 }
 
-/* ===========================================================================
-   Sign In only: the right panel has room to be used, so the form is wider and
-   every control grows with it. Sign Up keeps its own (narrower) column because
-   its form is taller and already needs the vertical room.
-   =========================================================================== */
+/* Sign In has room for a wider form; Sign Up stays narrower because its form is
+   taller. */
 .auth-form--signin {
   max-width: min(560px, calc(100% - 64px));
   padding: 38px 32px;
@@ -666,11 +627,8 @@
   font-size: var(--ui-font-body);
 }
 
-/* ===========================================================================
-   Sign Up: a wider registration column, paired fields and a two-column checklist.
-   The email, name format and password policy validations are untouched; only the
-   arrangement of the existing fields changes.
-   =========================================================================== */
+/* Sign Up: wider column, paired fields and a two-column checklist. Existing
+   validations are untouched; only the field arrangement changes. */
 .auth-form--register {
   max-width: min(600px, calc(100% - 64px));
   padding: 40px 32px;
@@ -758,9 +716,6 @@
   font-size: var(--ui-font-caption);
 }
 
-/* ===========================================================================
-   Tablet: keep the split while there is room, then stack with a compact header.
-   =========================================================================== */
 @media (max-width: 1024px) {
   .auth-brand {
     flex-basis: 42%;
@@ -950,9 +905,9 @@
   }
 
   .auth-brand__logo {
-    width: 56px;
-    height: 56px;
-    margin-bottom: 14px;
+    width: 74px;
+    height: 74px;
+    margin-bottom: 13px;
   }
 
   .auth-brand__title {
@@ -1094,13 +1049,8 @@
   }
 }
 
-/* ===========================================================================
-   Dark theme
-   ---------------------------------------------------------------------------
-   The auth screens paint their own white panels, so they need the same token
-   surfaces the rest of the application uses. The left brand panel is already a
-   fixed navy block and stays as it is in both themes.
-   =========================================================================== */
+/* Auth panels paint their own white surfaces, so they take the shared token
+   surfaces. The fixed navy brand panel stays as it is in both themes. */
 @media (prefers-color-scheme: dark) {
   .auth-page,
   .auth-right {

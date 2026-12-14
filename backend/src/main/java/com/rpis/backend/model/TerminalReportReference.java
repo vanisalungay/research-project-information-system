@@ -5,11 +5,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * One entry of the Terminal Report's "Literature Cited" section.
- *
- * <p>The fields mirror the bibliographic information the official format lists. Only what
- * the proponent entered is stored: the system never fills in or guesses missing
- * bibliographic data.</p>
+ * One entry of the Terminal Report's "Literature Cited" section. Only what the proponent
+ * entered is stored; the system never guesses missing bibliographic data.
  */
 @Data
 @NoArgsConstructor
@@ -21,16 +18,8 @@ public class TerminalReportReference {
 
     private String year;
     private String title;
-
-    /** Edition, for a book source. */
     private String edition;
-
-    /** Place of publication, for a book source. */
     private String place;
-
-    /** Journal or publication name, for an article source. */
     private String journal;
-
-    /** Page number(s), when applicable. */
     private String pages;
 }

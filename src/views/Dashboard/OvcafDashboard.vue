@@ -1,16 +1,11 @@
 <template>
   <!--
-    The OVCAF (Office of the Vice Chancellor for Admin and Finance) dashboard.
-
-    OVCAF's responsibility under the corrected workflow is budget validation only:
-    OVCRIGE decides whether a proposal carries a budget and forwards it here, OVCAF
-    validates or returns it, and then forwards it to the Chancellor's Office. OVCAF
-    never issues the implementation approval and never chooses the route, so the page
-    shows only the budget-route proposals and names the Chancellor's Office as the
-    office that owns the next step.
+    OVCAF (Vice Chancellor for Admin and Finance) does budget validation only: OVCRIGE
+    decides whether a proposal carries a budget and forwards it here, OVCAF validates or
+    returns it and forwards it to the Chancellor's Office, which owns implementation
+    approval. This page shows only the budget-route proposals.
   -->
   <div class="end-page end-page--fluid dash-page">
-    <!-- ===================== HEADER ===================== -->
     <section class="dash-banner">
       <span class="dash-avatar" aria-hidden="true" v-html="icons.office"></span>
       <div class="dash-banner-text">
@@ -19,7 +14,6 @@
       </div>
     </section>
 
-    <!-- ===================== STATISTICS ===================== -->
     <section class="dash-stats">
       <div class="dash-stat dash-stat--amber">
         <div class="dash-stat-head">
@@ -46,7 +40,6 @@
       </div>
     </section>
 
-    <!-- ===================== PROPOSALS AWAITING OVCAF REVIEW ===================== -->
     <section class="dash-section">
       <header class="dash-section-head">
         <span class="dash-section-icon" v-html="icons.proposals"></span>
@@ -93,7 +86,6 @@
       <p v-else class="dash-empty">No proposals awaiting OVCAF review.</p>
     </section>
 
-    <!-- ===================== FORWARDED TO THE CHANCELLOR'S OFFICE ===================== -->
     <section class="dash-section">
       <header class="dash-section-head">
         <span class="dash-section-icon" v-html="icons.funds"></span>
@@ -157,11 +149,7 @@ import NotificationPreview from '@/components/NotificationPreview.vue'
 import { statusTone } from '@/utils/statusTone.js'
 import { proposalActionLabel, proposalStatusLabel } from '@/utils/proposalStatus.js'
 
-/**
- * The icons of the page. They are inline SVGs on purpose: the application ships no icon
- * dependency, and one helper keeps every icon the same size, stroke and alignment. The map
- * is presentation only - no count or proposal depends on it.
- */
+/** Inline SVGs because the app ships no icon dependency; presentation only. */
 const svg = (paths) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ` +
   `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
@@ -184,10 +172,7 @@ const icons = {
   ),
 }
 
-/**
- * The status pill tone comes from the one shared mapping (utils/statusTone.js); the status
- * text shown stays exactly what the record carries.
- */
+/** Status pill tones come from the shared mapping (utils/statusTone.js); text is unchanged. */
 
 const forReview = ref([])
 const forwardedToOc = ref([])
@@ -198,8 +183,7 @@ const stats = ref({
 })
 const isLoading = ref(true)
 
-// The two previews show the five latest records; the full arrays above remain the
-// source of the statistics and of the Inbox link.
+// The two previews show the five latest records; the full arrays feed the statistics and Inbox link.
 const forReviewPreview = computed(() =>
   latestProposalSnippets(forReview.value, { dateField: 'updatedAt' }),
 )
@@ -208,14 +192,10 @@ const forwardedPreview = computed(() =>
 )
 
 /**
- * OVCAF only ever handles the budget route. OVCRIGE decides that route at its second
- * stage and forwards the proposal here; a needsBudget of FALSE went straight to the
- * Chancellor's Office and is never OVCAF's. A null flag is a record created before the
- * routing decision existed, and is treated as the budget route the way the backend's
- * OvcafService.isBudgetRouteProposal does.
- *
- * The three statuses below are the ones that already carry the budget decision. They
- * are checked first so a budget-route proposal stays OVCAF's after the flag changes.
+ * OVCAF only handles the budget route: OVCRIGE decides it at its second stage; needsBudget
+ * FALSE went straight to the Chancellor's Office. A null flag predates the routing decision
+ * and is treated as the budget route, matching OvcafService.isBudgetRouteProposal. The
+ * statuses are checked first so a budget-route proposal stays OVCAF's after the flag changes.
  */
 const BUDGET_ROUTE_STATUSES = ['FOR_OVCAF_APPROVAL', 'READY_FOR_RELEASE', 'RELEASED']
 const isBudgetRouteProposal = (proposal) =>
@@ -236,15 +216,13 @@ const loadDashboard = async () => {
     const response = await api.get('/api/proposals')
     const data = (response.data || []).filter(isBudgetRouteProposal)
 
-    // Proposals OVCRIGE routed here and OVCAF has not yet acted on.
+    // Routed here by OVCRIGE and not yet acted on by OVCAF.
     stats.value.forReview = data.filter(p => p.status === 'FOR_OVCAF_APPROVAL').length
 
-    // Proposals OVCAF has validated and forwarded to the Chancellor's Office for the
-    // final approval. OVCAF does not approve implementation itself.
+    // Validated by OVCAF and forwarded to the Chancellor's Office for final approval.
     stats.value.forwardedToOc = data.filter(p => p.status === 'FOR_OC_APPROVAL').length
 
-    // Implementation approved - by the Chancellor's Office, after OVCAF's budget
-    // validation and its own Special Order.
+    // Implementation approved by the Chancellor's Office after OVCAF's budget validation.
     stats.value.completed = data.filter(
       p => p.status === 'APPROVED' || p.status === 'READY_FOR_RELEASE' || p.status === 'RELEASED'
     ).length
@@ -270,14 +248,7 @@ onMounted(loadDashboard)
 </script>
 
 <style scoped>
-/* ============================================================================
-   OVCAF dashboard presentation.
-
-   The page reuses the shared design layer: assets/dashboard.css provides the welcome
-   banner, the statistic cards and the section cards, and assets/endorsement.css provides
-   the table, the status pills and the buttons. Only what is specific to this screen is
-   declared here, so nothing can leak into another page.
-   ============================================================================ */
+/* Reuses assets/dashboard.css and endorsement.css; only this screen's rules live here. */
 
 /* The banner avatar carries an icon injected with v-html, so it is reached through :deep(). */
 .dash-avatar :deep(svg) {
@@ -286,12 +257,10 @@ onMounted(loadDashboard)
   stroke-width: 1.8;
 }
 
-/* ===== Status pills =====
-   The tone colours are shared (assets/status.css); this page adds no palette of its own. */
+/* Status pill tones are shared (assets/status.css); this page adds no palette of its own. */
 
-/* ===== Tables =====
-   The shared .end-table is used as it is; only the header band, the row alignment and the
-   compact row action are set here so the table lines up with the button beside it. */
+/* The shared .end-table is used as-is; only the header band, row alignment and compact row
+   action are set here so the table lines up with the button beside it. */
 .ovcaf-table th {
   background: #f6f7fd;
   color: #1c1a3c;
@@ -323,7 +292,6 @@ onMounted(loadDashboard)
   font-size: var(--ui-control-font-md);
 }
 
-/* ===== Loading ===== */
 .loading-state {
   display: flex;
   align-items: center;
@@ -354,7 +322,6 @@ onMounted(loadDashboard)
   color: var(--text-muted);
 }
 
-/* Activity feed */
 .activity-list {
   display: flex;
   flex-direction: column;

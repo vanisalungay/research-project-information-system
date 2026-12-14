@@ -38,14 +38,8 @@ public class ProposalReviewService {
     }
 
     /**
-     * The shared evaluation rule.
-     *
-     * <p>Every supplied score must be a whole number from 1 to 5 (the ranges the form
-     * offers). A REC approval additionally requires all 15 criteria and a non-blank
-     * overall comment; whitespace-only comments are rejected. The scoring system itself
-     * - criteria, ranges, weights and the resulting workflow - is unchanged.
-     *
-     * <p>The message is a 400 reason so the REC form can show exactly what is missing.
+     * Every supplied score must be 1-5. A REC approval requires all 15 criteria and a
+     * non-blank overall comment; the 400 message shows exactly what is missing.
      */
     private void validateEvaluation(ProposalReview input, String reviewerRole) {
         List<Integer> scores = Arrays.asList(
@@ -101,16 +95,13 @@ public class ProposalReviewService {
         User reviewer = userRepository.findById(reviewerId)
                 .orElseThrow(() -> new IllegalArgumentException("Reviewer not found: " + reviewerId));
 
-        // A multi-role account reviews as the role it selected for this session. The
-        // account's primary role is only the fallback for a call that is not made by the
-        // authenticated reviewer themselves.
+        // A multi-role account reviews as its selected session role; the primary role is
+        // only the fallback for a call not made by the authenticated reviewer.
         String reviewerRole = reviewerId.equals(currentUser.getUserId())
                 && currentUser.getRole() != null
                 ? currentUser.getRole()
                 : reviewer.getRole();
-        // A REC approval is accepted only with a complete, valid evaluation and a real
-        // comment. This runs before anything is saved, so a direct API request cannot
-        // bypass the form and leave an incomplete approval on record.
+        // Validate before saving so a direct API request cannot store an incomplete approval.
         validateEvaluation(reviewInput, reviewerRole);
 
         ProposalReview review = new ProposalReview();
@@ -118,7 +109,6 @@ public class ProposalReviewService {
         review.setReviewer(reviewer);
         review.setReviewerRole(reviewerRole);
 
-        // Copy scores
         review.setSoundnessSectorNeedScore(reviewInput.getSoundnessSectorNeedScore());
         review.setSoundnessEffectiveSolutionScore(reviewInput.getSoundnessEffectiveSolutionScore());
         review.setSoundnessReasonableBudgetScore(reviewInput.getSoundnessReasonableBudgetScore());
@@ -143,7 +133,6 @@ public class ProposalReviewService {
 
         review = reviewRepository.save(review);
 
-        // Update Proposal Status based on Review Decision
         String decision = reviewInput.getDecision().toUpperCase();
         String role = reviewerRole.toUpperCase();
         String previousStatus = ProposalStatus.normalize(proposal.getStatus());
@@ -156,9 +145,8 @@ public class ProposalReviewService {
             if (comments == null || comments.isBlank()) {
                 throw new IllegalArgumentException("Rejection remarks are required.");
             }
-            // Every rejection is centralized at ORPS. Only an ORPS reviewer (RPS Admin or
-            // Staff) makes the final decision; any other evaluating office routes the
-            // rejection to ORPS, which reviews it and informs the Proponent.
+            // Rejections are centralized at ORPS: only RPS Admin/Staff decides; other
+            // offices route it to ORPS, which reviews it and informs the Proponent.
             if (UserRoles.RPS_ADMIN.equalsIgnoreCase(role)
                     || UserRoles.RPS_STAFF.equalsIgnoreCase(role)) {
                 targetStatus = "REJECTED";
@@ -210,13 +198,11 @@ public class ProposalReviewService {
                 reviewInput.getOverallComments(), reviewer, role);
         proposalRepository.save(proposal);
 
-        // The one notification policy owns the recipients and wording of every status
-        // transition. Using it here keeps an evaluation outcome consistent with the
-        // dedicated workflow endpoints and prevents a second, generic "decision" message
-        // from being written alongside it. The policy deliberately stays silent for a
-        // return: that goes to RPS first, and the Proponent is told when RPS forwards it.
+        // The notification policy owns recipients and wording, keeping outcomes consistent
+        // with dedicated workflow endpoints without a second "decision" message. It stays
+        // silent for returns: those go to RPS first, and the Proponent is told on forwarding.
         if (rejectionHandoffToOrps) {
-            // The office rejection is delivered to ORPS, never to the Proponent directly.
+            // Office rejections are delivered to ORPS, never to the Proponent.
             proposalNotificationPolicy.notifyRpsRejectionReturned(
                     proposal, reviewInput.getOverallComments(), role);
         } else {
@@ -227,9 +213,8 @@ public class ProposalReviewService {
     }
 
     /**
-     * Appends the review decision to the proposal's audited status timeline. The row is
-     * cascaded by the proposal save in the same transaction, so a failed submission
-     * leaves neither a status change nor a history entry behind.
+     * Appends the decision to the audited timeline; cascaded by the proposal save in the
+     * same transaction so a failed submission leaves neither status change nor history.
      */
     private void recordStatusHistory(Proposal proposal, String fromStatus, String toStatus,
                                      String remarks, User reviewer, String role) {

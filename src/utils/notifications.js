@@ -1,12 +1,6 @@
 /**
- * notifications.js
- * ---------------------------------------------------------------------------
- * Small, pure rules about notifications that the application shell needs (the dot on
- * the header bell and the unread badge in the sidebar).
- *
- * The shell reads the same notification list the notification pages read, so the
- * rules here only mirror what those pages already do (`!notification.isRead`); they
- * are kept in one place so the header and the sidebar can never disagree.
+ * Pure notification rules shared by the header bell and sidebar badge, mirroring
+ * `!notification.isRead` used by the notification pages.
  */
 
 /** True when a notification has not been read yet. */
@@ -33,9 +27,8 @@ export function unreadBadgeLabel(count) {
 }
 
 /**
- * The most recent notifications, in the order the API returns them (newest first).
- * `limit` keeps a preview short; a missing or odd list reports an empty preview instead
- * of failing, and a non-positive limit returns nothing rather than the whole list.
+ * The most recent notifications (newest first, as the API returns them). Invalid lists
+ * yield an empty preview; a non-positive limit returns nothing rather than the whole list.
  */
 export function recentNotifications(notifications, limit = 5) {
   const list = Array.isArray(notifications) ? notifications : []

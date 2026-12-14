@@ -21,19 +21,11 @@ import java.util.Collections;
 /**
  * Authenticates a request from its {@code Authorization: Bearer <token>} header.
  *
- * <p>The token is verified once ({@link TokenService#parseValid(String)}) and the
- * result is used for both the user id and the role, so a request decodes its token
- * a single time. The previous implementation decoded the token three times and
- * printed six lines to {@code System.out} on every request; {@code System.out} is
- * a single synchronized stream, so at 500 concurrent users those prints were the
- * largest avoidable cost in the whole request path. They are now a single
- * {@code DEBUG} line, which is off unless a developer turns it on.
- *
- * <p>The token is then checked against the account's current token version, stored
- * in the shared database. Signing out increments that version
- * ({@link com.rpis.backend.service.UserService#revokeTokens(Long)}), so a token that
- * was valid before the sign-out no longer authenticates on any instance. The token
- * itself stays stateless; only the small counter is shared.
+ * <p>The token is verified once ({@link TokenService#parseValid(String)}) and reused for
+ * both user id and role. It is then checked against the account's current token version in
+ * the shared database: signing out increments that version
+ * ({@link com.rpis.backend.service.UserService#revokeTokens(Long)}), invalidating tokens on
+ * every instance. The token itself stays stateless; only the small counter is shared.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -112,10 +104,7 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    /**
-     * The endpoints the security configuration serves without authentication. A stale
-     * token must not make them unreachable, so they are exempt from the version check.
-     */
+    /** Endpoints served without authentication; exempt from the token version check. */
     private static boolean isPublicRequest(HttpServletRequest request) {
         String path = request.getRequestURI();
         if (path == null) {
@@ -137,16 +126,13 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
         return false;
     }
 
-    /** True when the authenticated account is still holding a temporary password. */
     private boolean requiresPasswordChange(User account) {
         return account != null && Boolean.TRUE.equals(account.getMustChangePassword());
     }
 
     /**
-     * The only requests such an account may make: the password change itself, the
-     * authentication endpoints, the reads that render the change-password page, and
-     * signing out. Signing out must always work, even before the mandatory password
-     * change, so the account can end its session.
+     * Requests allowed while a temporary password is pending: password change, authentication
+     * endpoints, the change-password page reads, and sign-out.
      */
     private static boolean isAllowedWhileChangingPassword(HttpServletRequest request) {
         String path = request.getRequestURI();

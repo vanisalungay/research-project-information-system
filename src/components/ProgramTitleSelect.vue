@@ -1,11 +1,8 @@
 <template>
   <div ref="rootRef" class="program-title-select">
-    <!-- The control that replaces the native <select> this field used to render: a
-         real list is needed so the "Create New Program Title" option can carry the
-         application's blue (browsers style native option backgrounds inconsistently)
-         and so a double click can be handled instead of being swallowed by the
-         browser's own popup. Everything else - the placeholder, the create action and
-         the proponent's own titles - is exactly what the dropdown already offered. -->
+    <!-- Custom listbox instead of a native <select>: the create option needs the
+         application's blue (native option backgrounds style inconsistently) and
+         double-click must reach the handler instead of the browser popup. -->
     <button
       type="button"
       class="pts-trigger"
@@ -34,8 +31,7 @@
       </svg>
     </button>
 
-    <!-- The list. The create action sits directly under the placeholder and is also
-         the keyboard and touch route to the same flow a double click opens. -->
+    <!-- The create action also provides the keyboard/touch route to the double-click flow. -->
     <ul v-if="open" :id="listId" class="pts-list" role="listbox" :aria-label="placeholder">
       <li v-for="(option, index) in options" :id="`${listId}-${index}`"
         :key="option.create ? 'create-new' : option.value || 'placeholder'" class="pts-option"
@@ -276,14 +272,8 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 0 0 2px #c7d2fe;
 }
 
-/* ===========================================================================
-   Dark theme
-   ---------------------------------------------------------------------------
-   The trigger is a custom <button> and the menu a real <ul>, so base.css gives
-   them no dark treatment at all: the menu stayed white while its option text
-   was forced to near-white. Surfaces, borders and the hover/selected states
-   are restated from the shared tokens; the create action keeps its blue.
-   =========================================================================== */
+/* Custom button and list get no base.css dark treatment; restate surfaces, borders
+   and states from shared tokens; the create action keeps its blue. */
 @media (prefers-color-scheme: dark) {
   .pts-trigger {
     background-color: var(--ui-surface-input) !important;

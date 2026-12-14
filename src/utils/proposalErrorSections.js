@@ -1,27 +1,13 @@
 /**
- * proposalErrorSections.js
- * ---------------------------------------------------------------------------
- * Groups the Create Proposal form's validation errors by the section that owns
- * them, so the error banner can name every incomplete section and navigate to
- * it.
- *
- * The form already owns the two inputs this needs:
- *   - `sectionRefs` (field key -> section ref) in the component;
- *   - PROPOSAL_SUBSTEPS, whose ordered `sections` are the same refs in the same
- *     order as PROPOSAL_SECTIONS (01..27).
- *
- * Nothing is duplicated: the section number and title come from the shared
- * catalogue, the page number from the substep definition, and the errors from
- * the one validator.
+ * Groups the Create Proposal form's validation errors by owning section so the error
+ * banner can name each incomplete section and navigate to it. Section number/title
+ * come from PROPOSAL_SECTIONS, page number from PROPOSAL_SUBSTEPS, and errors from the
+ * validator; `sectionRefs` maps field keys to section refs.
  */
 import { PROPOSAL_SECTIONS } from './proposalSections.js'
 import { PROPOSAL_SUBSTEPS } from './proposalSubsteps.js'
 
-/**
- * Every section ref with its number, title and the page ("substep") it appears on.
- * Built from the single ordered list of pages, so the mapping cannot drift from
- * the form's own navigation.
- */
+/** Every section ref with its number, title and substep, built from PROPOSAL_SUBSTEPS. */
 export const SECTION_NAVIGATION = (() => {
   const navigation = {}
   let sectionIndex = 0
@@ -48,10 +34,8 @@ export function sectionNavigation(ref) {
 }
 
 /**
- * Groups `errors` (the validator's `{ field, message }` list) by the section
- * their field belongs to, preserving the order in which the validation produced
- * them. A field with no section mapping is kept under a fallback group so it is
- * never silently hidden.
+ * Groups validator `{ field, message }` errors by their field's section, preserving
+ * validation order. Unmapped fields are kept under a fallback group, never hidden.
  *
  * @param {{field: string, message: string}[]} errors
  * @param {Record<string, string>} sectionRefs field -> section ref

@@ -1,28 +1,17 @@
 /**
- * soDraft.js
- * ---------------------------------------------------------------------------
- * The single definition of what an "SO draft" is.
- *
- * A draft is stored on the proposal itself (no separate table): the OC form's
- * fields are written while the proposal stays at FOR_OC_APPROVAL and the SO date
- * is deliberately left empty. Both the final-approval page and the Chancellor
- * dashboard read the state through these helpers, so the two views can never
- * disagree about whether a draft exists.
- *
- * `needsBudget` is intentionally not part of the draft form or the test: the budget
- * route is OVCRIGE's routing decision, read from the proposal and never chosen at
- * the Chancellor's Office.
+ * Definition of an "SO draft". Stored on the proposal itself (no separate table):
+ * OC form fields are written while the proposal stays at FOR_OC_APPROVAL with the SO
+ * date left empty. Shared by the final-approval page and Chancellor dashboard.
+ * `needsBudget` is intentionally excluded: the budget route is OVCRIGE's decision.
  */
 
 const text = (value) => (value == null ? '' : String(value).trim())
 
 /**
- * Whether the proposal has an SO form saved as a draft: it is still awaiting the
- * Chancellor's final approval, has no issued-SO date, and carries at least an SO
- * number or an SO document.
- *
- * The presence of `soUploadedAt` is what marks a finalized OC approval downstream
- * (OvcafService.hasCompletedOcApproval), so a draft must never set it.
+ * Whether the proposal has an SO form saved as a draft: awaiting final approval, no
+ * issued-SO date, and at least an SO number or document. A draft must never set
+ * `soUploadedAt`, which marks a finalized OC approval downstream
+ * (OvcafService.hasCompletedOcApproval).
  *
  * @param {object|null|undefined} proposal
  * @returns {boolean}
@@ -44,9 +33,8 @@ export function soDraftFileLabel(proposal) {
 }
 
 /**
- * A stable representation of the SO form's values, used to decide whether the
- * form has unsaved changes. Values are normalized so whitespace alone never
- * counts as an edit. The budget route is not a form value: OVCRIGE decided it.
+ * Stable representation of the SO form's values for unsaved-change detection.
+ * Whitespace alone never counts as an edit; the budget route is not a form value.
  *
  * @param {{soNumber?: string, chancellorNotes?: string, fileName?: string}} form
  * @returns {string}

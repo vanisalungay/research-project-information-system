@@ -1,19 +1,9 @@
-/* ============================================================
-   terminalReportDocument.css
-   Document styling of the MSUN-Naawan Terminal Report.
-
-   The design follows the official terminal report sample: US Letter pages with 0.75in side
-   margins, the institutional letterhead on the cover page, Times (serif) body text,
-   Calibri-style centred section headings, navy (#1f4e78) table header rows, hanging-indent
-   references and the page number centred at the bottom (lowercase Roman for the front
-   matter, Arabic for the body).
-
-   Used by src/components/TerminalReportSheet.vue and TerminalReportForm.vue (screen) and
-   inlined by src/utils/terminalReportPrint.js (print / PDF), so the printed report and the
-   document on screen stay identical. Presentation only.
-   ============================================================ */
-
-/* ---------- Page ---------- */
+/* Document styling of the Terminal Report, following the official sample: US
+   Letter pages, 0.75in side margins, cover-page letterhead, Times serif body,
+   centred headings, navy (#1f4e78) table heads, hanging-indent references and
+   centred page numbers (lowercase Roman front matter, Arabic body). Used by
+   TerminalReportSheet.vue and TerminalReportForm.vue and inlined by
+   terminalReportPrint.js so screen and print match. Presentation only. */
 .tr-sheet {
   width: 8.5in;
   min-height: 11in;
@@ -50,7 +40,6 @@
   color: #000000;
 }
 
-/* ---------- Cover letterhead ---------- */
 .tr-letterhead {
   display: flex;
   align-items: flex-start;
@@ -116,7 +105,6 @@
   letter-spacing: 0.5px;
 }
 
-/* ---------- Cover page ---------- */
 .tr-cover-title {
   margin: 0.7in 0 0.6in;
   font-size: 24pt;
@@ -166,7 +154,6 @@
   font-family: inherit;
 }
 
-/* ---------- Headings of the report ---------- */
 .tr-front-heading,
 .tr-section-heading {
   margin: 0 0 0.18in;
@@ -212,7 +199,6 @@
   text-align: center;
 }
 
-/* ---------- Paragraphs ---------- */
 .tr-paragraph {
   margin: 0 0 0.08in;
   font-size: 10pt;
@@ -238,7 +224,6 @@
   text-indent: 0;
 }
 
-/* ---------- Lists and tables ---------- */
 .tr-grid {
   width: 100%;
   border-collapse: collapse;
@@ -344,7 +329,6 @@
 }
 
 
-/* ---------- Form fields (editing) ---------- */
 .tr-field {
   margin: 0 0 0.12in;
 }
@@ -446,7 +430,6 @@
   margin: 0;
 }
 
-/* ---------- Repeatable entries (editing) ---------- */
 .tr-entry {
   margin: 0 0 8px;
   padding: 8px 10px;
@@ -581,10 +564,9 @@
   color: #64647d;
 }
 
-/* ---------- Print / PDF ----------
-   Each sheet is one printed Letter page: the page margins live in the sheet padding and
-   the @page rule of src/utils/terminalReportPrint.js, so the page numbers printed at the
-   bottom of the sheet match the screen. */
+/* Each sheet prints as one Letter page: page margins live in the sheet padding
+   and the @page rule of src/utils/terminalReportPrint.js, so printed page
+   numbers at the bottom of the sheet match the screen. */
 @media print {
   .tr-sheet {
     width: auto;

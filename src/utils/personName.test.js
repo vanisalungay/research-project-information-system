@@ -1,11 +1,4 @@
-/**
- * personName.test.js
- * ---------------------------------------------------------------------------
- * Pins down the one name format the whole application uses. Every case here is
- * also mirrored by PersonNameFormatterTest on the backend.
- *
- * Run with: npm test
- */
+/** Pins the application-wide name format, mirrored by PersonNameFormatterTest on the backend. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 

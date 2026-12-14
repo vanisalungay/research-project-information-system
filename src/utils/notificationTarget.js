@@ -1,9 +1,6 @@
 /**
- * Compatibility facade for the old endorsement/announcement resolver.
- *
- * The actual decision now lives in `notificationDestination.js`, which resolves every
- * notification type for every role. This module keeps the names and route constants the
- * older components and tests import.
+ * Compatibility facade for the old endorsement/announcement resolver; the decision lives
+ * in `notificationDestination.js`. Keeps the names and route constants older imports use.
  */
 import {
   resolveNotificationDestination,

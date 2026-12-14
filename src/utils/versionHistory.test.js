@@ -1,10 +1,6 @@
 /**
- * versionHistory.test.js
- * ---------------------------------------------------------------------------
- * Submission & Revision History ordering: newest actual event first, with a
- * deterministic secondary order and no mutation of the fetched records.
- *
- * Run with: npm test
+ * Submission & Revision History ordering: newest actual event first, deterministic
+ * tie-breakers, no mutation of the fetched records.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -3,10 +3,9 @@ package com.rpis.backend.dto;
 import lombok.Data;
 
 /**
- * Explicit request to link an approved endorsement to the proposal the Proponent
- * continued to. The proposal id is validated by the service: the caller must own
- * the proposal, the endorsement must be approved, and neither may already be
- * linked to something else.
+ * Request to link an approved endorsement to a proposal. The service validates that
+ * the caller owns the proposal, the endorsement is approved, and neither is already
+ * linked.
  */
 @Data
 public class EndorsementLinkRequest {

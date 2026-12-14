@@ -1,15 +1,12 @@
 <template>
   <div class="page">
-    <!-- Back -->
     <BackButton label="Back to Evaluation" to="/fundviewprop" />
 
     <h1>Return Proposal for Revision</h1>
     <p class="subtitle">Provide feedback and set deadline for resubmission</p>
 
     <div class="layout">
-      <!-- LEFT COLUMN -->
       <div class="left">
-        <!-- Proposal Information -->
         <div class="card">
           <h3>Proposal Information</h3>
 
@@ -33,7 +30,6 @@
           </div>
         </div>
 
-        <!-- Revision Comments -->
         <div class="card">
           <h3>Revision Comments</h3>
           <p class="helper">
@@ -47,7 +43,6 @@
           ></textarea>
         </div>
 
-        <!-- Deadline -->
         <div class="card">
           <h3>Set Revision Deadline</h3>
 
@@ -59,7 +54,6 @@
           </div>
         </div>
 
-        <!-- Attachments -->
         <div class="card">
           <h3>Optional Attachments</h3>
           <p class="helper">
@@ -75,7 +69,6 @@
         </div>
       </div>
 
-      <!-- RIGHT COLUMN -->
       <div class="right">
         <div class="card">
           <h3>Review Checklist</h3>
@@ -112,7 +105,6 @@
       </div>
     </div>
 
-    <!-- CONFIRM MODAL -->
     <div v-if="showConfirm" class="modal-bg">
       <div class="modal">
         <h3>Confirm Return for Revision</h3>
@@ -128,7 +120,6 @@
       </div>
     </div>
 
-    <!-- SUCCESS -->
     <div v-if="showSuccess" class="toast">Proposal successfully returned for revision.</div>
   </div>
 </template>
@@ -163,8 +154,7 @@ export default {
     confirm() {
       this.showConfirm = false
       this.showSuccess = true
-      
-      // Update proposal status in proposals database in localStorage
+
       const stored = localStorage.getItem('proposals_workflow_db');
       if (stored && this.proposalObj.id) {
         try {
@@ -213,12 +203,10 @@ export default {
   width: 135%;
 }
 
-/* Back */
 .page > .back-button {
   margin-bottom: 12px;
 }
 
-/* Titles */
 h1 {
   margin: 0;
   font-size: var(--ui-font-page-title);
@@ -229,7 +217,6 @@ h1 {
   margin-bottom: 24px;
 }
 
-/* Layout */
 .layout {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -237,7 +224,6 @@ h1 {
   align-items: start;
 }
 
-/* Cards */
 .card {
   background: #ffffff;
   border: 1px solid #e5e7eb;
@@ -246,7 +232,6 @@ h1 {
   margin-bottom: 20px;
 }
 
-/* Info */
 .info-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -265,7 +250,6 @@ h1 {
   margin-bottom: 8px;
 }
 
-/* Inputs */
 textarea,
 input[type='date'] {
   width: 100%;
@@ -279,7 +263,6 @@ textarea {
   min-height: 100px;
 }
 
-/* Info box */
 .info-box {
   margin-top: 10px;
   background: #eef4ff;
@@ -289,7 +272,6 @@ textarea {
   color: #2563eb;
 }
 
-/* Upload */
 .upload-box {
   border: 2px dashed #cbd5e1;
   padding: 24px;
@@ -298,7 +280,6 @@ textarea {
   color: #6b7280;
 }
 
-/* Checklist */
 .check {
   display: flex;
   gap: 10px;
@@ -306,7 +287,6 @@ textarea {
   font-size: var(--ui-font-body);
 }
 
-/* Custom checkbox */
 .check input {
   appearance: none;
   width: 18px;
@@ -353,7 +333,6 @@ textarea {
   cursor: pointer;
 }
 
-/* Warning */
 .warning {
   margin-top: 12px;
   font-size: var(--ui-font-caption);
@@ -363,7 +342,6 @@ textarea {
   border-radius: 6px;
 }
 
-/* Modal */
 .modal-bg {
   position: fixed;
   inset: 0;
@@ -386,7 +364,6 @@ textarea {
   gap: 10px;
 }
 
-/* Toast */
 .toast {
   position: fixed;
   bottom: 20px;
@@ -397,7 +374,6 @@ textarea {
   border-radius: 6px;
 }
 
-/* Responsive */
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: 1fr;

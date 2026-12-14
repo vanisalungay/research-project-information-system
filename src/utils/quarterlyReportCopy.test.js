@@ -1,13 +1,8 @@
 /**
- * quarterlyReportCopy.test.js
- * Verifies the "Create a Copy" mapping of the proponent's quarterly reporting: every
- * eligible editable field of the previous report reaches the new report form (including
- * the objectives' measured accomplishments and percentages, the 6Ps actual outputs and
- * the whole Project Workplan), the new report keeps its OWN reporting period / type /
- * status / identifier, no system-managed field travels, nested rows are deep-copied, and
- * an existing draft is never overwritten.
- *
- * Run with: npm test
+ * "Create a Copy" mapping for quarterly reports: eligible editable fields travel
+ * (objectives' accomplishments, 6Ps outputs, Project Workplan) while the new report
+ * keeps its own period/type/status/id; nested rows are deep-copied and existing drafts
+ * are never overwritten.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -202,8 +197,7 @@ test('the new report keeps its own reporting period, type and status', () => {
 test('no system-managed field of the source report travels', () => {
   const copied = copyReportValues(sourceReport, newReportTarget)
 
-  // Every excluded field keeps exactly the value the existing workflow prepared for the
-  // new report (or stays absent) - never the source report's value.
+  // Excluded fields keep the new report's own value, never the source's.
   for (const field of EXCLUDED_REPORT_FIELDS) {
     assert.equal(copied[field], newReportTarget[field], `${field} must keep its own value`)
   }
@@ -280,7 +274,6 @@ test('an existing draft keeps its own content and only gains what it is missing'
 
   const copied = copyReportValues(sourceReport, draft, { fillEmptyOnly: true })
 
-  // Saved draft content always wins.
   assert.equal(copied.projectTitle, 'Fish Landing Survey (renamed)')
   assert.equal(copied.catchUpPlan, 'Already written for Q2.')
   assert.deepEqual(copied.objectives, draft.objectives)
@@ -288,7 +281,6 @@ test('an existing draft keeps its own content and only gains what it is missing'
   assert.equal(copied.id, 21, 'the existing draft is reused, never replaced')
   assert.equal(copied.status, 'DRAFT')
 
-  // Missing values are filled in from the previous report.
   assert.equal(copied.problemsConcerns, 'Weather delayed the field work.')
   assert.equal(copied.suggestedSolutions, 'Move sampling to the dry season.')
   assert.equal(copied.baseStation, 'MSU Naawan')

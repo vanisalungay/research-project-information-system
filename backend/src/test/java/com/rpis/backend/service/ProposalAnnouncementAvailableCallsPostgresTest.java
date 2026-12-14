@@ -17,18 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PostgreSQL-backed tests for the list behind the first step of the Create Proposal
- * workflow (GET /api/proposal-announcements/available): the published calls that are
- * open for submissions right now plus the published calls that open later
- * (scheduled).
- * <p>
- * The rules are the ones the rest of RPIS already uses: only status ACTIVE calls are
- * shown, a call is Open when today is inside [startDate, endDate] (inclusive) and
- * Scheduled when its start date is still ahead. Drafts, CLOSED calls and calls whose
- * deadline has passed are never returned, and the order is "open calls first, then
- * the upcoming ones by opening date".
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * The available-calls list (GET /api/proposal-announcements/available) against
+ * {@code rpis_test}: only ACTIVE calls are shown, open within [startDate, endDate]
+ * inclusive or scheduled when the start date is ahead; drafts, CLOSED and expired calls
+ * are excluded, with open calls first and upcoming ones by opening date.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -61,7 +53,6 @@ class ProposalAnnouncementAvailableCallsPostgresTest {
                 .toList();
     }
 
-    /** The display status the page shows for a saved call (Draft/Scheduled/Open/Closed). */
     private String statusOf(String name) {
         ProposalAnnouncement announcement = announcementRepository.findAll().stream()
                 .filter(a -> name.equals(a.getName()))
@@ -93,7 +84,6 @@ class ProposalAnnouncementAvailableCallsPostgresTest {
         save("Starts today", ProposalAnnouncement.STATUS_ACTIVE, today, today.plusDays(3));
         save("Starts tomorrow", ProposalAnnouncement.STATUS_ACTIVE, today.plusDays(1), today.plusDays(4));
 
-        // Both are shown, but only the one whose window has started is open.
         assertEquals(List.of("Starts today", "Starts tomorrow"), availableNames());
         assertEquals("Open", statusOf("Starts today"));
         assertEquals("Scheduled", statusOf("Starts tomorrow"));
@@ -146,8 +136,7 @@ class ProposalAnnouncementAvailableCallsPostgresTest {
 
         assertTrue(service.getAvailableAnnouncements().stream()
                 .anyMatch(a -> a.getId().equals(upcoming.getId())));
-        // The submission path refuses it: the button is disabled in the UI and the
-        // server-side gatekeeper is the authoritative check.
+        // The server-side gatekeeper, not the disabled UI button, is authoritative.
         assertThrows(IllegalStateException.class,
                 () -> service.requireOpenAnnouncement(upcoming.getId()));
     }

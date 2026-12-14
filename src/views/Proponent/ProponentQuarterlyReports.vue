@@ -20,8 +20,6 @@
       and have an issued Special Order (SO).
     </div>
     <template v-else>
-      <!-- Reporting stage tracker: stages 1-3 (QPR + Project Workplan) then the
-           Terminal Report stage. -->
       <div class="stages-card">
         <div class="stages-header">
           <span class="stages-title">Reporting Progress</span>
@@ -68,9 +66,8 @@
             <td class="cell-actions">
               <div class="report-actions">
                 <template v-if="isTerminal(r)">
-                  <!-- The Terminal Report is now completed in RPIS, so it is read as a
-                       document. A legacy report that only holds an uploaded file keeps
-                       the existing file preview. -->
+                  <!-- Structured Terminal Reports open as documents; legacy reports with
+                       only an uploaded file keep the file preview. -->
                   <button v-if="hasStructuredTerminal(r)" class="btn-view" @click="openTerminalDocument(r)">
                     View Terminal Report
                   </button>
@@ -94,8 +91,7 @@
                 </template>
                 <template v-else>
                   <button class="btn-view" @click="view(r)">View</button>
-                  <!-- A legacy uploaded workplan file (from before the interactive
-                       workplan form) stays downloadable. -->
+                  <!-- Legacy workplan uploads (pre-form) remain downloadable. -->
                   <button v-if="r.workplanFileName" class="btn-download" @click="downloadDoc(r, 'workplan')">DOWNLOAD</button>
                 </template>
                 <button v-if="r.status === 'DRAFT'" class="btn-edit" @click="edit(r)">Edit</button>
@@ -116,8 +112,7 @@
       />
     </template>
 
-    <!-- Read-only view modal: the report content scrolls inside the modal while
-         its header and the page navigation footer stay in place. -->
+    <!-- The report content scrolls inside the modal; its header and footer stay fixed. -->
     <div v-if="viewing" class="modal-overlay" @click.self="viewing = null">
       <div class="modal modal--viewer">
         <div class="modal-header">
@@ -136,8 +131,7 @@
       </div>
     </div>
 
-    <!-- Terminal Report document viewer: the submitted report rendered as a document,
-         with a print / save-as-PDF action. The viewer never edits or changes the report. -->
+    <!-- Terminal Report document viewer is read-only, with print / save-as-PDF. -->
     <div v-if="terminalDoc" class="modal-overlay" @click.self="terminalDoc = null">
       <div class="modal modal--viewer modal--terminal-doc">
         <div class="modal-header">
@@ -162,10 +156,8 @@
       </div>
     </div>
 
-    <!-- Terminal Report preview modal (shared component): shows the actual
-         uploaded file through the existing authorized document endpoint, with a
-         Download action. Opening it never downloads, changes or deletes the
-         report. -->
+    <!-- Preview loads the uploaded file through the authorized endpoint; opening it
+         never downloads, changes or deletes the report. -->
     <TerminalReportPreviewModal
       v-if="terminalModal"
       :report-id="terminalModal.reportId"
@@ -216,10 +208,8 @@ const error = ref('')
 const actionError = ref('')
 const viewing = ref(null)
 const terminalModal = ref(null)
-// The submitted Terminal Report opened as a document (structured reports).
 const terminalDoc = ref(null)
 const terminalDocRef = ref(null)
-// True while the Create a Copy action is opening the existing report workflow.
 const copying = ref(false)
 
 // Quarterly reporting is only available to approved, SO-issued projects - the
@@ -245,7 +235,6 @@ const nextStageAction = computed(() => {
   return nextStage.value?.draftReportId ? `Continue ${label}` : `+ Start ${label}`
 })
 
-// Stages 1-3 (QPR + Project Workplan) then the Terminal Report stage.
 const stageSummary = computed(() => {
   const defs = [
     { key: 'Q1', label: 'Q1 · QPR + Workplan', period: 'Q1', type: 'QUARTERLY_PROGRESS' },
@@ -322,10 +311,8 @@ async function fetchAll() {
 }
 
 /**
- * Reads the next required reporting stage for this project. The backend derives it from
- * the project's own submitted reports (Q1 -> Q2 -> Q3 -> Terminal Report), so the same
- * call is used when the page opens and again right before a copy is started - the
- * reporting state may have changed while the report was being viewed.
+ * Backend derives the next stage from the project's reports (Q1 -> Q2 -> Q3 -> Terminal).
+ * Re-read before starting a copy because reporting state may have changed while viewing.
  */
 async function loadNextStage() {
   if (!reportingAvailable.value) {
@@ -354,14 +341,10 @@ const canCopyReport = computed(
 )
 
 /**
- * Opens the existing Create Quarterly Report workflow for the next required reporting
- * period, starting from the report being viewed.
- *
- * The next stage is re-read first, so the copy always targets the stage the backend
- * currently requires and continues that stage's draft when one already exists (the
- * existing no-duplicate rule) instead of creating a second record for the same period.
- * Nothing is created, saved or submitted from here: the report form still owns the
- * Save Draft / Submit Report actions, and the previous report is never modified.
+ * Opens the Create Quarterly Report workflow for the next required period, copying from
+ * the viewed report. Re-reading the stage targets the backend's current requirement and
+ * resumes its existing draft (no-duplicate rule). The form owns Save/Submit; the previous
+ * report is never modified and nothing is saved or submitted here.
  */
 async function createCopyFrom(report) {
   if (!report?.id || copying.value) return
@@ -432,9 +415,8 @@ async function downloadDoc(r, docType) {
   }
 }
 
-// Opens the read-only Terminal Report preview modal. The shared modal component
-// loads the file through the existing authorized endpoint itself; nothing is
-// downloaded here and the report's status / saved data are left untouched.
+// The shared preview modal loads the file through the authorized endpoint itself;
+// nothing is downloaded here and the report's status / saved data stay untouched.
 function openTerminalReport(r) {
   terminalModal.value = {
     reportId: r.id,
@@ -443,11 +425,7 @@ function openTerminalReport(r) {
   }
 }
 
-/**
- * True when the report holds a Terminal Report completed in RPIS (the structured
- * document). Those reports are read as a document; a legacy report that only holds an
- * uploaded file keeps the existing file preview.
- */
+/** True when the report holds a structured Terminal Report completed in RPIS. */
 function hasStructuredTerminal(r) {
   // The core content rule (report title, abstract, introduction, results and discussion) is
   // what a submitted structured report always satisfies; anything else the proponent has
@@ -459,7 +437,6 @@ function openTerminalDocument(r) {
   terminalDoc.value = r
 }
 
-/** Prints the open Terminal Report document, or saves it as PDF. */
 function printTerminalDocument() {
   const element = terminalDocRef.value?.$el || terminalDocRef.value
   return printTerminalReport({
@@ -608,9 +585,8 @@ onMounted(async () => {
   background: #fffbeb;
   border-color: #fde68a;
 }
-/* Report list rendered as a table so the Report / Status / Actions headers line
-   up with every row. Each row keeps the previous card look (white, rounded, 1px
-   border, 12px gaps) via border-spacing plus per-cell borders. */
+/* Table aligns headers with rows; border-spacing and per-cell borders preserve the
+   card look (white, rounded, 1px border, 12px gaps). */
 .report-table {
   width: 100%;
   border-collapse: separate;
@@ -666,7 +642,6 @@ onMounted(async () => {
   border-top-right-radius: 10px;
   border-bottom-right-radius: 10px;
 }
-/* Left section: report title, then the quarter/year. */
 .report-info {
   display: flex;
   flex-direction: column;
@@ -690,7 +665,6 @@ onMounted(async () => {
   font-size: var(--ui-font-small);
   color: #1c2145;
 }
-/* Status badge gets its own column so it lines up on every card. */
 .report-status {
   display: flex;
   align-items: center;
@@ -700,7 +674,6 @@ onMounted(async () => {
   color: var(--ui-text-muted);
   font-size: var(--ui-font-caption);
 }
-/* Right section: the action button(s). */
 .report-actions {
   display: flex;
   align-items: center;
@@ -716,8 +689,6 @@ onMounted(async () => {
   cursor: pointer;
   font-weight: var(--ui-weight-semibold);
 }
-/* Read-only status label: no pill/background/rounded styling so it cannot be
-   mistaken for a clickable button. */
 .status-badge {
   font-size: var(--ui-font-caption);
   font-weight: var(--ui-weight-semibold);
@@ -791,9 +762,7 @@ onMounted(async () => {
      the footer can span the full modal width. */
   padding: 0;
 }
-/* ---------- Terminal Report document viewer ----------
-   The submitted Terminal Report is rendered as a document. The modal keeps its
-   header (title, print action, close) in place while the document scrolls. */
+/* The modal header stays fixed while the Terminal Report document scrolls. */
 .modal.modal--terminal-doc {
   display: flex;
   flex-direction: column;
@@ -871,7 +840,6 @@ onMounted(async () => {
   }
 }
 
-/* Small screens: hide the column headers and stack each report as a card. */
 @media (max-width: 640px) {
   .report-table {
     border-spacing: 0;

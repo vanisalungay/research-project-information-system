@@ -1,6 +1,5 @@
 <template>
     <div class="ovcaf-shell" :class="{ 'is-embedded': embedded }">
-        <!-- ── Main Area ── -->
         <div class="ovcaf-main">
             <div class="ovcaf-body">
                 <div v-if="loading" class="card">
@@ -15,7 +14,6 @@
                 </div>
 
                 <div v-else>
-                    <!-- Action Bar -->
                     <div class="action-bar">
                         <BackButton v-if="!embedded" label="Back to Proposals" to="/ovcaf/proposals" />
                         <div class="action-bar-right">
@@ -29,7 +27,6 @@
                     </div>
                     <p v-if="downloadError" class="download-error">{{ downloadError }}</p>
 
-                    <!-- Header Card -->
                     <div class="card proposal-header-card">
                         <div class="header-layout">
                             <div class="title-section">
@@ -72,9 +69,7 @@
                         </div>
                     </div>
 
-                    <!-- Two-column layout -->
                     <div class="details-grid">
-                        <!-- Left -->
                         <div class="col-left">
                             <!-- Complete read-only proposal information, rendered from the saved
                                  record through the same field registry the Create Proposal form and
@@ -97,9 +92,7 @@
                             </div>
                         </div>
 
-                        <!-- Right -->
                         <div class="col-right">
-                            <!-- OC Remarks -->
                             <div class="card oc-remarks-card" v-if="proposal.ocRemarks">
                                 <h4 class="card-title">Office of the Chancellor Remarks</h4>
                                 <blockquote class="chancellor-quote">"{{ proposal.ocRemarks }}"</blockquote>
@@ -124,7 +117,6 @@
                                 </button>
                             </div>
 
-                            <!-- Validation Result (completed proposals) -->
                             <div v-if="!isPending" class="card mt-6">
                                 <h4 class="card-title">Validation Result</h4>
                                 <div class="checklist-list">
@@ -143,7 +135,6 @@
                                 </div>
                             </div>
 
-                            <!-- History Timeline -->
                             <div class="card mt-6">
                                 <h4 class="card-title">Proposal Workflow Timeline</h4>
                                 <div class="timeline-wrapper">
@@ -168,7 +159,7 @@
             </div>
         </div>
 
-        <!-- Line-Item Budget preview: opens over this page, never navigates away. -->
+        <!-- Opens over this page; never navigates away. -->
         <LineItemBudgetPreviewModal v-if="showBudgetPreview" :file-path="budgetDocumentPath(budgetSource)"
             :file-name="budgetFileName" @close="showBudgetPreview = false" />
 
@@ -220,12 +211,10 @@ const proposalKey = computed(() => {
     return String(route.params.id ?? '');
 });
 
-// ── Shell State ───────────────────────────────────
 const sidebarOpen = ref(false);
 const dropdownOpen = ref(false);
 const dropdownRef = ref(null);
 
-// ── Page State ────────────────────────────────────
 const loading = ref(true);
 const error = ref(null);
 const proposal = ref(null);
@@ -245,7 +234,6 @@ const showBudgetPreview = ref(false);
 // Escape closes only the preview instead of both layers at once.
 watch(showBudgetPreview, (open) => emit('preview-change', open));
 
-// ── Computed ──────────────────────────────────────
 const isPending = computed(() =>
     normalizeStatusKey(proposal.value?.status) === 'FOR_OVCAF_APPROVAL'
 );
@@ -277,7 +265,6 @@ const checklistLabels = {
     complianceVerified: 'Compliance with standard government/university funding guidelines verified'
 };
 
-// ── Fetch proposal from API ───────────────────────
 const fetchProposal = async () => {
     try {
         loading.value = true;
@@ -330,9 +317,9 @@ const fetchProposal = async () => {
 };
 
 /**
- * Load the complete saved proposal for the read-only field sections. The OVCAF detail
- * response above already authorized the record, so this never renders a proposal OVCAF
- * cannot review; a failure here degrades to a message instead of an empty page.
+ * Loads the complete saved proposal for the read-only field sections. The OVCAF detail
+ * response already authorized the record, so no OVCAF-unreviewable proposal is rendered;
+ * failure degrades to a message instead of an empty page.
  */
 const loadFullProposal = async (id) => {
     try {
@@ -347,12 +334,11 @@ const loadFullProposal = async (id) => {
 };
 
 /**
- * Record the budget release for a legacy READY_FOR_RELEASE record. The backend owns the
- * transition and requires the Chancellor's Office to have issued the Special Order
- * already: OVCAF's budget approval happened before the proposal reached OC, and OC made
- * the final approval. This step never approves a project itself. The record is reloaded
- * afterwards so the badge and timeline show the saved status instead of a locally
- * assumed one.
+ * Records the budget release for a legacy READY_FOR_RELEASE record. The backend owns the
+ * transition and requires the Chancellor's Office to have issued the Special Order:
+ * OVCAF approved the budget before OC, and OC made the final approval. This step never
+ * approves a project itself; reloading afterwards shows the saved status instead of a
+ * locally assumed one.
  */
 const releaseFunds = async () => {
     const id = proposal.value?.id;
@@ -382,9 +368,9 @@ const releaseFunds = async () => {
 };
 
 /**
- * The audited workflow events, newest first. The shared timeline builder sorts by the
- * raw event timestamp (never a formatted date) and keeps every recorded transition, so
- * OVCAF approvals, returns and rejections appear in the order they happened.
+ * Audited workflow events, newest first. The shared timeline builder sorts by raw
+ * timestamp (never a formatted date) and keeps every recorded transition, so OVCAF
+ * approvals, returns and rejections appear in order.
  */
 const loadStatusHistory = async (id) => {
     try {
@@ -421,7 +407,6 @@ const formatHistoryDate = (value) => {
     });
 };
 
-// ── Lifecycle ─────────────────────────────────────
 onMounted(async () => {
     await fetchProposal();
     document.addEventListener('click', handleOutsideClick);
@@ -439,7 +424,6 @@ const handleOutsideClick = (e) => {
     if (dropdownRef.value && !dropdownRef.value.contains(e.target)) dropdownOpen.value = false;
 };
 
-// ── Document actions ──────────────────────────────
 // The Line-Item Budget is the uploaded section 25 document; both actions go through the
 // authenticated /api/files route, which already enforces who may read the stored file.
 // View opens the preview modal over this page instead of navigating or opening a tab.
@@ -497,7 +481,6 @@ const downloadProposal = async () => {
     }
 };
 
-// ── Helpers ───────────────────────────────────────
 const formatDateLong = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 const getTlClass = (action) => {
     const a = (action || '').toLowerCase();
@@ -597,7 +580,6 @@ const getTlClass = (action) => {
     flex-wrap: wrap;
 }
 
-/* ===== Compact Buttons ===== */
 .btn {
     padding: 0.45rem 1rem !important;
     min-height: 36px !important;
@@ -613,7 +595,6 @@ const getTlClass = (action) => {
     border-radius: 6px !important;
 }
 
-/* Small buttons */
 .btn-sm {
     padding: 0.35rem 0.9rem !important;
     min-height: 32px !important;
@@ -621,7 +602,6 @@ const getTlClass = (action) => {
     font-size: var(--ui-control-font-sm) !important;
 }
 
-/* Download button */
 .document-item .btn {
     width: fit-content !important;
     display: inline-flex !important;
@@ -632,7 +612,6 @@ const getTlClass = (action) => {
     height: 34px;
 }
 
-/* Action bar buttons */
 .action-bar .btn {
     height: 36px !important;
     min-height: 36px !important;

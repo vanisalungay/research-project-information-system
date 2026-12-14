@@ -7,17 +7,12 @@ import lombok.NoArgsConstructor;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A single objective row of the "MSUN Internally Funded Project Workplan".
- * Stored as JSON inside the {@code workplan_json} column of the parent
- * quarterly progress report (same mechanism as the report's objectives/outputs).
- */
+/** A single objective row of the "MSUN Internally Funded Project Workplan". */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class WorkplanObjective {
 
-    /** Objective description (leftmost OBJECTIVES column). */
     private String objective;
 
     /** Planned activity/accomplishment for each month, in order Jan..Dec. */

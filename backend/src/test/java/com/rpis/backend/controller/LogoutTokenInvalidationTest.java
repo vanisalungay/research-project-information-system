@@ -30,17 +30,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * A token must stop working when its account signs out.
- *
- * <p>These tests go through the real Spring Security filter chain and the real login
- * and logout endpoints: the token returned by sign-in is used on a protected route,
- * then sign-out is called with that same token, then the token is presented again.
- * Before server-side invalidation existed the third call still succeeded, because
- * sign-out was purely client-side.
- *
- * <p>Runs against the isolated {@code rpis_test} database only. Deliberately not
- * {@code @Transactional}: each request has to commit like a real one, and a shared
- * persistence context would flush the login response's hidden password field.
+ * A token must stop working when its account signs out, through the real security chain
+ * and login/logout endpoints; sign-out used to be purely client-side. Runs against
+ * {@code rpis_test}. Deliberately not {@code @Transactional}: requests must commit as in
+ * production, and a shared persistence context would flush the login response's hidden password.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -130,7 +123,6 @@ class LogoutTokenInvalidationTest {
         assertNotEquals(beforeLogout, afterLogout,
                 "signing out must change the generation a new token belongs to");
         expectAuthenticated(afterLogout);
-        // Issuing a new token does not revive the invalidated one.
         expectRejected(beforeLogout);
     }
 
@@ -138,8 +130,6 @@ class LogoutTokenInvalidationTest {
     void logoutRequiresAuthentication() throws Exception {
         int statusCode = mockMvc.perform(post("/api/users/logout"))
                 .andReturn().getResponse().getStatus();
-        // The filter chain answers 401 for an unauthenticated API call and 403 for a
-        // route it can only deny by role; either is a refusal.
         assertTrue(statusCode == 401 || statusCode == 403,
                 "signing out anonymously must be refused, but the status was " + statusCode);
     }
@@ -153,7 +143,6 @@ class LogoutTokenInvalidationTest {
         String token = login();
         signOut(token);
 
-        // The temporary-password guard must not keep a session that cannot be ended.
         expectRejected(token);
     }
 

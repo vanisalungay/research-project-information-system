@@ -1,11 +1,6 @@
 /**
- * recProposalInfo.test.js
- * ---------------------------------------------------------------------------
- * The REC review page's Proposal Info section no longer shows Funding Source or
- * Requested Budget. The removal is REC-only: the OVCAF/RPS budget screens keep
- * their own fields.
- *
- * Run with: npm test
+ * REC-only removal: the REC review page's Proposal Info no longer shows Funding Source
+ * or Requested Budget; OVCAF/RPS budget screens keep their own fields.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

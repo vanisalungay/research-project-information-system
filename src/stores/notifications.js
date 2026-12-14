@@ -1,14 +1,7 @@
-/**
- * notifications.js
- * ---------------------------------------------------------------------------
- * The single source of truth for the signed-in account's notifications: the list, the
- * unread badge, the mark-read actions, and the live SSE connection.
- *
- * Every surface (header bell, sidebar badge, notifications page, dashboard previews)
- * reads this store, so marking one item read updates all of them immediately instead of
- * waiting for a route change. The server remains authoritative: a failed write reverts
- * the optimistic change and re-reads the persisted list.
- */
+/* Single source of truth for the signed-in account's notifications: list, unread
+   badge, mark-read actions and live SSE connection. All surfaces read this store so
+   read state updates immediately. The server remains authoritative: a failed write
+   reverts the optimistic change and re-reads the persisted list. */
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
@@ -50,11 +43,8 @@ export const useNotificationStore = defineStore('notifications', () => {
   const hasUnread = computed(() => unreadCount.value > 0)
   const recent = computed(() => recentNotifications(notifications.value, RECENT_LIMIT))
 
-  /**
-   * Re-reads the current account's notifications. Concurrent callers (a live event and
-   * a focus refresh, for example) share one request. A failure keeps the last known
-   * list instead of showing a misleading empty list.
-   */
+  /* Concurrent callers share one request. A failure keeps the last known list
+     instead of showing a misleading empty list. */
   async function refresh(currentUserId = null) {
     const id = currentUserId ?? userId.value
     if (id == null) {

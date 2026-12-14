@@ -37,16 +37,10 @@ import static org.mockito.Mockito.when;
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * Unit tests for the Technology Map upload of the Create Proposal form (section 13).
- * <p>
- * They cover the rules the form relies on: only a real PNG/JPEG raster image is
- * stored (a text file renamed to .png is rejected), the 10 MB limit is enforced
- * again on the server, the image is attached to the caller's own proposal only,
- * the proponent's own file name is kept for display while the stored file gets a
- * generated name, and replacing an image removes the previous file.
- * <p>
- * No database is required: the repositories are mocked and every file the service
- * writes is removed again after each test.
+ * Technology Map upload (section 13): stores only a real PNG/JPEG raster image, enforces
+ * the 10 MB limit server-side, attaches to the caller's own proposal, keeps the display
+ * file name while generating the stored name, and removes the previous file on replace.
+ * No database: repositories are mocked and written files are cleaned up after each test.
  */
 class ProposalTechnologyMapServiceTest {
 
@@ -87,14 +81,12 @@ class ProposalTechnologyMapServiceTest {
         storedPaths.clear();
     }
 
-    /** Tracks the file the service just wrote so the test can clean it up. */
     private void rememberStoredFile() {
         if (proposal.getRoadmapFilePath() != null) {
             storedPaths.add("uploads/" + proposal.getRoadmapFilePath());
         }
     }
 
-    /** The file on disk of a stored path ("technology-maps/x.png"). */
     private Path storedFile(String storedPath) {
         return Paths.get("uploads", storedPath);
     }

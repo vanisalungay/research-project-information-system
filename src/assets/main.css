@@ -19,17 +19,9 @@ body,
   padding: 0;
 }
 
-/* ============================================================
-   Background scroll lock while a modal is open
-   The authenticated shell scrolls in main.app-content, not in the document, so
-   a modal that leaves the shell active produces a visible second scrollbar next
-   to the dialog's own: the page behind the overlay and the dialog body scroll at
-   the same time. Every dialog locks the shell's scroll regions for as long as it
-   is mounted - both the ones that declare aria-modal="true" and the ones built
-   on the shared .modal-overlay container, which are only mounted while open.
-   This is a :has() rule, not a scrollbar-hiding hack: when the dialog closes, the
-   regions scroll again exactly as before.
-   ============================================================ */
+/* The authenticated shell scrolls in main.app-content, not the document, so an
+   open modal would otherwise leave a second scrollbar behind the overlay. Dialog
+   containers are only mounted while open, so :has() unlocks scroll on close. */
 body:has([aria-modal='true']),
 body:has(.modal-overlay) {
   overflow: hidden;
@@ -52,10 +44,6 @@ strong,
 b {
   font-weight: var(--ui-weight-bold);
 }
-
-/* ============================================================
-   Global Heading Defaults
-   ============================================================ */
 
 h1 {
   font-size: var(--ui-font-page-title);
@@ -97,10 +85,6 @@ h6 {
   letter-spacing: var(--ui-tracking-caps);
 }
 
-/* ============================================================
-   Global Table Defaults
-   ============================================================ */
-
 table {
   width: 100%;
   border-collapse: collapse;
@@ -122,10 +106,6 @@ th {
   text-transform: uppercase;
   letter-spacing: var(--ui-tracking-caps);
 }
-
-/* ============================================================
-   Global Form Element Defaults
-   ============================================================ */
 
 input[type="text"],
 input[type="email"],
@@ -164,13 +144,8 @@ label {
   color: var(--color-text);
 }
 
-/* ============================================================
-   Global Button Defaults
-
-   Geometry (size, padding, radius, font) belongs to assets/ui.css and the
-   action colours to assets/actions.css. Only the element reset stays here.
-   ============================================================ */
-
+/* Geometry belongs to assets/ui.css and action colours to assets/actions.css;
+   only the element reset stays here. */
 button {
   font-family: inherit;
   cursor: pointer;
@@ -179,7 +154,6 @@ button {
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-/* Focus ring for accessibility */
 button:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--color-primary);

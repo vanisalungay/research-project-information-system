@@ -10,9 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The stored JSON of a Terminal Report is read back into the current shape, including drafts
- * saved before body sections carried subsections and tables (a plain string section), so a
- * reopened draft is never lost.
+ * Reads stored Terminal Report JSON into the current shape, including legacy drafts whose
+ * sections were saved as plain text, so reopening a draft never loses data.
  */
 class TerminalReportDataConverterTest {
 

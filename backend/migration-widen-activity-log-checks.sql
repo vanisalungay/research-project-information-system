@@ -1,33 +1,17 @@
--- =============================================================================
--- RPIS migration: align the activity_logs CHECK constraints with the application
--- vocabulary
--- =============================================================================
--- migration-01-db-audit-integrity.sql added two NOT VALID CHECK constraints on
--- activity_logs, listing only the vocabulary that existed then:
+-- RPIS migration: align activity_logs CHECK constraints with application vocabulary
+-- migration-01-db-audit-integrity.sql added two NOT VALID CHECK constraints listing
+-- only the vocabulary that existed then (chk_activity_logs_action: the original
+-- account/profile/call/settings actions; chk_activity_logs_module: 'User Accounts',
+-- 'Profile', 'Calls for Proposal', 'System Settings'). Activity Log now records
+-- every RPS Administration module; the Dean and Priority Agenda actions were added
+-- to com.rpis.backend.model.ActivityLog, but a NOT VALID CHECK still applies to
+-- every new row, so inserts failed with a check-constraint violation and marked
+-- the surrounding administrative transaction rollback-only.
 --
---   chk_activity_logs_action: ACCOUNT_CREATED, ACCOUNT_UPDATED, ACCOUNT_APPROVED,
---                             ACCOUNT_REJECTED, ROLE_CHANGED, PASSWORD_CHANGED,
---                             PROFILE_UPDATED, CALL_CREATED, CALL_UPDATED,
---                             CALL_OPENED, CALL_CLOSED, SETTINGS_UPDATED
---   chk_activity_logs_module: 'User Accounts', 'Profile', 'Calls for Proposal',
---                             'System Settings'
---
--- The Activity Log now records every RPS Administration module. The Dean and
--- Priority Agenda actions were added to
--- com.rpis.backend.model.ActivityLog, but a NOT VALID CHECK still applies to
--- every new row, so each such insert failed with
---
---   new row for relation "activity_logs" violates check constraint
---   "chk_activity_logs_action"
---
--- which marked the surrounding administrative transaction rollback-only.
---
--- This migration replaces both constraints with the full canonical vocabulary.
--- It is idempotent, data-preserving (no row is read, rewritten or deleted) and
--- keeps both constraints NOT VALID exactly like the ones they replace, so
--- historical rows written before the constraint existed are left untouched while
--- every new row is enforced.
--- =============================================================================
+-- Replaces both constraints with the full canonical vocabulary. Idempotent,
+-- data-preserving (no row read, rewritten or deleted), and keeps both constraints
+-- NOT VALID like the ones they replace: historical rows written before the
+-- constraint existed are untouched while every new row is enforced.
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -146,9 +130,7 @@ END $widen_activity_log_module$;
 
 COMMIT;
 
--- ===========================================================================
 -- VERIFICATION (read-only)
--- ===========================================================================
 SELECT 'chk_activity_logs_action present (expected 1)' AS check_name, count(*)::text AS value
   FROM pg_constraint
  WHERE connamespace = 'public'::regnamespace

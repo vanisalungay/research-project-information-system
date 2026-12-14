@@ -37,53 +37,32 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class QuarterlyProgressReportService {
 
-    /**
-     * The proposal statuses that mean "approved for implementation". IMPLEMENTATION is
-     * the implementation-phase status the rest of the application already treats as
-     * approved (see {@code proposalStatus.js} / {@code proposalSummary.js}); it is kept
-     * here so a project carrying it is not silently denied reporting.
-     */
+    /** Proposal statuses that mean "approved for implementation", including legacy IMPLEMENTATION. */
     public static final List<String> IMPLEMENTATION_STATUSES =
             List.of("APPROVED", "RELEASED", "IMPLEMENTATION");
 
-    /**
-     * The proposal status that means the project's required reporting is finished. It is
-     * written by this service only, when the last required reporting stage (the Terminal
-     * Report) is submitted, and it is never set by creating or saving a draft.
-     */
+    /** Written by this service only when the Terminal Report is submitted, never by a draft. */
     public static final String PROPOSAL_COMPLETED = "COMPLETED";
 
     /**
-     * Statuses whose reports stay readable and whose reporting stage may still be
-     * resolved. It adds {@link #PROPOSAL_COMPLETED} to {@link #IMPLEMENTATION_STATUSES}
-     * so a project does not lose access to the reports it already filed after its final
-     * report moves it to COMPLETED. Creating a new report still requires an
-     * {@link #IMPLEMENTATION_STATUSES} project, so a completed project can never start
-     * another reporting stage.
+     * Readable statuses: {@link #IMPLEMENTATION_STATUSES} plus COMPLETED so filed reports stay
+     * accessible; creating a new report still requires an {@link #IMPLEMENTATION_STATUSES} project.
      */
     public static final List<String> REPORTABLE_STATUSES =
             List.of("APPROVED", "RELEASED", "IMPLEMENTATION", PROPOSAL_COMPLETED);
 
-    /** Twelve month cells per Project Workplan row (January-December). */
     private static final int WORKPLAN_MONTHS = 12;
 
-    /** Reporting stage 1-3: Quarterly Progress Report + Project Workplan. */
     public static final String TYPE_QUARTERLY = "QUARTERLY_PROGRESS";
-    /** Reporting stage 4: Terminal Report only. */
     public static final String TYPE_TERMINAL = "TERMINAL_REPORT";
-    /** Ordered quarterly reporting stages (the first three required stages). */
     private static final List<String> QUARTERLY_PERIODS = List.of("Q1", "Q2", "Q3");
-    /** Period marker used for the terminal reporting stage. */
     private static final String TERMINAL_PERIOD = "TERMINAL";
     /** One-page limit of the Terminal Report abstract (official ORPS format). */
     public static final int MAX_ABSTRACT_WORDS = 350;
 
-    /** Document type keys accepted by the download endpoint. */
     public static final String DOC_WORKPLAN = "workplan";
     public static final String DOC_TERMINAL = "terminal";
 
-    /** Existing file storage convention for project reports. */
-    /** The folder reporting-stage documents are stored in, inside the storage root. */
     private static final String REPORTS_FOLDER = "reports";
 
     private final QuarterlyProgressReportRepository reportRepository;
@@ -103,22 +82,16 @@ public class QuarterlyProgressReportService {
 
     public List<Proposal> getEligibleProjects() {
         // The repository query only narrows by status and SO number; the authoritative
-        // rule (including the recorded OC approval and the OVCAF decision where budget
-        // evaluation was required) is applied here so the list cannot disagree with
-        // the per-proposal check.
-        // Completed projects stay on the list so their filed reports remain viewable; the
-        // per-proposal creation check still uses IMPLEMENTATION_STATUSES, so a completed
-        // project cannot start another stage.
+        // per-proposal check is applied here so the list cannot disagree with it.
+        // Completed projects stay listed but cannot start another stage.
         return proposalRepository.findEligibleForQuarterlyReport(REPORTABLE_STATUSES).stream()
                 .filter(this::isReportable)
                 .toList();
     }
 
     /**
-     * Next required reporting stage for a proposal, derived from that proposal's
-     * own submitted reports (never a global count and never affected by another
-     * proposal's records). Only SUBMITTED reports count as completed stages, so
-     * drafts, failed uploads and retries never advance the sequence.
+     * Next required reporting stage from the proposal's own SUBMITTED reports; drafts,
+     * failed uploads and retries never advance the sequence.
      */
     public NextReportStageResponse getNextStage(Long proposalId) {
         // A completed project still resolves its stage (as "all stages complete") so the
@@ -165,8 +138,7 @@ public class QuarterlyProgressReportService {
                     "All required reporting stages for this project have already been submitted.");
         }
 
-        // Validate the requested stage against the required next stage (the
-        // frontend is never trusted as the only enforcement point).
+        // Validate the requested stage against the required next stage.
         String requestedType = normalizeType(request.getReportType());
         if (requestedType != null && !requestedType.equals(stage.getReportType())) {
             throw new IllegalArgumentException("Invalid report type. The next required report is "
@@ -190,7 +162,6 @@ public class QuarterlyProgressReportService {
                 throw new IllegalStateException(
                         "The " + stageLabel(type) + " for " + period + " has already been submitted.");
             }
-            // Resume the existing draft instead of creating a duplicate row.
         } else {
             report = new QuarterlyProgressReport();
             report.setProposalId(proposal.getId());
@@ -222,12 +193,10 @@ public class QuarterlyProgressReportService {
         if ("SUBMITTED".equals(report.getStatus())) {
             throw new IllegalStateException("A submitted quarterly progress report can no longer be edited.");
         }
-        // Only an unfinished draft can be reached here (a submitted report is rejected
-        // above). A completed project resolves through the reportable rule so a legacy
-        // draft on an already-completed project can still be saved or submitted.
+        // A completed project resolves through the reportable rule so a legacy draft on
+        // an already-completed project can still be saved or submitted.
         Proposal proposal = getReportableProposal(report.getProposalId());
-        // The reporting stage of an existing report is immutable; only its content
-        // and (for a submission) the required document are validated here.
+        // The reporting stage is immutable; only content and required documents are validated.
         applyRequest(report, request);
         // Preserve the snapshot the report already recorded; only a legacy blank field
         // is filled from the project.
@@ -240,10 +209,6 @@ public class QuarterlyProgressReportService {
     }
 
 
-    /**
-     * Attaches the uploaded Project Workplan (stages 1-3) and/or Terminal Report
-     * (final stage) to a draft report. Submitted reports are immutable.
-     */
     @Transactional
     public QuarterlyProgressReport attachDocuments(Long id, MultipartFile workplan, MultipartFile terminalReport) {
         QuarterlyProgressReport report = getReport(id);
@@ -267,11 +232,7 @@ public class QuarterlyProgressReportService {
         return reportRepository.save(report);
     }
 
-    /**
-     * Loads an attached document (workplan or terminal report) for authorized
-     * download. Authorization is enforced by the security layer on the
-     * {@code /api/quarterly-reports/**} GET rule.
-     */
+    /** Authorization is enforced by the security layer on the {@code /api/quarterly-reports/**} GET rule. */
     public DocumentDownload loadDocument(Long id, String docType) {
         QuarterlyProgressReport report = getReport(id);
         String path;
@@ -296,10 +257,8 @@ public class QuarterlyProgressReportService {
 
     private void validateRequiredDocuments(QuarterlyProgressReport report) {
         if (TYPE_TERMINAL.equals(typeOf(report))) {
-            // The Terminal Report is completed in RPIS as a structured document. Reports
-            // created before the in-system form existed may still hold a legacy uploaded
-            // file; that stays a valid compatibility path so historical drafts can still
-            // submit.
+            // Legacy uploaded Terminal Report files remain a valid compatibility path so
+            // historical drafts can still submit.
             boolean hasStructuredReport = hasTerminalReportContent(report.getTerminalReport());
             boolean hasLegacyTerminalFile = !isBlank(report.getTerminalReportFilePath());
             if (!hasStructuredReport && !hasLegacyTerminalFile) {
@@ -312,11 +271,8 @@ public class QuarterlyProgressReportService {
                 validateTerminalReportContent(report.getTerminalReport());
             }
         } else {
-            // Stages 1-3 require a Project Workplan, which is now an interactive
-            // form saved with the report (workplan_json). Uploading a workplan
-            // file is NOT required. Reports created before the interactive form
-            // existed may still hold a legacy uploaded workplan file; that stays
-            // a valid compatibility path so historical drafts can still submit.
+            // Stages 1-3 require an interactive Project Workplan form; legacy uploaded
+            // workplan files remain a valid compatibility path.
             boolean hasStructuredWorkplan = hasWorkplanContent(report.getWorkplan());
             boolean hasLegacyWorkplanFile = !isBlank(report.getWorkplanFilePath());
             if (!hasStructuredWorkplan && !hasLegacyWorkplanFile) {
@@ -327,7 +283,6 @@ public class QuarterlyProgressReportService {
         }
     }
 
-    /** True when the structured workplan has at least one described objective. */
     private boolean hasWorkplanContent(WorkplanData workplan) {
         if (workplan == null || workplan.getObjectives() == null) {
             return false;
@@ -337,13 +292,8 @@ public class QuarterlyProgressReportService {
     }
 
     /**
-     * True when the structured Terminal Report carries the core content the official format
-     * requires: the report title, the abstract, the introduction and the results and
-     * discussion.
-     *
-     * <p>The remaining sections (review of related literature, methodology, conclusions and
-     * recommendations, literature cited, appendix, problems, output, utilization, the
-     * preliminary lists) are optional, exactly as in the printed format.</p>
+     * True when the Terminal Report carries the official format's core content (title,
+     * abstract, introduction, results and discussion); the remaining sections are optional.
      */
     public boolean hasTerminalReportContent(TerminalReportData report) {
         return report != null
@@ -353,19 +303,14 @@ public class QuarterlyProgressReportService {
                 && hasSectionText(report.getResultsAndDiscussion());
     }
 
-    /**
-     * True when a body section holds text, either in the section itself or in one of its
-     * subsections (the official format writes most of the body as numbered subsections).
-     */
+    /** True when a section or any of its subsections holds text. */
     private boolean hasSectionText(TerminalReportSection section) {
         return section != null && section.hasText();
     }
 
     /**
-     * Content rules of the structured Terminal Report, enforced when it is submitted:
-     * the core sections must be present and the abstract may not exceed the one-page
-     * limit of the official format. Drafts are not blocked by these rules - a draft may
-     * be saved while it is still incomplete.
+     * Terminal Report content rule enforced on submission: the abstract may not exceed
+     * the one-page limit. Drafts may be saved while incomplete.
      */
     private void validateTerminalReportContent(TerminalReportData report) {
         int words = wordCount(report.getAbstractText());
@@ -375,7 +320,6 @@ public class QuarterlyProgressReportService {
         }
     }
 
-    /** Words in a narrative field: whitespace-separated tokens, ignoring extra spacing. */
     private static int wordCount(String text) {
         if (text == null || text.isBlank()) {
             return 0;
@@ -384,14 +328,9 @@ public class QuarterlyProgressReportService {
     }
 
     /**
-     * The single submission routine. Every path that submits a report - creating a
-     * stage straight from the form, or saving an existing draft as submitted - goes
-     * through here, because submission itself is the event that can finish reporting.
-     *
-     * <p>The report is persisted as SUBMITTED first and the completion transition runs
-     * afterwards, so the completion check reads this report from the project's stored
-     * stages. Both happen inside the caller's transaction: either the report and the
-     * project status are committed together, or neither is.</p>
+     * Every submission path goes through here. The report is persisted as SUBMITTED first
+     * so the completion check reads it from stored stages; both happen in the caller's
+     * transaction.
      */
     private QuarterlyProgressReport submit(QuarterlyProgressReport report, Proposal proposal) {
         boolean alreadyCompleted = PROPOSAL_COMPLETED.equals(proposal.getStatus());
@@ -402,18 +341,14 @@ public class QuarterlyProgressReportService {
         completeProjectWhenReportingFinished(proposal, saved);
         boolean justCompleted = !alreadyCompleted && PROPOSAL_COMPLETED.equals(proposal.getStatus());
         notifyReportSubmitted(proposal, saved, justCompleted);
-        // The submission response carries the proposal status that resulted from this
-        // request, so the client can show a project that just became COMPLETED without
-        // waiting for a separate read.
+        // Lets the client show a project that just became COMPLETED without a separate read.
         saved.setProposalStatus(proposal.getStatus());
         return saved;
     }
 
     /**
-     * Tells ORPS and OVCRIGE that a report was filed - they are the offices that monitor
-     * implementation and read the submitted reports. When this submission is also the
-     * final required stage the project is completed, so the proponent is told too and the
-     * event is raised once as a completion rather than as an ordinary report update.
+     * Tells ORPS and OVCRIGE a report was filed. On the final stage the proponent is told
+     * too and the event is raised once as a completion rather than a report update.
      */
     private void notifyReportSubmitted(Proposal proposal, QuarterlyProgressReport report,
             boolean justCompleted) {
@@ -448,14 +383,10 @@ public class QuarterlyProgressReportService {
     }
 
     /**
-     * The project completion transition. It runs only after a report was actually stored
-     * as SUBMITTED and reads the project's own stored reporting stages: when Q1, Q2, Q3
-     * and the Terminal Report are all submitted, an implementation-phase project
-     * ({@link #IMPLEMENTATION_STATUSES}) becomes {@link #PROPOSAL_COMPLETED}.
-     *
-     * <p>A draft never completes the project, and a project still missing any required
-     * stage keeps its current status - in particular APPROVED, which is displayed as
-     * "Implementation Approved". A project in any other status is never overwritten.</p>
+     * Runs only after a report was stored as SUBMITTED: when Q1, Q2, Q3 and the Terminal
+     * Report are all submitted, an implementation-phase project becomes COMPLETED. A draft
+     * never completes the project; a project missing any stage or in another status keeps
+     * its current status.
      */
     private void completeProjectWhenReportingFinished(Proposal proposal,
             QuarterlyProgressReport savedReport) {
@@ -474,11 +405,7 @@ public class QuarterlyProgressReportService {
         proposalRepository.save(proposal);
     }
 
-    /**
-     * Records the completion transition in the same transaction as the status change,
-     * as every application status change is required to do. The actor is the Proponent
-     * whose final report triggered it.
-     */
+    /** Records the transition in the same transaction as the status change; actor is the Proponent. */
     private void recordCompletion(Proposal proposal, String fromStatus) {
         ProposalStatusHistory entry = new ProposalStatusHistory();
         entry.setProposal(proposal);
@@ -502,10 +429,8 @@ public class QuarterlyProgressReportService {
     }
 
     /**
-     * The report a brand-new draft was copied from, for traceability. Only a report that
-     * exists and belongs to the same project is stored - a missing id or another project's
-     * report is ignored rather than failing the proponent's save, because the reference is
-     * informational and never affects the copied content.
+     * Traceability source for a copied draft: only a report from the same project is
+     * stored; a missing or foreign id is ignored because the reference is informational.
      */
     private Long resolveCopySource(Long proposalId, Long copiedFromReportId) {
         if (copiedFromReportId == null) {
@@ -521,7 +446,6 @@ public class QuarterlyProgressReportService {
         return requireProposal(proposalId, false);
     }
 
-    /** The same project, with COMPLETED also accepted so its reports stay accessible. */
     private Proposal getReportableProposal(Long proposalId) {
         return requireProposal(proposalId, true);
     }
@@ -578,9 +502,7 @@ public class QuarterlyProgressReportService {
         if (proposal == null) {
             return false;
         }
-        // Normalise both sides: a status stored in a different case (or with
-        // surrounding whitespace) still identifies the same workflow stage, and an
-        // SO number of only spaces is not an issued SO.
+        // Case/whitespace-insensitive status; a blank SO number is not an issued SO.
         boolean hasSo = proposal.getSoNumber() != null && !proposal.getSoNumber().isBlank();
         boolean soRecorded = hasSo && proposal.getSoUploadedAt() != null;
         String status = proposal.getStatus() == null ? "" : proposal.getStatus().trim().toUpperCase();
@@ -636,10 +558,8 @@ public class QuarterlyProgressReportService {
     }
 
     /**
-     * Copies the six identification fields from the saved proposal into a report that
-     * does not have them yet. Existing values are never replaced, so reopening a filed
-     * report keeps the snapshot it recorded while a legacy blank field is filled from
-     * the project instead of staying empty.
+     * Fills blank identification fields from the saved proposal; existing values are never
+     * replaced so a filed report keeps its snapshot.
      */
     private void applyProposalProjectInfo(QuarterlyProgressReport report, Proposal proposal) {
         if (proposal == null) {
@@ -666,14 +586,8 @@ public class QuarterlyProgressReportService {
     }
 
     /**
-     * Validates and normalises every percentage the report carries:
-     * <ul>
-     *   <li>(7) Major accomplishments - FOR THE PERIOD and CUMULATIVE (FROM START);</li>
-     *   <li>Project Workplan - the twelve monthly cells of every row.</li>
-     * </ul>
-     * The workplan AVERAGE TOTAL is always recalculated from the stored month values,
-     * so a total sent through the API can never disagree with them. An invalid value
-     * rejects the whole request (the transaction rolls back) instead of being stored.
+     * Validates/normalises all percentages; the workplan average total is always
+     * recalculated from stored month values, and an invalid value rejects the whole request.
      */
     private void normalizePercentages(QuarterlyProgressReport report) {
         if (report.getObjectives() != null) {
@@ -714,7 +628,6 @@ public class QuarterlyProgressReportService {
         }
     }
 
-    /** Treats legacy rows (null report_type) as quarterly progress reports. */
     public static String typeOf(QuarterlyProgressReport report) {
         String type = report.getReportType();
         return (type == null || type.isBlank()) ? TYPE_QUARTERLY : type;
@@ -754,8 +667,6 @@ public class QuarterlyProgressReportService {
     }
 
     private SavedFile storeFile(MultipartFile file, String prefix) throws IOException {
-        // The storage layer creates its directory on first write, generates the stored
-        // name and returns the path relative to its configured root.
         String stored = uploadStorage.store(file.getBytes(), REPORTS_FOLDER, prefix + "-report");
         return new SavedFile(file.getOriginalFilename(), stored);
     }
@@ -764,11 +675,9 @@ public class QuarterlyProgressReportService {
         return value == null || value.isBlank();
     }
 
-    /** A stored upload: original file name plus its path on disk. */
     private record SavedFile(String originalName, String path) {
     }
 
-    /** A downloadable report document (bytes + suggested file name). */
     public record DocumentDownload(UploadStorage.StoredUpload stored, String fileName) {
     }
 }

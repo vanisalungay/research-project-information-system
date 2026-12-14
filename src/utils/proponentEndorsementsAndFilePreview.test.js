@@ -1,19 +1,8 @@
 /**
- * proponentEndorsementsAndFilePreview.test.js
- * ---------------------------------------------------------------------------
- * Guards the two Proponent changes:
- *
- *   1. The My Endorsements table reads as part of the RPIS design system instead of a
- *      white block: the page carries its own modifier, the head is painted explicitly
- *      (the shared `.end-table th` assumes a blue band the page does not have, which is
- *      what made the labels white-on-white), and columns and rows are separated.
- *   2. Every file in the proposal details' Certification & Endorsement section has a
- *      real View action immediately before Download, opening the same stored file.
- *
- * The SFCs and the shared stylesheet are read as text, the technique the neighbouring
- * tests use, so this needs no browser or build.
- *
- * Run with: npm test
+ * Guards two Proponent changes by scanning the SFCs and stylesheet as text: the My
+ * Endorsements table's own RPIS treatment (explicit navy head band, visible row and
+ * column separation) and the View action before Download for certification/endorsement
+ * files.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

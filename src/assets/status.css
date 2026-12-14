@@ -1,12 +1,7 @@
-/**
- * status.css
- * ---------------------------------------------------------------------------
- * The one status colour system of RPIS.
- *
- * Every badge that shows a workflow status uses the same approved palette, whichever role
- * or module renders it. The variant of a stored status is decided in one place -
- * src/utils/statusCatalog.js (statusVariant) and exposed by src/utils/statusTone.js - and
- * the colours themselves are design tokens in assets/css/base.css.
+/* Status colour system shared by every workflow badge. statusVariant in
+   src/utils/statusCatalog.js decides the variant and base.css declares the
+   tokens. Only colours live here; geometry stays with each badge class so pages
+   keep their layout without overriding the palette.
  *
  *   is-gray      #64748B  Draft / Inactive / Revoked / Superseded / Closed
  *   is-blue      #2563EB  Submitted / For RPS Review / Scheduled
@@ -20,14 +15,9 @@
  *   is-approved  #15803D  Approved / Implementation Approved (green text on #DCFCE7)
  *   is-completed #166534  Completed (white text on the dark forest green #14532D)
  *   is-rejected  #DC2626  Rejected / Failed
- *
- * Only colours live here; the geometry (padding, radius, font) stays with the badge class
- * that owns it, which is why a page can keep its own layout without overriding the palette.
- *
- * Imported globally by src/assets/main.css.
  */
 
-/* The canonical badge. Pages that do not already have a badge class use this one. */
+/* Canonical badge used where no page-specific badge class exists. */
 .status-badge {
   display: inline-flex;
   align-items: center;
@@ -41,8 +31,7 @@
   white-space: nowrap;
 }
 
-/* A badge with no tone class (or still being processed) keeps the blue "in the pipeline"
-   treatment, so it always has a defined look. */
+/* Un-toned or processing badges default to blue. */
 .status-badge,
 .end-badge,
 .rv-status,
@@ -50,8 +39,6 @@
   background: var(--status-blue-bg);
   color: var(--status-blue-text);
 }
-
-/* ===== The shared tones, applied to every badge family already in use ===== */
 
 .status-badge.is-gray,
 .end-badge.is-gray,
@@ -260,9 +247,8 @@
 /* The status is always spelled out inside the badge, so the colour is a reinforcement,
    never the only way the state is communicated. */
 
-/* ===== Dark theme =====
-   base.css forces the text colour of every span/p/label with !important, and a badge is a
-   span. The dark tones therefore have to repeat with !important as well. */
+/* base.css forces span/p/label text with !important and badges are spans, so
+   dark tones repeat with !important. */
 @media (prefers-color-scheme: dark) {
   .status-badge,
   .end-badge,

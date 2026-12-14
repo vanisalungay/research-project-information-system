@@ -1,20 +1,11 @@
 /**
- * agendaPicker.js
- * ---------------------------------------------------------------------------
  * Pure helpers behind the searchable "existing agenda" dropdown of the Add Agenda
- * form (src/views/Admin/PriorityAgendas.vue).
- *
- * An administrator used to retype the name, the prompt and the description of an
- * agenda that already exists in another framework. The dropdown replaces that
- * typing, and its options are built from the agenda records the page already loads
- * from the API (GET /api/priority-agendas/sets) - so nothing is hard-coded and an
- * agenda created later shows up without any source change.
- *
- * Nothing here writes anything: selecting a record only prefills the form, and
- * saving still goes through the existing endpoints and validation.
+ * form (PriorityAgendas.vue). Options come from the agenda records the page loads
+ * from GET /api/priority-agendas/sets; nothing is hard-coded. Selecting a record
+ * only prefills the form.
  */
 
-/** The heading of one framework, e.g. "MSUN RIIDE 2025-2028". */
+/** The heading of one framework with its coverage period, when known. */
 export function frameworkHeading(set) {
   const name = String(set?.frameworkName ?? '').trim()
   const start = set?.coverageStartYear
@@ -98,14 +89,8 @@ function matchScore(record, keyword) {
 }
 
 /**
- * The existing agendas matching a keyword, best match first: the exact name, then a
- * name that starts with it, then a word inside the name, then the stable key, the
- * prompt and the description. A blank keyword lists the whole catalogue, so the
- * dropdown is already useful before anything is typed.
- *
- * `targetSetId` is the framework the new agenda is being added to; a record that is
- * already part of it comes back with `alreadyInFramework`, so the form shows it
- * instead of offering to create it a second time.
+ * Existing agendas matching a keyword, best match first; a blank keyword lists all.
+ * A record already part of `targetSetId` comes back with `alreadyInFramework`.
  */
 export function searchAgendas(catalogue, query, options) {
   const settings = options || {}

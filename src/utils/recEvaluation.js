@@ -1,13 +1,7 @@
 /**
- * recEvaluation.js
- * ---------------------------------------------------------------------------
- * The REC approval rule, in one place:
- *  - every evaluation criterion must have a whole-number score from 1 to 5;
- *  - an overall comment is required, and whitespace-only text does not count.
- *
- * The scoring system, its criteria and its weights are unchanged; this module only
- * decides whether an approval may be submitted. The backend enforces the same rule,
- * so a direct API request cannot bypass the form.
+ * The REC approval rule: every criterion needs a whole-number score 1-5, and an overall
+ * comment is required (whitespace-only does not count). The backend enforces the same
+ * rule so a direct API request cannot bypass the form.
  */
 
 /** The allowed score range shown by the evaluation form. */

@@ -1,11 +1,4 @@
-/**
- * pagination.test.js
- * ---------------------------------------------------------------------------
- * The shared pagination rules every list uses: real totals, valid page bounds,
- * no duplicate rows, and stable page numbers.
- *
- * Run with: npm test
- */
+/** Shared pagination rules: real totals, valid page bounds, no duplicate rows, stable page numbers. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 

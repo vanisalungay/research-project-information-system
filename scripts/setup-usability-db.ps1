@@ -1,19 +1,9 @@
-# setup-usability-db.ps1
-#
-# Creates the isolated rpis_usability database for local usability testing, copies the
-# schema and the catalogue/reference rows from rpis_db, and verifies the result.
-#
-# It NEVER writes to rpis_db: the source connection is only read (pg_dump), and the
-# target name is validated before anything is created. rpis_test and production names
-# are refused outright.
-#
-# Usage (from the repository root):
-#   powershell -ExecutionPolicy Bypass -File scripts/setup-usability-db.ps1
-#
-# Optional environment:
-#   RPIS_PGHOST (localhost)  RPIS_PGPORT (5432)
-#   RPIS_DB_USER (postgres)  RPIS_DB_PASSWORD (1234)
-#   RPIS_SOURCE_DB (rpis_db)
+# Creates the isolated rpis_usability database, copying schema and catalogue/reference
+# rows from rpis_db (read-only source via pg_dump) and verifying the result. Refuses
+# rpis_test/production targets and any reset of a populated target.
+# Usage: powershell -ExecutionPolicy Bypass -File scripts/setup-usability-db.ps1
+# Optional env: RPIS_PGHOST (localhost), RPIS_PGPORT (5432), RPIS_DB_USER (postgres),
+#   RPIS_DB_PASSWORD (1234), RPIS_SOURCE_DB (rpis_db), RPIS_PG_BIN
 
 $ErrorActionPreference = 'Stop'
 $PSQL_PATH_DEFAULT = 'C:\Program Files\PostgreSQL\18\bin'
@@ -32,7 +22,6 @@ foreach ($tool in @($psql, $pgDump)) {
     if (-not (Test-Path $tool)) { throw "PostgreSQL client not found: $tool (set RPIS_PG_BIN)" }
 }
 
-# --- Safety gate ---------------------------------------------------------------
 if ($source -ne 'rpis_db') {
     throw "Refusing to copy from '$source': this script only reads rpis_db as its schema source."
 }
@@ -72,7 +61,6 @@ if ($sourceStatuses -lt 20) { throw 'proposal_statuses looks empty or partial; r
 
 $targetExists = [int](Scalar 'postgres' "SELECT count(*) FROM pg_database WHERE datname = '$target';")
 
-# --- Create the target ---------------------------------------------------------
 if ($targetExists -eq 0) {
     Write-Host "== Creating database $target =="
     Invoke-Psql 'postgres' @('-c', "CREATE DATABASE $target WITH ENCODING 'UTF8' TEMPLATE template0;")
@@ -87,7 +75,6 @@ if ($targetExists -eq 0) {
 $targetName = Scalar $target 'SELECT current_database();'
 if ($targetName -ne $target) { throw "Target connection reported '$targetName', expected $target." }
 
-# --- Copy the schema -----------------------------------------------------------
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("rpis-usability-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
@@ -122,7 +109,6 @@ finally {
     Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 }
 
-# --- Verify --------------------------------------------------------------------
 Write-Host '== Verifying copy =='
 $targetTables = [int](Scalar $target "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE';")
 $targetStatuses = [int](Scalar $target 'SELECT count(*) FROM proposal_statuses;')

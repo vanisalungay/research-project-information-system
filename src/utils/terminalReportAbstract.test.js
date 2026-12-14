@@ -1,14 +1,6 @@
 /**
- * terminalReportAbstract.test.js
- * ---------------------------------------------------------------------------
- * Guards the Abstract / Keywords part of the Terminal Report form.
- *
- * The Proponent edits three preliminary fields: the required Abstract (one page, at most 350
- * words, with a live counter), the Keywords, and the Acknowledgment. Each stays editable, is
- * saved with the report and is printed in the generated document. The files are read as text
- * / pure functions, like the other guards.
- *
- * Run with: npm test
+ * Guards the Abstract (required, <=350 words), Keywords and Acknowledgment fields of the
+ * Terminal Report form: editable, saved, and printed in the generated document.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

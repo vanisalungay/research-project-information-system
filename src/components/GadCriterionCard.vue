@@ -38,8 +38,7 @@ defineProps({
 
 const emit = defineEmits(['update:response', 'update:comment', 'clear'])
 
-// Every official criterion is worth 2 points; the component still receives the
-// value rather than hiding it, so the badge and the calculation use one source.
+// Official criteria are worth 2 points; shared so the badge and calculation agree.
 const max = GAD_CRITERION_MAX
 </script>
 

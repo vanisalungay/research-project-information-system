@@ -33,12 +33,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The password policy as an API contract.
- *
- * <p>The browser shows the same rules, but a caller who skips the browser - a direct
- * change-password call or a direct registration POST - must hit the same wall. These tests
- * exercise the real controllers and the isolated {@code rpis_test} database; every test is
- * transactional, so the rows it creates are rolled back.
+ * Password policy as an API contract: callers bypassing the browser via direct
+ * change-password or registration requests must hit the same rules. Runs against the
+ * isolated {@code rpis_test} database; each test rolls back.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -186,9 +183,8 @@ class PasswordChangeApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("8 characters")));
 
-        // A valid reset is exercised end-to-end by the live UI check, where the
-        // request commits in its own transaction. This test covers the rejection
-        // contract: the API cannot be used to store a password below the policy.
+        // A valid reset commits in its own transaction and is covered by the live UI check;
+        // this test pins that the API cannot store a password below the policy.
     }
 
     @Test

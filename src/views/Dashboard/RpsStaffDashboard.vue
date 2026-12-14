@@ -1,19 +1,10 @@
 <template>
   <!--
-    The RPS Staff overview dashboard.
-
-    Every panel below reads the records the RPS pages already use: the proposal list
-    (GET /api/proposals) and the Proposal Announcement list (GET /api/proposal-announcements).
-    The screen answers "what needs my attention?" and links to the full pages, which keep
-    their own filters, tables and actions.
-
-    Only the presentation lives here. The markup reuses the shared design layer
-    (assets/dashboard.css and assets/endorsement.css) - the same cards, pills, tables and
-    spacing the Proponent and Dean dashboards already use - so no request, no binding and no
-    action changed: the panels are the same ones, in the same order, with the same data.
+    RPS Staff overview dashboard. Reuses the shared design layer (dashboard.css and
+    endorsement.css) and reads the existing proposal and announcement lists; links go to
+    the full pages that keep their own filters, tables and actions.
   -->
   <div class="dash-page">
-    <!-- ===================== HEADER / WELCOME ===================== -->
     <section class="dash-banner">
       <span class="dash-avatar" aria-hidden="true" v-html="icons.users"></span>
       <div class="dash-banner-text">
@@ -37,7 +28,6 @@
       </button>
     </section>
 
-    <!-- ===== ROW 1: PROPOSAL ANNOUNCEMENTS (2/3) + ENDORSED PROPOSALS (1/3) ===== -->
     <div class="dash-row dash-row--main">
       <section class="dash-section">
         <header class="dash-section-head">
@@ -102,7 +92,6 @@
         </div>
       </section>
 
-      <!-- Endorsed proposals: the same list and the same count as before, in the right column -->
       <section class="dash-section">
         <header class="dash-section-head">
           <span class="dash-section-icon" v-html="icons.endorse"></span>
@@ -138,7 +127,6 @@
       </section>
     </div>
 
-    <!-- ===== ROW 2: AWAITING RPS ACTION (2/3) + REVISION REQUESTS (1/3) ===== -->
     <div class="dash-row dash-row--main">
       <section class="dash-section">
         <header class="dash-section-head">
@@ -187,7 +175,6 @@
         </div>
       </section>
 
-      <!-- Revision requests: the same rows, limit and deadline label as before -->
       <section class="dash-section">
         <header class="dash-section-head">
           <span class="dash-section-icon" v-html="icons.revisions"></span>
@@ -232,7 +219,6 @@
       </section>
     </div>
 
-    <!-- ===== ROW 3: BUDGET PROCESSING (FULL WIDTH) ===== -->
     <section class="dash-section">
       <header class="dash-section-head">
         <span class="dash-section-icon" v-html="icons.budget"></span>
@@ -314,17 +300,12 @@ import { announcementStatus } from '@/utils/announcementStatus'
 import { statusTone } from '@/utils/statusTone.js'
 import { proposalActionLabel, proposalStatusLabel } from '@/utils/proposalStatus.js'
 
-// The shared design layer: the same cards, pills, tables and spacing the Proponent and Dean
-// dashboards already use. Importing it changes how this page looks and nothing else - every
-// request, computed value and action below is untouched.
+// Shared design layer for the role dashboards (dashboard.css + endorsement.css); importing
+// it changes only how this page looks.
 import '@/assets/dashboard.css'
 import '@/assets/endorsement.css'
 
-/**
- * The icons of the page. They are inline SVGs on purpose: the application ships no icon
- * dependency, and one helper keeps every icon the same size, stroke and alignment. The map
- * is presentation only - no panel, request or binding depends on it.
- */
+/** Inline SVGs because the app ships no icon dependency; presentation only. */
 const svg = (paths) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ` +
   `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
@@ -352,9 +333,8 @@ const icons = {
   ),
 }
 
-// Single data source reused from the existing dashboard. The backend returns all
-// proposals, so every panel below is derived client-side using the exact same
-// status sets used by the corresponding existing RPS pages.
+// Single data source reused from the existing dashboard: the backend returns all proposals,
+// so every panel is derived client-side with the same status sets used by the existing RPS pages.
 const proposals = ref([])
 const isLoading = ref(true)
 const error = ref(null)
@@ -372,9 +352,8 @@ const endorsedProposals = computed(() => byStatus(ENDORSED_STATUSES))
 const budgetProposals = computed(() => byStatus(BUDGET_STATUSES))
 const pendingReviewList = computed(() => byStatus(PENDING_STATUSES))
 
-// Every preview below shows the five latest records of its authorized set; the full
-// arrays above remain the source for the panel counts. Each uses the event it represents:
-// submission, RPS endorsement, the revision request, and the latest budget status change.
+// Previews show the five latest records; the full arrays above feed the panel counts.
+// Ordering uses each record's event: submission, endorsement, revision request or budget change.
 const endorsedPreview = computed(() =>
   latestProposalSnippets(endorsedProposals.value, { dateField: 'endorsedAt' }),
 )
@@ -404,12 +383,11 @@ const filteredBudgetPreview = computed(() =>
   latestProposalSnippets(filteredBudget.value, { dateField: 'updatedAt' }),
 )
 
-// The status label comes from the one shared formatter (utils/statusLabel.js via
-// proposalStatusLabel), and the colour from the shared statusTone() helper, so the same
-// status looks the same here as on every other role's page.
+// Label from the shared proposalStatusLabel formatter and colour from statusTone(), so the
+// same status looks the same here as on every other role's page.
 const statusMeta = (status) => ({ label: proposalStatusLabel(status) || 'Unknown' })
 
-// Existing deadline logic: overdue when the revision deadline has passed.
+// Overdue when the revision deadline has passed.
 function isOverdue(prop) {
   if (!prop.revisionDeadline) return false
   const d = new Date(prop.revisionDeadline)
@@ -442,9 +420,8 @@ async function loadDashboardData() {
   }
 }
 
-// ===== Proposal announcements (reuses the existing Proposal Announcement feature) =====
-// Only a small subset is shown on the dashboard; the full list lives on the
-// existing Proposal Announcements page. Announcement order/visibility is unchanged.
+// Only a small subset is shown on the dashboard; the full list lives on the existing
+// Proposal Announcements page. Announcement order and visibility are unchanged.
 const ANNOUNCEMENT_LIMIT = 4
 const announcements = ref([])
 const announcementsLoading = ref(true)
@@ -576,17 +553,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* ============================================================================
-   RPS dashboard presentation.
-
-   The page reuses the shared design layer: assets/dashboard.css provides the
-   welcome banner, the section cards, the grid and the pastel accents, and
-   assets/endorsement.css provides the buttons, the status badges and the
-   tables. Only what is specific to this screen is declared here, so nothing can
-   leak into another page.
-   ============================================================================ */
-
-/* ===== Header: the refresh action inside the banner ===== */
 .refresh-btn {
   display: inline-flex;
   align-items: center;
@@ -635,7 +601,6 @@ onMounted(() => {
   stroke-width: 1.8;
 }
 
-/* ===== Section headings ===== */
 .section-heading {
   flex: 1 1 auto;
   min-width: 0;
@@ -673,7 +638,6 @@ onMounted(() => {
   line-height: var(--ui-line-none);
 }
 
-/* The count a list panel already shows above its rows. */
 .panel-summary {
   margin: 0;
   font-size: var(--ui-font-small);
@@ -686,7 +650,6 @@ onMounted(() => {
   font-variant-numeric: tabular-nums;
 }
 
-/* Loading, error and empty messages. */
 .panel-state {
   padding: 10px 2px;
   font-size: var(--ui-font-body);
@@ -697,10 +660,8 @@ onMounted(() => {
   color: #b91c1c;
 }
 
-
-/* ===== Proposal announcements =====
-   Two cards per row while the panel has the room, one below 720px. The tone of a
-   card still follows the status the card already shows: Open, Scheduled or Closed. */
+/* Two cards per row while the panel has room, one below 720px. Card tone follows the
+   displayed status: Open, Scheduled or Closed. */
 .announcement-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -895,9 +856,8 @@ onMounted(() => {
 }
 
 
-/* ===== Revision requests and endorsed proposals =====
-   One row per record, with the same title, meta and status the panel already
-   rendered. An overdue revision keeps the red tint it already had. */
+/* One row per record with the title, meta and status already rendered; an overdue
+   revision keeps its red tint. */
 .item-list {
   display: flex;
   flex-direction: column;
@@ -948,7 +908,6 @@ onMounted(() => {
   overflow-wrap: anywhere;
 }
 
-/* The date line of a revision keeps its calendar glyph beside the label. */
 .item-due {
   display: flex;
   align-items: center;
@@ -966,9 +925,7 @@ onMounted(() => {
   stroke-width: 2;
 }
 
-/* ===== Status pills =====
-   Geometry only: the `.is-approved` / `.is-returned` / `.is-rejected` / `.is-pending`
-   colours come from the global status system (assets/status.css). */
+/* Geometry only; status colours come from the global status system (assets/status.css). */
 .badge {
   display: inline-block;
   padding: 4px 11px;
@@ -978,7 +935,6 @@ onMounted(() => {
   white-space: nowrap;
 }
 
-/* ===== Row action ===== */
 .row-btn {
   display: inline-flex;
   align-items: center;
@@ -1006,7 +962,6 @@ onMounted(() => {
   line-height: var(--ui-line-none);
 }
 
-/* ===== Budget filters ===== */
 .budget-filters {
   display: flex;
   flex-wrap: wrap;
@@ -1036,10 +991,8 @@ onMounted(() => {
   color: #ffffff;
 }
 
-/* ===== Tables =====
-   The shared .end-table is used as it is; only the two things a dashboard row
-   needs are adjusted here - the header keeps the light band, and the cells line
-   up with the action button beside them. */
+/* Shared .end-table as-is; only the header band and right alignment so cells line up
+   with the action button beside them. */
 .panel-table th {
   background: #f6f7fd;
   color: #1c1a3c;
@@ -1071,7 +1024,6 @@ onMounted(() => {
   white-space: nowrap;
 }
 
-/* ===== Small screens ===== */
 @media (max-width: 720px) {
   .announcement-grid {
     grid-template-columns: minmax(0, 1fr);

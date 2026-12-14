@@ -1,16 +1,8 @@
 /**
- * ocFinalApproval.test.js
- * ---------------------------------------------------------------------------
- * Source-level guards for the OC final-approval page after the "Download Proposal
- * Details" and "Save Draft" features were added.
- *
- * The page imports Vue and a Vite `?inline` asset indirectly, so it is read as
- * text (the technique the other view tests use). Each check states the mistake it
- * prevents: a draft that accidentally finalizes the approval, a draft that loses
- * the entered values, a download that prints a different proposal, or the
- * existing final approval being replaced.
- *
- * Run with: npm test
+ * Source-text checks for the OC final approval page: a draft must not finalize the
+ * approval or lose entered values, the download must print the current proposal, and
+ * final approval must not be replaced. Vue and Vite `?inline` imports prevent direct
+ * loading, so the page is read as text.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

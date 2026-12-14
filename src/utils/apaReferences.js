@@ -1,27 +1,9 @@
 /**
- * apaReferences.js
- * ---------------------------------------------------------------------------
- * Deterministic APA 7th edition reference formatting for section 23 (Literature
- * Cited) of the Create Proposal form.
- *
- * Every supported source type has its own formatter and its own field list, so the
- * builder only asks for (and only validates) the information that type needs. No
- * external service is involved: the same input always produces the same reference.
- *
- * Two renderings are produced for every reference:
- *   text  the plain-text APA reference (no markup) - this is what is stored in the
- *         proposal's references_text column, so every existing screen (reviewer
- *         views, exports, the printable official form) keeps showing clean text.
- *   html  the same reference with <i> around the italic elements, built from
- *         HTML-escaped values only - the proponent's own list and the Review &
- *         Submit page render it, so italics are real italics and never literal
- *         asterisks.
- *
- * Nothing is invented: a reference is only produced from the values the proponent
- * typed, optional elements that are unavailable are left out, and a source without
- * a date is reported as "n.d.".
- *
- * Run the rules with: npm test
+ * Deterministic APA 7th edition reference formatting for section 23 (Literature Cited).
+ * Each source type has its own formatter and field list; no external service is used.
+ * Two renderings are produced: plain text (stored in references_text) and HTML with
+ * <i> around italic elements, built from HTML-escaped values only. Unavailable optional
+ * elements are omitted; a source without a date uses "n.d.".
  */
 
 /** How entries are separated in the stored plain text (blank line between them). */
@@ -61,8 +43,7 @@ export const CONFERENCE_STATUS = ['Published in proceedings', 'Presentation (unp
 
 /**
  * Field kinds: 'text' (default), 'textarea', 'year', 'select', 'day'.
- * `half: true` lets the modal place two fields on one row on wide screens,
- * `full: true` always uses the whole row.
+ * `half` places two fields per row on wide screens; `full` always spans the row.
  */
 const text = (key, label, extra = {}) => ({ key, label, kind: 'text', ...extra })
 const year = (key, label, extra = {}) => ({ key, label, kind: 'year', ...extra })
@@ -93,9 +74,8 @@ const AUTHORS_FIELD = (label, extra = {}) =>
   })
 
 /**
- * The ten source types of the builder, each with the fields that type actually
- * needs. `required` drives validation; every other field is optional and simply
- * left out of the reference when it is empty.
+ * The ten source types and their fields. `required` drives validation; empty optional
+ * fields are omitted from the reference.
  */
 export const REFERENCE_TYPES = [
   {
@@ -332,10 +312,6 @@ export function supportedReferenceTypes() {
   return REFERENCE_TYPES.map((type) => type.key)
 }
 
-// ===========================================================================
-// Small value helpers
-// ===========================================================================
-
 /** Collapses whitespace and trims. */
 const clean = (value) =>
   String(value ?? '')
@@ -363,10 +339,8 @@ export function escapeReferenceHtml(value) {
 const withoutTrailingPeriod = (value) => clean(value).replace(/\.+$/, '')
 
 /**
- * APA sentence case, applied conservatively: the first word is capitalised, and so
- * is the first word after a colon or question mark. Words are never lowercased,
- * because a proper noun cannot be detected deterministically - silently turning
- * "Philippine Sea" into "philippine sea" would corrupt the reference.
+ * Conservative APA sentence case: capitalise the first word and words after a colon
+ * or question mark, but never lowercase, to avoid corrupting proper nouns.
  */
 function sentenceCase(value) {
   const title = withoutTrailingPeriod(value)
@@ -419,10 +393,8 @@ export function dateLabel(fields) {
 }
 
 /**
- * True when the text after the first comma is written as initials ("J. P.", "M. L. R.",
- * optionally with a suffix like Jr.). This is the documented input format for a
- * person; anything else (an organization that happens to contain a comma, or a full
- * given name) is kept exactly as the proponent typed it instead of being guessed at.
+ * True when the text after the first comma is initials ("J. P.", optionally with a
+ * suffix like Jr.). Anything else (e.g. an organization with a comma) is kept as typed.
  */
 function looksLikeInitials(rest) {
   const tokens = String(rest ?? '')
@@ -443,10 +415,8 @@ const initialsOf = (rest) =>
     .join(' ')
 
 /**
- * A person's name in APA reference-list form: "Dela Cruz, J. P.". A value without a
- * comma, or with a part after the comma that is not written as initials, is an
- * organization ("Philippine Council for Agriculture, Aquatic and Natural Resources
- * Research and Development") and is kept as typed.
+ * APA reference-list person name: "Dela Cruz, J. P.". Values without a comma or with
+ * non-initials after it are treated as organizations and kept as typed.
  */
 export function personName(value) {
   const name = clean(value)
@@ -468,9 +438,8 @@ export function editorName(value) {
 }
 
 /**
- * A name list with APA punctuation. `commaBeforeAmpersand` is true for authors
- * ("One, A., & Two, B.") and false for the editors inside "In ... (Eds.)," which APA
- * writes without a comma before the ampersand ("A. One & B. Two").
+ * Name list with APA punctuation. `commaBeforeAmpersand` is true for authors
+ * ("One, A., & Two, B.") and false for editors inside "In ... (Eds.),".
  */
 export function nameList(value, mapper = personName, { commaBeforeAmpersand = true } = {}) {
   const people = valueLines(value).map(mapper).filter(Boolean)
@@ -501,10 +470,6 @@ export function sameOrganization(first, second) {
   return Boolean(a) && a === b
 }
 
-// ===========================================================================
-// Reference assembly
-// ===========================================================================
-
 /** A plain piece of the reference. */
 const plain = (value) => ({ value: String(value ?? ''), italicize: false })
 /** A piece that is italicised in APA (journal title, volume, book title, ...). */
@@ -524,9 +489,8 @@ const titleText = (value) => withoutTrailingPeriod(sentenceCase(value))
 const collapse = (value) => String(value ?? '').replace(/\s+/g, ' ')
 
 /**
- * Joins the pieces into the plain text and the HTML rendering. Both come from the
- * same pieces, so they can never drift apart, and only HTML-escaped values ever
- * reach the page.
+ * Joins pieces into both plain text and HTML from the same source, so they cannot
+ * drift apart; only HTML-escaped values reach the page.
  */
 function renderReference(pieces) {
   const kept = pieces.filter((piece) => clean(piece.value) !== '')
@@ -566,9 +530,8 @@ const editorPart = (value) => {
 }
 
 /**
- * One formatter per source type, in the order of REFERENCE_TYPES. Each returns the
- * APA 7th edition reference for the values it was given; nothing is invented and an
- * unavailable optional element is simply left out.
+ * One formatter per source type, in REFERENCE_TYPES order. Each returns the APA 7th
+ * edition reference; unavailable optional elements are omitted.
  */
 const FORMATTERS = {
   journal: (f) => {
@@ -778,20 +741,13 @@ const FORMATTERS = {
   },
 }
 
-// ===========================================================================
-// Validation and generation
-// ===========================================================================
-
 /** The type of a manually pasted reference. */
 export const MANUAL_REFERENCE_TYPE = 'manual'
 
 /**
- * Validates only what the selected type requires: the required fields, a four-digit
- * year, a real day, and - for a newspaper article - either the print page or the
- * online URL. Optional information (DOI, issue, pages, ...) is never demanded.
- *
- * Returns `{ valid, errors }` with one message per field key, ready to be shown
- * beside that field.
+ * Validates only required fields, a four-digit year, a real day, and - for a
+ * newspaper article - either print page or online URL. Optional fields are never
+ * demanded. Returns `{ valid, errors }` keyed by field.
  */
 export function validateReference(typeKey, fields) {
   const type = referenceType(typeKey)
@@ -819,11 +775,8 @@ export function validateReference(typeKey, fields) {
 }
 
 /**
- * The APA 7th edition reference for a type and its field values.
- *
- * `{ text, html, missing }` - `missing` lists the field keys that must be filled in
- * first, and both renderings are empty while anything is missing (a reference is
- * never produced from invented information).
+ * APA 7th edition reference for a type and its values. Returns `{ text, html, missing }`;
+ * `missing` lists required field keys, and both renderings stay empty while any are missing.
  */
 export function formatReference(typeKey, fields) {
   const { valid, errors } = validateReference(typeKey, fields)
@@ -832,10 +785,6 @@ export function formatReference(typeKey, fields) {
   if (!formatter) return { text: '', html: '', missing: ['type'] }
   return { ...formatter(fields || {}), missing: [] }
 }
-
-// ===========================================================================
-// Reference entries (the list shown under Item 23)
-// ===========================================================================
 
 let referenceCounter = 0
 
@@ -872,9 +821,8 @@ export function entryText(entry) {
 }
 
 /**
- * The HTML of an entry: italics for a generated reference (rebuilt from its values,
- * so nothing but escaped text can reach the page) and the proponent's own text for a
- * manual one.
+ * Entry HTML: generated references are rebuilt from values with italics (escaped
+ * only); manual entries use the proponent's own text.
  */
 export function entryHtml(entry) {
   if (!entry) return ''
@@ -907,9 +855,8 @@ export function entriesToJson(entries) {
 }
 
 /**
- * The entries of a Literature Cited text that was not written with the builder (an
- * older proposal, or text typed before this feature): a blank line separates
- * references, and a text without blank lines is read one reference per line.
+ * Entries from plain Literature Cited text not created with the builder (legacy or
+ * manually typed): blank lines separate references; without blank lines, one per line.
  */
 export function textToEntries(value) {
   const raw = String(value ?? '').trim()
@@ -929,9 +876,8 @@ export function textToEntries(value) {
 }
 
 /**
- * The entries of a proposal: the structured ones when the proposal carries them,
- * otherwise the ones derived from the stored plain text, so an existing proposal
- * record is never lost.
+ * Proposal entries: structured ones when present, otherwise derived from stored plain
+ * text so existing records are never lost.
  */
 export function parseReferenceEntries(json, text) {
   const raw = String(json ?? '').trim()

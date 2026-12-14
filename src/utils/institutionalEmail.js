@@ -1,22 +1,10 @@
 /**
- * institutionalEmail.js
- * ---------------------------------------------------------------------------
- * The institution's address rule for accounts created by an administrator:
- *
- *     firstname + middlename + "." + lastname + "@msunaawan.edu.ph"
- *
- * e.g. "Xarzha Maurine Bagares" -> xarzhamaurine.bagares@msunaawan.edu.ph
- *
- * The given names are run together (never a space), the surname follows a single dot, and
- * every part is lower-cased with accents and punctuation stripped so the result is always a
- * valid address. The administrator never types the address; it is derived from the name and
- * shown read-only, and the backend re-derives it authoritatively on create.
- *
- * The name may be entered in the standard RPIS order ("Dela Cruz, Juan, M., Jr.") or as the
- * Dean form's plain "First Name Last Name" ("Juan Dela Cruz"); both resolve to the same
- * address, and an existing account's address is never re-derived.
- *
- * Verifiable without a browser - see institutionalEmail.test.js.
+ * Address rule for accounts created by an administrator: given names run together, a
+ * dot, then the surname, lower-cased with accents and punctuation stripped. The
+ * administrator never types the address; the backend re-derives it authoritatively on
+ * create. Standard RPIS order ("Dela Cruz, Juan, M., Jr.") and the Dean form's plain
+ * "First Name Last Name" order resolve to the same address, and an existing account's
+ * address is never re-derived.
  */
 
 export const INSTITUTIONAL_EMAIL_DOMAIN = '@msunaawan.edu.ph'
@@ -46,16 +34,6 @@ export function normalizeEmailPart(value) {
     .replace(/[^a-z0-9]/g, '')
 }
 
-/**
- * A name split into the given names and the surname, understanding both the standard
- * "Dela Cruz, Juan, M., Jr." order and the Dean form's plain "First Name Last Name" order.
- * The surname words are kept together (Dela Cruz is one surname).
- *
- * With a comma the first component is the surname and the second is the given names;
- * without one the surname is the last word plus any particles directly in front of it
- * ("Juan Dela Cruz" is Juan + Dela Cruz, matching the temporary-password rule). Punctuation
- * is normalized away later by {@link normalizeEmailPart}.
- */
 /** Jr, Sr, II, III ... are suffixes, not middle names. */
 const SUFFIX = /^(jr|sr|ii|iii|iv|v|vi|vii|viii|ix|x)\.?$/i
 

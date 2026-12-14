@@ -9,14 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Unit tests for the password encoder and the legacy-value handling.
- *
- * <p>These run without a Spring context, so they cover the part of the change that is
- * pure logic: what counts as a hash, that a hash never equals its own input, and that a
- * value which is not a hash is reported as legacy so the caller can upgrade it.
- *
- * <p>The database-backed behaviour (registration, login, the migration pass) is covered
- * by {@link PasswordSecurityPostgresTest}.
+ * Pure password-encoder logic: what counts as a hash, and legacy plain-text values flagged
+ * for upgrade. Database-backed behaviour is covered by {@link PasswordSecurityPostgresTest}.
  */
 class PasswordServiceTest {
 

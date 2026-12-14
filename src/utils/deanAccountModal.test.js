@@ -1,11 +1,6 @@
 /**
- * deanAccountModal.test.js
- * ---------------------------------------------------------------------------
- * The Create Dean Account modal shown from Dean Role Management. It is still the
- * standard CreateUserModal and the same /api/users/admin/create call; only the Dean
- * presentation is compact and scrollable.
- *
- * Run with: npm test
+ * Create Dean Account modal: still the standard CreateUserModal and
+ * /api/users/admin/create call, with a compact scrollable Dean presentation.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

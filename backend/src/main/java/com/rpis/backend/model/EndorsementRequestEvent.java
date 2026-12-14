@@ -9,16 +9,10 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * One entry of the append-only audit trail of an endorsement request.
- *
- * <p>Rows are only ever inserted - the service never updates or deletes them - so
- * the full history of a request (who created it, which Dean it was assigned to,
- * who approved or rejected it, when the letter was generated or reissued) stays
- * readable. The actor is always recorded from the authenticated principal, never
- * from the request body.
- *
- * <p>A row whose {@link #endorsementRequestId} is null is an account-level event
- * (a Dean role being assigned or revoked, or a Dean's college being changed).
+ * One entry of the append-only audit trail of an endorsement request. Rows are only
+ * inserted; the actor is always taken from the authenticated principal, never the request
+ * body. A null {@link #endorsementRequestId} marks an account-level event (Dean role
+ * assigned/revoked, or Dean college changed).
  */
 @Entity
 @Table(name = "endorsement_request_events")
@@ -44,10 +38,6 @@ public class EndorsementRequestEvent {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /**
-     * The request this event belongs to. Null for account-level events (Dean role
-     * assigned or revoked, Dean college changed), which are not tied to one request.
-     */
     @Column(name = "endorsement_request_id")
     private Long endorsementRequestId;
 

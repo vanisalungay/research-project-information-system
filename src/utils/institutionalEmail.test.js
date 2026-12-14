@@ -1,13 +1,7 @@
 /**
- * institutionalEmail.test.js
- * ---------------------------------------------------------------------------
- * Verifies the institution's address rule for administrator-created accounts.
- *
- * The administrator never types an address, so the rule has to be right: the given names run
- * together, the surname follows one dot, nothing but a-z0-9 survives, and a clash is
- * resolved with a number rather than by reusing someone else's address.
- *
- * Run with: npm test
+ * Institution address rule for administrator-created accounts: given names run
+ * together, the surname follows one dot, only a-z0-9 survives, and a clash is
+ * numbered rather than reusing another address.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -32,7 +26,6 @@ test('the given names run together and the surname follows one dot', () => {
   assert.equal(institutionalEmail('Xarzha Maurine Bagares'), 'xarzhamaurine.bagares@msunaawan.edu.ph')
   assert.equal(institutionalEmail('Jane Doe'), 'jane.doe@msunaawan.edu.ph')
   assert.equal(institutionalEmail('Ana Maria Clara Reyes'), 'anamariaclara.reyes@msunaawan.edu.ph')
-  // A single name is used as it is.
   assert.equal(institutionalEmail('Madonna'), 'madonna@msunaawan.edu.ph')
 })
 
@@ -86,7 +79,6 @@ test('both name orders resolve to the same given names and surname', () => {
     given: ['Maria', 'Clara'],
     surname: ['Dela', 'Cruz'],
   })
-  // The two orders derive the same address.
   assert.equal(institutionalEmail('Juan Dela Cruz'), 'juan.delacruz@msunaawan.edu.ph')
   assert.equal(institutionalEmail('JUAN DELA CRUZ'), 'juan.delacruz@msunaawan.edu.ph')
   assert.equal(
@@ -115,7 +107,6 @@ test('a typed and a pasted address normalize to the same value', () => {
     normalizeEmailInput(' vanisa.lungay@msunaawan.edu.ph​'),
     'vanisa.lungay@msunaawan.edu.ph',
   )
-  // Valid characters inside the address are never rewritten.
   assert.equal(
     normalizeEmailInput('first.last+tag@msunaawan.edu.ph'),
     'first.last+tag@msunaawan.edu.ph',
@@ -131,7 +122,6 @@ test('a taken address is numbered before the domain', () => {
   assert.equal(first.suffix, 2)
   assert.equal(first.adjusted, true)
 
-  // And it keeps counting while the numbered ones are taken too.
   const next = availableInstitutionalEmail('Xarzha Maurine Bagares', [...taken, first.email])
   assert.equal(next.email, 'xarzhamaurine.bagares3@msunaawan.edu.ph')
 })

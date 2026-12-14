@@ -5,7 +5,6 @@ import lombok.Data;
 
 import java.util.List;
 
-/** One page of proposals for the generic list screens. */
 @Data
 public class ProposalPageResponse {
 

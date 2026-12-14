@@ -1,11 +1,7 @@
 /**
- * documentPreview.test.js
- * Verifies the preview decision for uploaded report documents: PDFs and images
- * are previewable (with the media type restored from the extension, because the
- * endpoint serves application/octet-stream), while DOC/DOCX and anything else
- * falls back to the "no preview available" state instead of a blank modal.
- *
- * Run with: npm test
+ * Report document preview decision: PDFs/images previewable (media type restored from
+ * extension because the endpoint serves application/octet-stream); DOC/DOCX and others
+ * fall back to the "no preview available" state.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -39,26 +39,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * End-to-end HTTP verification of the corrected OVCRIGE -&gt; OVCAF -&gt; OC approval
- * workflow against the isolated {@code rpis_test} database and the real Spring
- * Security filter chain.
- *
- * <p>This is the acceptance test that a unit test cannot replace: it asserts the
- * actual database transitions and the actual API responses of
- * <ol>
- *   <li>OVCRIGE alone choosing the route: OVCAF for budget validation or OC directly;</li>
- *   <li>OVCAF validating the budget of an OVCRIGE-routed proposal and handing it to
- *       OC without ever issuing the final approval itself;</li>
- *   <li>the Chancellor's Office recording an SO and issuing the final approval in
- *       both routes;</li>
- *   <li>the proposal becoming eligible for quarterly reporting only after the full
- *       chain, and a failed or unauthorised action leaving everything unchanged.</li>
- * </ol>
- *
- * <p>Deliberately <em>not</em> {@code @Transactional}: each request must commit its own
- * transaction (or be rolled back by it) exactly as in production. The assertions then
- * read the committed database state, so a status or SO that only existed inside a test
- * transaction could never be mistaken for a persisted transition.
+ * End-to-end HTTP verification of the OVCRIGE -> OVCAF -> OC approval workflow against
+ * the isolated {@code rpis_test} database and the real security filter chain: OVCRIGE
+ * chooses the route, OVCAF validates without approving, OC records the SO and approves,
+ * and quarterly reporting opens only after the full chain. Deliberately not
+ * {@code @Transactional}: each request commits as in production so assertions read only
+ * persisted transitions.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -137,8 +123,7 @@ class OcOvcafWorkflowApiTest {
         if (needsBudget != null) {
             builder.param("needsBudget", needsBudget);
         }
-        // The endpoint is a PUT; multipart() builds a POST by default. The method is
-        // overridden last because with(...) returns the base builder type.
+        // The endpoint is PUT; multipart() builds POST, and with(...) returns the base builder type.
         builder.with(request -> {
             request.setMethod("PUT");
             return request;
@@ -180,13 +165,11 @@ class OcOvcafWorkflowApiTest {
     }
 
     /**
-     * A draft is staged for the record but never counts as the OC approval: the
-     * status stays FOR_OC_APPROVAL, no SO date is written and OVCAF cannot see the
-     * proposal. Finalizing afterwards issues the same staged record exactly once.
+     * A draft stages the OC record without completing approval or exposing it to OVCAF;
+     * finalizing issues the same staged record once.
      */
     @Test
     void aDraftIsPersistedWithoutCompletingTheOcApprovalAndCanThenBeFinalized() throws Exception {
-        // Path B: OVCRIGE already decided no budget validation is required.
         Proposal proposal = proposal("FOR_OC_APPROVAL");
         proposal.setNeedsBudget(Boolean.FALSE);
         proposalRepository.saveAndFlush(proposal);
@@ -233,7 +216,6 @@ class OcOvcafWorkflowApiTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcafToken))
                 .andExpect(status().isNotFound());
 
-        // Finalizing issues the staged SO and keeps its document.
         mockMvc.perform(approveRequest(proposal.getId(), null, "SO-DRAFT-1", null)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
                 .andExpect(status().isOk())
@@ -278,7 +260,6 @@ class OcOvcafWorkflowApiTest {
         Proposal proposal = proposal("REC_APPROVED");
         MockMultipartFile file = new MockMultipartFile("soFile", "SO No. 42.pdf", "application/pdf", PDF);
 
-        // OVCRIGE alone chooses the budget route at its second stage.
         mockMvc.perform(forwardToOvcaf(proposal.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcrigeToken))
                 .andExpect(status().isOk())
@@ -294,7 +275,6 @@ class OcOvcafWorkflowApiTest {
         assertNull(routed.get("so_number"), "no SO can exist before the Chancellor approves");
         assertNull(routed.get("so_uploaded_at"));
 
-        // OVCAF is the office that now sees the proposal.
         mockMvc.perform(get("/api/ovcaf/proposals")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ovcafToken))
                 .andExpect(status().isOk())
@@ -304,7 +284,6 @@ class OcOvcafWorkflowApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.beneficiariesFilePath").value("budget-files/test_line-item-budget.docx"));
 
-        // OVCAF records its budget decision, which hands the proposal to OC.
         String body = "{\"decision\":\"APPROVED_ENDORSED\",\"budgetComplete\":true,"
                 + "\"budgetComputationCorrect\":true,\"supportingDocsComplete\":true,"
                 + "\"expensesReasonable\":true,\"fundingSourceIdentified\":true,"
@@ -325,12 +304,11 @@ class OcOvcafWorkflowApiTest {
         assertEquals(1, ocNotifications("Budget Validated by OVCAF"),
                 "OVCAF's validation must hand the proposal to the Chancellor");
 
-        // The budget is validated but not yet approved, so the project cannot report.
+        // A validated budget is not yet approved, so reporting remains closed.
         mockMvc.perform(get("/api/quarterly-reports/next-stage/{id}", proposal.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + proponentToken))
                 .andExpect(status().isForbidden());
 
-        // Only the Chancellor issues the final approval and the SO.
         mockMvc.perform(approveRequest(proposal.getId(), file, "SO-2026-042", null)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
                 .andExpect(status().isOk())
@@ -351,7 +329,6 @@ class OcOvcafWorkflowApiTest {
         assertNotNull(storedPath);
         assertTrue(uploadStorage.exists(storedPath), "the issued SO document must exist on disk");
 
-        // Only the complete chain makes quarterly reporting available.
         mockMvc.perform(get("/api/quarterly-reports/next-stage/{id}", proposal.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + proponentToken))
                 .andExpect(status().isOk())
@@ -359,8 +336,7 @@ class OcOvcafWorkflowApiTest {
     }
 
     /**
-     * The release can never stand in for OVCAF's budget decision: without the recorded
-     * approval the proposal must not become Implementation Approved.
+     * The release cannot substitute for OVCAF's recorded budget approval.
      */
     @Test
     void aBudgetReleaseWithoutTheOvcafApprovalRecordIsRefused() throws Exception {
@@ -380,8 +356,7 @@ class OcOvcafWorkflowApiTest {
     }
 
     /**
-     * A proposal without a budget is approved by the Chancellor alone; OVCAF is never
-     * involved and no budget release is required.
+     * Without a budget, the Chancellor approves alone and OVCAF is never involved.
      */
     @Test
     void aWithoutBudgetProposalIsApprovedForImplementationByTheChancellorAlone() throws Exception {
@@ -394,7 +369,6 @@ class OcOvcafWorkflowApiTest {
 
         assertEquals("APPROVED", jdbcTemplate.queryForObject(
                 "SELECT status FROM proposals WHERE id = ?", String.class, proposal.getId()));
-        // The approved project can start reporting immediately.
         mockMvc.perform(get("/api/quarterly-reports/next-stage/{id}", proposal.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + proponentToken))
                 .andExpect(status().isOk())
@@ -432,9 +406,8 @@ class OcOvcafWorkflowApiTest {
     }
 
     /**
-     * A proposal has exactly one budget classification. A request that submits both
-     * values is the ambiguous state the workflow forbids, so it is rejected before
-     * anything is written - the server must never silently keep the first value.
+     * A request naming both budget classifications is ambiguous and must be rejected
+     * before anything is written, never silently keeping the first value.
      */
     @Test
     void aRequestThatSubmitsBothBudgetClassificationsIsRejected() throws Exception {
@@ -469,8 +442,8 @@ class OcOvcafWorkflowApiTest {
     }
 
     /**
-     * OVCRIGE already decided the route, so the Chancellor's form no longer chooses it.
-     * An approval without a classification is legal and keeps the stored decision.
+     * The Chancellor's approval no longer chooses the route: omitting classification is
+     * legal and keeps OVCRIGE's stored decision.
      */
     @Test
     void anApprovalWithoutAClassificationKeepsTheOvcrigeRoutingDecision() throws Exception {
@@ -512,10 +485,9 @@ class OcOvcafWorkflowApiTest {
     }
 
     /**
-     * OVCAF validates a budget only when OVCRIGE routed the proposal to it, and only
-     * while that validation is the outstanding step. It cannot act on a proposal that
-     * is already with the Chancellor, and it cannot invent a budget for one OVCRIGE
-     * approved without budget validation.
+     * OVCAF may validate only while its step is outstanding on an OVCRIGE-routed
+     * proposal; it cannot act once the proposal is with OC or invent a budget for a
+     * no-budget route.
      */
     @Test
     void ovcafCanOnlyValidateAProposalThatOvcrigeRoutedToIt() throws Exception {
@@ -594,7 +566,6 @@ class OcOvcafWorkflowApiTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
                 .andExpect(status().isOk());
 
-        // The proposal is no longer awaiting the Chancellor, so a second approval is refused.
         mockMvc.perform(approveRequest(proposal.getId(), file, "SO-DIFFERENT", null)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ocToken))
                 .andExpect(status().isConflict())
@@ -608,8 +579,8 @@ class OcOvcafWorkflowApiTest {
     }
 
     /**
-     * The Chancellor's Office returning a proposal is a real transition into the
-     * existing ORPS hand-off state, recorded with its actor, remarks and time.
+     * OC returning a proposal records the existing ORPS hand-off state with actor,
+     * remarks and time.
      */
     @Test
     void theChancellorCanReturnAProposalToOrpsAndTheTransitionIsPersisted() throws Exception {
@@ -704,7 +675,6 @@ class OcOvcafWorkflowApiTest {
         assertEquals(1, historyCount(proposal.getId()));
     }
 
-    /** A proposal OVCRIGE routed to OVCAF for budget validation. */
     private Proposal ovcafProposal() {
         Proposal proposal = proposal("FOR_OVCAF_APPROVAL");
         proposal.setNeedsBudget(Boolean.TRUE);
@@ -883,8 +853,7 @@ class OcOvcafWorkflowApiTest {
     }
 
     /**
-     * The routing decision belongs to OVCRIGE alone. Neither the Chancellor's Office,
-     * which receives the proposal later, nor the proponent may choose the budget route.
+     * Only OVCRIGE may choose the budget route; OC and the Proponent are refused.
      */
     @Test
     void onlyOvcrigeCanChooseTheBudgetRoute() throws Exception {
@@ -913,8 +882,8 @@ class OcOvcafWorkflowApiTest {
     }
 
     /**
-     * A proposal can be routed only from OVCRIGE's second stage. Once the proposal has
-     * moved on, re-routing it is refused rather than silently rewriting the decision.
+     * Routing is allowed only from OVCRIGE's second stage; later states are refused
+     * rather than rewritten.
      */
     @Test
     void aProposalCannotBeRoutedOutsideOvcrigesSecondStage() throws Exception {
@@ -941,7 +910,6 @@ class OcOvcafWorkflowApiTest {
                 "SELECT status FROM proposals WHERE id = ?", String.class, approved.getId()));
     }
 
-    /** Path A: OVCRIGE routes to OVCAF, and only OVCAF is asked to act. */
     @Test
     void ovcrigeRoutesAProposalToOvcafAndOnlyOvcafIsAlerted() throws Exception {
         Proposal proposal = proposal("REC_APPROVED");
@@ -971,7 +939,6 @@ class OcOvcafWorkflowApiTest {
         assertEquals("OVCRIGE Director", history.get("actor_name"));
     }
 
-    /** Path B: OVCRIGE routes straight to OC and OVCAF is never involved. */
     @Test
     void ovcrigeRoutesAProposalStraightToOcWithoutBudgetValidation() throws Exception {
         Proposal proposal = proposal("REC_APPROVED");

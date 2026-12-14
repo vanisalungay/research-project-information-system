@@ -1,15 +1,8 @@
 /**
- * announcementOptions.js
- * Central definition of the extra information a Proposal Announcement carries:
- * the priority-agenda programs of the currently active Priority Agenda framework
- * (section 05) and the standard announcement reminders.
- *
- * The program keys are NOT hard-coded any more. They are the stable identifiers of
- * the Priority Agenda master data, read from `GET /api/priority-agendas/active`, so a
- * framework an administrator configures - "MSUN RIDE 2029-2032", for example - is
- * selectable on a new call without any source change. The backend mirrors the rule in
- * ProposalAnnouncementCatalog, which is what validates and stores a selection; the
- * keys here are never array positions and never the display labels.
+ * Extra information a Proposal Announcement carries: priority-agenda programs of the
+ * active Priority Agenda framework (section 05) and standard announcement reminders.
+ * Program keys are stable identifiers from `GET /api/priority-agendas/active`, not array
+ * positions or labels; backend ProposalAnnouncementCatalog validates selections.
  */
 
 export const ANNOUNCEMENT_REMINDERS = [
@@ -30,20 +23,15 @@ export const ANNOUNCEMENT_REMINDERS = [
 /** Stable reminder identifiers, in display order. */
 export const REMINDER_KEYS = ANNOUNCEMENT_REMINDERS.map((reminder) => reminder.key)
 
-/**
- * Default selection for a brand-new announcement: every standard reminder is
- * selected. Priority agendas start empty - a call may target no specific
- * program.
- */
+/** Default selection for a new announcement: every standard reminder is selected. */
 export function defaultReminderKeys() {
   return [...REMINDER_KEYS]
 }
 
 /**
- * Normalizes a stored or edited selection into a de-duplicated list of valid
- * identifiers, in canonical order. Accepts an array (current format) or a
- * comma/semicolon/newline separated string (legacy format), ignores unknown or
- * blank entries, and is case-insensitive.
+ * Normalizes a stored or edited selection into de-duplicated valid identifiers in
+ * canonical order. Accepts an array or a legacy comma/semicolon/newline string;
+ * case-insensitive, unknown/blank entries ignored.
  */
 export function normalizeKeys(value, allowedKeys) {
   const allowed = allowedKeys || []
@@ -61,10 +49,8 @@ export function normalizeKeys(value, allowedKeys) {
 }
 
 /**
- * Normalizes a stored or edited priority-agenda selection against the allowed keys
- * (the active framework's active agenda items). A caller that has not loaded the
- * master data yet passes no keys, which yields an empty selection rather than
- * silently accepting an unknown identifier.
+ * Normalizes a priority-agenda selection against the allowed keys. No keys (master
+ * data not loaded) yields an empty selection rather than accepting unknown ids.
  */
 export function normalizeProgramKeys(value, allowedKeys) {
   return normalizeKeys(value, allowedKeys || [])
@@ -83,9 +69,8 @@ export function isAllSelected(selectedKeys, allowedKeys) {
 }
 
 /**
- * Check All / Uncheck All: returns every allowed identifier, or an empty
- * selection when they are all selected already. The caller derives the button
- * label from {@link isAllSelected} so the label always follows the checkboxes.
+ * Check All / Uncheck All: every allowed identifier, or an empty selection when all
+ * are already selected.
  */
 export function toggleAllSelection(selectedKeys, allowedKeys) {
   const allowed = allowedKeys || []

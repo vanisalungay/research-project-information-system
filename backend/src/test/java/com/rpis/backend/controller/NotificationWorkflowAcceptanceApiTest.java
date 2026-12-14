@@ -48,13 +48,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The proposal chain through the real HTTP endpoints with one bearer token per role:
- * submission -> RPS endorsement -> REC office review -> REC approval -> OC final approval
- * with an SO -> OVCAF validation -> release. Every step asserts the recipient rows and
- * that a repeated idempotent transition does not create a duplicate.
- *
- * <p>The workflow is deliberately not one transaction: each request commits exactly as
- * it does in production, and the assertions read the committed notification rows.
+ * The full proposal chain over real HTTP endpoints with one bearer token per role, asserting
+ * notification rows and idempotent duplicate suppression at each step. Deliberately not one
+ * transaction: each request commits as in production.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -168,7 +164,7 @@ class NotificationWorkflowAcceptanceApiTest {
         return objectMapper.readTree(result.getResponse().getContentAsString());
     }
 
-    /** A REC review body. An approval must carry every criterion and an overall comment. */
+    /** An approved REC review must carry every criterion score and an overall comment. */
     private String reviewPayload(String decision) throws Exception {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("decision", decision);
@@ -201,7 +197,6 @@ class NotificationWorkflowAcceptanceApiTest {
     void aRecApprovalCannotBypassTheScoresOrTheComment() throws Exception {
         Proposal proposal = proposalAt("UNDER_REVIEW", "Incomplete REC review");
 
-        // No scores, no comment: the direct API is refused and nothing changes.
         mockMvc.perform(post("/api/proposals/{id}/reviews?reviewerId={reviewerId}",
                                 proposal.getId(), rec.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + recToken)
@@ -211,7 +206,6 @@ class NotificationWorkflowAcceptanceApiTest {
         assertEquals("UNDER_REVIEW",
                 proposalRepository.findById(proposal.getId()).orElseThrow().getStatus());
 
-        // Every score, but a whitespace-only comment, is still not an approval.
         ObjectNode whitespace = (ObjectNode) objectMapper.readTree(reviewPayload("APPROVED"));
         whitespace.put("overallComments", "   ");
         mockMvc.perform(post("/api/proposals/{id}/reviews?reviewerId={reviewerId}",
@@ -221,7 +215,6 @@ class NotificationWorkflowAcceptanceApiTest {
                         .content(objectMapper.writeValueAsString(whitespace)))
                 .andExpect(status().isBadRequest());
 
-        // A score outside the 1-5 range is refused even with a comment.
         ObjectNode invalidScore = (ObjectNode) objectMapper.readTree(reviewPayload("APPROVED"));
         invalidScore.put("soundnessSectorNeedScore", 6);
         mockMvc.perform(post("/api/proposals/{id}/reviews?reviewerId={reviewerId}",
@@ -231,7 +224,6 @@ class NotificationWorkflowAcceptanceApiTest {
                         .content(objectMapper.writeValueAsString(invalidScore)))
                 .andExpect(status().isBadRequest());
 
-        // A complete evaluation is accepted and moves the proposal on.
         mockMvc.perform(post("/api/proposals/{id}/reviews?reviewerId={reviewerId}",
                                 proposal.getId(), rec.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + recToken)
@@ -251,7 +243,7 @@ class NotificationWorkflowAcceptanceApiTest {
                         .content("{\"remarks\":\"The methodology does not meet the review criteria.\"}"))
                 .andExpect(status().isOk());
 
-        // The REC rejection is a hand-off: ORPS is informed, the Proponent is not.
+        // REC rejection hands off to ORPS; the Proponent is only notified after ORPS forwards.
         Proposal handedOff = proposalRepository.findById(rejected.getId()).orElseThrow();
         assertEquals("RETURNED_TO_RPS", handedOff.getStatus());
         assertEquals("REJECTION", handedOff.getReturnKind());
@@ -262,7 +254,6 @@ class NotificationWorkflowAcceptanceApiTest {
         assertEquals(0, count(proponent, NotificationTypes.REJECTION, "Proposal Rejected"),
                 "a reviewing office must not notify the Proponent directly");
 
-        // Only after ORPS forwards the rejection is the Proponent told.
         mockMvc.perform(put("/api/proposals/{id}/finalize-rejection", rejected.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + rpsStaffToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -364,7 +355,6 @@ class NotificationWorkflowAcceptanceApiTest {
         assertEquals(1, count(proponent, NotificationTypes.FUNDING, "Budget Validated"));
         assertEquals(1, count(rpsStaff, NotificationTypes.PROPOSAL_UPDATE, "Budget Validated"));
 
-        // OC issues the Special Order and gives the final approval in both paths.
         MockMultipartFile file = new MockMultipartFile(
                 "soFile", "E2E-SO.pdf", "application/pdf", PDF);
         mockMvc.perform(multipart("/api/proposals/{id}/approve-with-so", proposalId)
@@ -416,10 +406,8 @@ class NotificationWorkflowAcceptanceApiTest {
     }
 
     /**
-     * Person names submitted through the API are stored in the standard
-     * "Last Name, First Name, Middle Initial, Suffix" title case even when the client
-     * sends capitals or lower case, so a request that bypasses the browser cannot save
-     * an inconsistent name.
+     * API-submitted person names are normalized to the standard title case so a request
+     * bypassing the browser cannot save an inconsistent name.
      */
     @Test
     void submittedPersonNamesAreStoredInTheStandardFormat() throws Exception {
@@ -447,9 +435,8 @@ class NotificationWorkflowAcceptanceApiTest {
     }
 
     /**
-     * Recording the reviewer and endorsing to OVCRIGE are RPS actions. Another office -
-     * and the Proponent - must be refused, and the refusal must leave the proposal
-     * untouched.
+     * Recording the reviewer and endorsing to OVCRIGE are RPS-only; a refused caller must
+     * leave the proposal untouched.
      */
     @Test
     void onlyRpsMayEndorseToOvcrige() throws Exception {
@@ -473,8 +460,8 @@ class NotificationWorkflowAcceptanceApiTest {
     }
 
     /**
-     * Only the submitted state can be endorsed. A draft (or any later state) must be
-     * refused rather than advanced, and no notification may be written.
+     * Only the submitted state can be endorsed: a draft must be refused without advancing
+     * or writing a notification.
      */
     @Test
     void aProposalThatIsNotAwaitingRpsReviewIsNotEndorsed() throws Exception {

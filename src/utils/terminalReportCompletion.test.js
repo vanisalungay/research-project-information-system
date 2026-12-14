@@ -1,15 +1,7 @@
 /**
- * terminalReportCompletion.test.js
- * ---------------------------------------------------------------------------
- * Guards the completion indicator of the Proponent's Terminal Report section navigation.
- *
- * A step counts as complete only when every part the format requires is present - a step is
- * never complete merely because it was opened or saved, and a value that only the project
- * record supplied (the pre-filled cover title, the pre-filled summary rows) never completes a
- * step on its own. The Cover Page was the case that was wrong: it showed a green check as soon
- * as RPIS printed the automatically populated title.
- *
- * Run with: npm test
+ * Guards the Terminal Report navigation completion indicator. A step is complete only when
+ * every required part is present; pre-filled project-record values (cover title, summary
+ * rows) never complete a step alone (the Cover Page once showed green from the auto title).
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -46,12 +38,10 @@ test('a new report with only the pre-filled cover values is not complete', () =>
 test('the cover completes only when every required value is present', () => {
   const report = newReport()
 
-  // Only some required values: the project team is filled, the title is missing.
   report.projectTitle = ''
   report.projectTeam = 'Juan Dela Cruz'
   assert.equal(terminalSectionFilled(report, 'cover'), false, 'a partial cover stays incomplete')
 
-  // Every required value present.
   report.projectTitle = 'Fish Landing Survey'
   assert.equal(terminalSectionFilled(report, 'cover'), true)
 })

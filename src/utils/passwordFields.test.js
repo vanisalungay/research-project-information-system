@@ -1,12 +1,4 @@
-/**
- * passwordFields.test.js
- * ---------------------------------------------------------------------------
- * Guards the one password field of RPIS: every password input is the shared
- * PasswordInput, which starts hidden and has an accessible eye toggle inside the
- * field. The value is bound normally, so validation and submission are unchanged.
- *
- * Run with: npm test
- */
+/** Guards that every password input uses the shared PasswordInput field. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

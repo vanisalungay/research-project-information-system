@@ -1,15 +1,7 @@
 <template>
-  <!--
-    The Chancellor (Office of the Chancellor) dashboard.
-
-    Only the presentation changed: the three counts and the two proposal lists are the same
-    records, read from the same endpoints with the same status filters and bound to the same
-    fields. The page reuses the shared design layer (assets/dashboard.css and
-    assets/endorsement.css) - the same banner, cards, tables and pills the other role
-    dashboards use - so every dashboard belongs to one design system.
-  -->
+  <!-- Chancellor (Office of the Chancellor) dashboard. Reuses assets/dashboard.css and
+       endorsement.css. -->
   <div class="end-page end-page--fluid dash-page">
-    <!-- ===================== HEADER ===================== -->
     <section class="dash-banner">
       <span class="dash-avatar" aria-hidden="true" v-html="icons.chancellor"></span>
       <div class="dash-banner-text">
@@ -20,7 +12,6 @@
       </div>
     </section>
 
-    <!-- ===================== STATISTICS ===================== -->
     <section class="dash-stats">
       <div class="dash-stat dash-stat--amber">
         <div class="dash-stat-head">
@@ -39,7 +30,6 @@
       </div>
     </section>
 
-    <!-- ===================== LOADING ===================== -->
     <section v-if="isLoading" class="dash-section">
       <div class="loading-state">
         <span class="loading-spinner"></span>
@@ -48,7 +38,6 @@
     </section>
 
     <template v-else>
-      <!-- ===================== PROPOSALS FOR FINAL APPROVAL ===================== -->
       <section class="dash-section">
         <header class="dash-section-head">
           <span class="dash-section-icon" v-html="icons.proposals"></span>
@@ -118,7 +107,6 @@
         </p>
       </section>
 
-      <!-- ===================== IMPLEMENTATION APPROVED ===================== -->
       <section class="dash-section">
         <header class="dash-section-head">
           <span class="dash-section-icon" v-html="icons.funds"></span>
@@ -215,11 +203,7 @@ import { isSoDraft } from '@/utils/soDraft.js'
 
 const router = useRouter()
 
-/**
- * The icons of the page. They are inline SVGs on purpose: the application ships no icon
- * dependency, and one helper keeps every icon the same size, stroke and alignment. The map
- * is presentation only - no count or proposal depends on it.
- */
+/** Inline SVGs because the app ships no icon dependency; presentation only. */
 const svg = (paths) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ` +
   `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
@@ -241,10 +225,7 @@ const icons = {
   ),
 }
 
-/**
- * The status pill tone comes from the one shared mapping (utils/statusTone.js); the status
- * text shown stays exactly what the record carries.
- */
+/** Status pill tones come from the shared mapping (utils/statusTone.js); text is unchanged. */
 
 const stats = ref({ pending: 0, approved: 0 })
 const forFinalApproval = ref([])
@@ -441,14 +422,7 @@ onMounted(loadDashboard)
 </script>
 
 <style scoped>
-/* ============================================================================
-   Chancellor dashboard presentation.
-
-   The page reuses the shared design layer: assets/dashboard.css provides the welcome
-   banner, the statistic cards and the section cards, and assets/endorsement.css provides
-   the table, the status pills and the buttons. Only what is specific to this screen is
-   declared here, so nothing can leak into another page.
-   ============================================================================ */
+/* Reuses assets/dashboard.css and endorsement.css; only this screen's rules live here. */
 
 /* The banner avatar carries an icon injected with v-html, so it is reached through :deep(). */
 .dash-avatar :deep(svg) {
@@ -457,11 +431,9 @@ onMounted(loadDashboard)
   stroke-width: 1.8;
 }
 
-/* ===== Status pills =====
-   The tone colours are shared (assets/status.css); this page adds no palette of its own. */
+/* Tone colours are shared (assets/status.css); this page adds no palette of its own. */
 
-/* ===== Tables =====
-   The shared .end-table is used as it is; only the header band, the row alignment and the
+/* The shared .end-table is used as it is; only the header band, the row alignment and the
    compact row action are set here so the table lines up with the button beside it. */
 .oc-table th {
   background: #f6f7fd;
@@ -494,10 +466,8 @@ onMounted(loadDashboard)
   white-space: nowrap;
 }
 
-/* ===== Section toolbars =====
-   Each section owns its own search bar and filters (shared .end-toolbar layout). Only
-   the widths differ from the shared defaults: the search field takes the remaining
-   space and the two date fields size to their content. */
+/* Each section owns its own search bar and filters (shared .end-toolbar layout). Only the
+   widths differ: search takes remaining space and date fields size to their content. */
 .oc-filter-toolbar {
   margin-bottom: 14px;
 }
@@ -545,7 +515,6 @@ onMounted(loadDashboard)
   font-weight: var(--ui-weight-medium);
 }
 
-/* ===== Loading ===== */
 .loading-state {
   display: flex;
   align-items: center;

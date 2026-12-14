@@ -1,21 +1,8 @@
 /**
- * userAccountApprovalUi.test.js
- * ---------------------------------------------------------------------------
- * Guards the three pieces of the RPS Administration account-review work:
- *
- *   1. The dashboard's Pending Approvals table renders Approve and Reject as one
- *      equally-sized control (the shorter label used to make Reject smaller).
- *   2. The pending-account dialog in User Accounts is wired to the existing
- *      PUT /api/users/{id}/approve and /reject endpoints, blocks a second click
- *      while a decision is in flight, and reloads the list from the server after
- *      the decision so the table shows the persisted status.
- *   3. The User Accounts page filters by the stored account status, in the same
- *      pass as its search and its pagination.
- *
- * The SFCs are read as text - the technique the other admin tests use - so this
- * needs no browser and no build.
- *
- * Run with: npm test
+ * Guards RPS Administration account review: equally sized Approve/Reject buttons, the
+ * pending-account dialog wired to approve/reject endpoints with double-click blocking and
+ * server reload, and account-status filtering alongside search and pagination. SFCs are
+ * read as source text.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -28,7 +15,6 @@ const ACCOUNTS = read('../views/Admin/UserAccounts.vue')
 const DASHBOARD = read('../views/Dashboard/RpsAdminDashboard.vue')
 
 test('the dashboard gives Approve and Reject the same compact box', () => {
-  // One rule for both buttons, so neither label can render a different size.
   const shared = /\.approve-btn,\s*\.reject-btn\s*\{([\s\S]*?)\n\}/.exec(DASHBOARD)
   assert.ok(shared, 'Approve and Reject must share one sizing rule')
   assert.match(shared[1], /width:\s*75px/, 'the exact same width on both')
@@ -41,13 +27,11 @@ test('the dashboard gives Approve and Reject the same compact box', () => {
   assert.match(shared[1], /justify-content:\s*center/, 'the label is centred in the box')
   assert.match(shared[1], /box-sizing:\s*border-box/)
 
-  // The reference pair: filled green Approve, outlined red Reject.
   assert.match(DASHBOARD, /\.approve-btn\s*\{[^}]*background:\s*#047857/)
   assert.match(DASHBOARD, /\.reject-btn\s*\{[^}]*background:\s*#ffffff[^}]*border:\s*1px solid #fecaca[^}]*color:\s*#dc2626/)
   assert.match(DASHBOARD, /\.action-btns\s*\{[^}]*gap:\s*9px/)
   assert.match(DASHBOARD, /\.action-btns\s*\{[^}]*justify-content:\s*flex-end/)
 
-  // The pair keeps its real handlers and is disabled while one decision is in flight.
   assert.match(DASHBOARD, /<button[\s\S]{0,500}class="approve-btn"[\s\S]{0,500}@click="approveUser\(user\)"/)
   assert.match(DASHBOARD, /<button[\s\S]{0,500}class="reject-btn"[\s\S]{0,500}@click="rejectUser\(user\)"/)
   assert.match(DASHBOARD, /:disabled="actionLoading"/, 'a decision in flight disables both')
@@ -56,14 +40,12 @@ test('the dashboard gives Approve and Reject the same compact box', () => {
 })
 
 test('the dashboard pending card follows the compact reference layout', () => {
-  // One card with a header: title, live count badge, View All text link.
   assert.match(DASHBOARD, /<section class="pending-panel" aria-labelledby="pending-approvals-title">/)
   assert.match(DASHBOARD, /id="pending-approvals-title" class="pending-title">Pending Approvals/)
   assert.match(DASHBOARD, /class="pending-count"[\s\S]{0,200}\{\{ pendingUsers \}\}/)
   assert.match(DASHBOARD, /<router-link to="\/user-accounts" class="view-all-btn">/)
   assert.match(DASHBOARD, /class="view-all-icon"/)
 
-  // The five reference columns, in order.
   const applicant = DASHBOARD.indexOf('>Applicant</th>')
   const email = DASHBOARD.indexOf('>Email Address</th>')
   const role = DASHBOARD.indexOf('>Role</th>')
@@ -73,14 +55,12 @@ test('the dashboard pending card follows the compact reference layout', () => {
   assert.ok(applicant < email && email < role && role < registered && registered < actions,
     'the columns keep the reference order')
 
-  // Real values: initials from the name, email, role, registration date.
   assert.match(DASHBOARD, /class="avatar" aria-hidden="true">\{\{ initialsOf\(user\.name\) \}\}/)
   assert.match(DASHBOARD, /const initialsOf = \(name\) =>/)
   assert.match(DASHBOARD, /\{\{ user\.email \|\| 'N\/A' \}\}/)
   assert.match(DASHBOARD, /class="role-pill">\{\{ formatRole\(user\.role\) \}\}/)
   assert.match(DASHBOARD, /\{\{ formatDate\(user\.dateRegistered\) \}\}/)
 
-  // The compact, flat card treatment from the reference.
   assert.match(DASHBOARD, /\.pending-panel\s*\{[^}]*border:\s*1px solid #dce5f0[^}]*border-radius:\s*14px/)
   assert.match(DASHBOARD, /\.pending-header\s*\{[^}]*padding:\s*14px 18px[^}]*border-bottom:\s*1px solid #e8edf4/)
   assert.match(DASHBOARD, /\.avatar\s*\{[^}]*width:\s*27px[^}]*height:\s*27px/)
@@ -96,15 +76,12 @@ test('the dashboard actions still call the real approval endpoints', () => {
 })
 
 test('the pending-account dialog is bound to the existing approve and reject endpoints', () => {
-  // The buttons inside the modal actually invoke the handlers...
   assert.match(ACCOUNTS, /@click="approvePending"/)
   assert.match(ACCOUNTS, /@click="rejectPending"/)
 
-  // ...and the handlers call the same endpoints the dashboard uses.
   assert.match(ACCOUNTS, /api\.put\(`\/api\/users\/\$\{pendingUser\.value\.id\}\/approve`\)/)
   assert.match(ACCOUNTS, /api\.put\(`\/api\/users\/\$\{pendingUser\.value\.id\}\/reject`\)/)
 
-  // A second click while the request is in flight is ignored, not queued.
   assert.match(ACCOUNTS, /if \(!pendingUser\.value \|\| pendingAction\.value\) return/)
 
   // The in-flight state is a non-empty action name, or ''. It must be converted to a
@@ -142,12 +119,10 @@ test('the dialog reloads the stored state and reports the outcome', () => {
   assert.match(ACCOUNTS, /pendingError\.value = err\?\.response\?\.data\?\.error/,
     'a refused decision shows the server reason')
 
-  // The reloaded list is the only source of the rows.
   assert.match(ACCOUNTS, /res = await api\.get\('\/api\/users'\)/)
 })
 
 test('the page filters by the stored account status in the same pass as the search', () => {
-  // The option list is built from the loaded rows and the shared status labels.
   assert.match(ACCOUNTS, /accountStatusFilterOptions\(users\.value\)/)
   assert.match(ACCOUNTS, /matchesAccountStatus\(u, statusFilter\.value\)/)
   assert.match(ACCOUNTS, /watch\(\[search, statusFilter\], resetPage\)/,

@@ -1,103 +1,63 @@
--- ===========================================================================
--- RPIS database audit - Migration 02 of 03: missing relationship columns
--- ===========================================================================
--- HISTORICAL NOTE ON THIS FILENAME
---   An earlier plan gave this step the name "dedupe": it would have dropped the
---   dead application_cycles table, dropped the 7 unused legacy columns on
---   proposals and backfilled proposal_cooperating_agencies from the free-text
---   proposals.cooperating_agencies column. That plan was WITHDRAWN at your
---   instruction ("Do not drop tables or columns"), and the backfill was dropped
---   as impossible. This file therefore performs NO deduplication and removes
---   NOTHING. The filename is kept only because it was requested; the accurate
---   name would be migration-02-db-audit-relationship-columns.sql.
+-- RPIS database audit - Migration 02 of 03: missing relationship columns.
+-- HISTORICAL FILENAME NOTE: an earlier plan named this step "dedupe" (drop
+-- application_cycles, drop 7 legacy proposals columns, backfill cooperating
+-- agencies). That plan was WITHDRAWN ("Do not drop tables or columns") and the
+-- backfill was impossible. This file performs NO deduplication and removes
+-- NOTHING; the accurate name would be migration-02-db-audit-relationship-columns.sql.
 --
--- APPROVED SCOPE FOR THIS FILE (do not extend without approval)
---   2 nullable columns  |  2 foreign keys.  Nothing else.
---   NO BACKFILL. NO UPDATE. NO DELETE. This file writes 0 rows to existing data.
---   No column and no table is dropped.
---   No college/department foreign key. No agency backfill. No archive table.
---   notifications.proposal_id is NOT rewritten.
---   No foreign key for endorsement_request_events.actor_id.
+-- APPROVED SCOPE: 2 nullable columns | 2 foreign keys. Nothing else.
+-- NO BACKFILL. NO UPDATE. NO DELETE. 0 rows written; no column/table dropped.
+-- No college/department FK, no agency backfill, no archive table, no FK for
+-- endorsement_request_events.actor_id, notifications.proposal_id untouched.
 --
---   notifications.endorsement_request_id  (nullable BIGINT, FK -> endorsement_requests)
---     notifications.proposal_id is polymorphic and type='ENDORSEMENT' is NOT a
---     reliable discriminator: EndorsementRequestService line 887 stores an
---     endorsement_requests id there, while ProposalService lines 1600 and 1639
---     store a proposals id under the same type. Measured on rpis_db: of 155
---     type='ENDORSEMENT' rows, 31 resolve to endorsement_requests, 76 resolve to
---     proposals and 46 resolve to neither (dangling). Ambiguous (id present in
---     both tables): 0. The column is therefore created NULL and LEFT NULL.
---     Going forward EndorsementRequestService writes it IN PARALLEL with
---     proposal_id, because EndorsementWorkflowPostgresTest:394 and
---     EndorsementRequestApiTest:295 assert proposalId == the endorsement request
---     id and src/utils/notificationTarget.js opens the endorsement from it. The
---     API contract is consequently unchanged.
+--   notifications.endorsement_request_id (nullable BIGINT, FK -> endorsement_requests)
+--     notifications.proposal_id is polymorphic and type='ENDORSEMENT' is not a
+--     reliable discriminator (services store either an endorsement_requests id or a
+--     proposals id under the same type; snapshot: 31/76/46 resolve to request/proposal/
+--     neither, 0 ambiguous). Created NULL and left NULL. Going forward
+--     EndorsementRequestService writes it IN PARALLEL with proposal_id; existing
+--     tests and notificationTarget.js rely on proposalId == endorsement request id,
+--     so the API contract is unchanged.
 --
---   proposals.rps_reviewer_id  (nullable BIGINT, FK -> users)
---     Backfill is impossible: of the 20 proposals with reviewed_by set, 0 have a
---     unique case-insensitive match on users.name, 19 match nobody, and 1 is
---     ambiguous (2 users, the first being a PROPONENT). users also holds 10
---     duplicated names. reviewed_by and reviewed_by_position are preserved
---     exactly as they are; the new column stays NULL until a human decides.
+--   proposals.rps_reviewer_id (nullable BIGINT, FK -> users)
+--     Backfill impossible: 0 of 20 reviewed_by values uniquely match users.name
+--     (19 match nobody, 1 ambiguous; users has 10 duplicated names). reviewed_by
+--     and reviewed_by_position are preserved; the new column stays NULL pending
+--     human decision.
 --
--- PRESERVED DECISIONS (verified intact in this file)
---   * endorsement_request_events ids 11 and 12 are NOT modified.
---   * No FK for endorsement_request_events.actor_id.
---   * No notifications.proposal_id foreign key is created.
---   * notifications.proposal_id is NOT rewritten: this file updates 0 rows.
---   * No college/department foreign key. Existing audit records preserved.
---   * No college, department or agency data is invented.
+-- PRESERVED DECISIONS: endorsement_request_events ids 11/12 and
+-- notifications.proposal_id are NOT modified; no college/department or agency data
+-- invented; existing audit records preserved.
 --
--- IDEMPOTENCY - all four states handled safely
---   Section 1 asserts that both columns exist BEFORE any query references them,
---   so a statement can never be sent against a column that is not there.
---   Combined with ADD COLUMN IF NOT EXISTS (Section 0) and pg_constraint-guarded
---   foreign keys (Section 3):
---     state 1  neither column exists (fresh run)
---                -> columns created, guards run (0 orphans), 2 FKs created
---     state 2  "column absent, an archive exists" - NOT APPLICABLE: this file
---                creates no archive and drops no column. A missing column is
---                re-created by ADD COLUMN IF NOT EXISTS before anything queries it.
---     state 3  partially applied (column present, FK missing)
---                -> preconditions pass, guard passes, only the missing FK is created
---     state 4  already complete
---                -> preconditions pass, ADD COLUMN skipped, guards pass, both FKs
---                   found by name -> no DDL executed
---   Safe to re-run before or after 01 and 03: the verification block counts only
---   this file's own two columns and two foreign keys and never asserts a global
---   schema total.
+-- IDEMPOTENCY: Section 1 asserts both columns exist BEFORE any query references
+-- them, so no statement runs against a missing column. ADD COLUMN IF NOT EXISTS
+-- plus pg_constraint-guarded FKs handle fresh, partially applied (missing FK) and
+-- complete states; no archive is created and no column dropped. Safe to re-run
+-- before or after 01 and 03: verification counts only this file's two columns and
+-- two FKs, never a global schema total.
 --
--- TRANSACTION AND FAILURE BEHAVIOUR
---   One explicit transaction. ON_ERROR_STOP=1 is MANDATORY: a RAISE EXCEPTION
---   aborts the transaction, psql stops without running the rest, exits non-zero,
---   and the server rolls back the open transaction when the connection closes.
---   Nothing is partially applied. Verification SELECTs run after COMMIT.
+-- TRANSACTION AND FAILURE BEHAVIOUR: one explicit transaction. ON_ERROR_STOP=1 is
+-- MANDATORY: RAISE EXCEPTION aborts the transaction, psql stops without running
+-- the rest, exits non-zero, and the server rolls back when the connection closes.
+-- Nothing is partially applied. Verification SELECTs run after COMMIT.
 --
 -- Preconditions verified against the rpis_db snapshot of 2026-11-08.
---
 -- Apply with:
 --   psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d <database> \
 --        -f migration-02-db-audit-dedupe.sql
--- ===========================================================================
 
 \set ON_ERROR_STOP on
 BEGIN;
 
--- ===========================================================================
--- SECTION 0 - COLUMN CREATION (idempotent; creates nothing if already present)
--- ===========================================================================
+-- SECTION 0 - COLUMN CREATION (idempotent).
 ALTER TABLE public.notifications
     ADD COLUMN IF NOT EXISTS endorsement_request_id BIGINT;
 
 ALTER TABLE public.proposals
     ADD COLUMN IF NOT EXISTS rps_reviewer_id BIGINT;
--- ===========================================================================
 -- SECTION 1 - PRECONDITIONS
--- ---------------------------------------------------------------------------
--- Runs AFTER Section 0, so both columns are guaranteed to exist. If either were
--- somehow absent (a dropped column, a partially applied run, a mistyped table),
--- this block names it and aborts BEFORE any statement queries it.
--- ===========================================================================
+-- Runs AFTER Section 0, so both columns are guaranteed to exist. Aborts before
+-- any query if a column is absent (dropped, partial run, mistyped table).
 DO $m02_pre$
 DECLARE
     ref     record;
@@ -130,14 +90,9 @@ BEGIN
     RAISE NOTICE 'M02 Section 1 preconditions OK (both columns present).';
 END $m02_pre$;
 
--- ===========================================================================
 -- SECTION 2 - ORPHAN GUARDS (fatal; both pass on the audited snapshot)
--- ---------------------------------------------------------------------------
--- Both columns are created NULL and left NULL by this file, so these guards can
--- only fail on a re-run against data written in the meantime. NULL is not an
--- orphan reference (MATCH SIMPLE semantics), so both guards filter "IS NOT NULL"
--- exactly as the foreign keys they protect do.
--- ===========================================================================
+-- Both columns are NULL here, so guards can fail only on a re-run against later
+-- data. NULL is not an orphan (MATCH SIMPLE), so both filter "IS NOT NULL".
 DO $m02_guards$
 DECLARE
     n        bigint;
@@ -188,14 +143,10 @@ BEGIN
     END IF;
 END $m02_guards$;
 
--- ===========================================================================
 -- SECTION 3 - FOREIGN KEYS (2 constraints)
--- ---------------------------------------------------------------------------
--- Fully validated, not NOT VALID, which is safe because the guards above abort
--- first. Names checked against the 33 existing foreign keys: no collision.
--- Both columns stay plain Long in the JPA entities and must NOT become
--- @ManyToOne, or the dev profile would add a duplicate foreign key.
--- ===========================================================================
+-- Fully validated (safe because guards abort first). Names checked against the
+-- 33 existing FKs: no collision. Columns stay plain Long in JPA and must NOT
+-- become @ManyToOne, or the dev profile would add a duplicate FK.
 DO $m02_fks$
 DECLARE
     entry record;
@@ -222,17 +173,10 @@ BEGIN
 END $m02_fks$;
 COMMIT;
 
--- ===========================================================================
 -- VERIFICATION - this file's own objects only.
--- ---------------------------------------------------------------------------
--- IMPORTANT - HOW TO READ THIS OUTPUT
---   This migration ADDS NULLABLE COLUMNS AND FOREIGN KEYS ONLY. It performs NO
---   backfill and NO UPDATE: it writes 0 rows to existing data. The two rows
---   labelled "INFO" count rows where the APPLICATION has since populated the new
---   columns. A non-zero value there is the application working correctly and is
---   NOT a failure of this migration. Only the rows labelled ASSERTION are
---   assertions.
--- ===========================================================================
+-- This migration adds nullable columns and FKs only; it writes 0 rows. Rows
+-- labelled "INFO" count application-populated rows (non-zero is not a failure).
+-- Only "ASSERTION" rows are assertions.
 SELECT 'M02 ASSERTION - columns present (expected 2)' AS check_name, count(*)::text AS value
   FROM information_schema.columns
  WHERE table_schema = 'public'

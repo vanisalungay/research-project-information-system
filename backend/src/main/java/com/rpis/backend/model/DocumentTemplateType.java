@@ -3,12 +3,8 @@ package com.rpis.backend.model;
 import java.util.Locale;
 
 /**
- * The three templates managed dynamically by RPIS.
- *
- * <p>The {@link #slug} is the value used in the API path and in
- * {@code document_template_versions.template_type}; the label is what the management
- * screens display. The slug is deliberately decoupled from the enum name so a path can
- * never change when a class is renamed.
+ * The three templates managed dynamically by RPIS. The {@link #slug} is decoupled from
+ * the enum name so API paths never change when a class is renamed.
  */
 public enum DocumentTemplateType {
 

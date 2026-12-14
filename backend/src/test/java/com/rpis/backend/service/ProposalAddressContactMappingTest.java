@@ -8,14 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * Unit tests for the mapping of the Create Proposal form's "Address *" and
- * "Contact *" sections ({@link ProposalService#applyAddressAndContact}), which
- * replace the old combined "Address / Contact" field.
- * <p>
- * Two behaviours matter: the structured parts and the contact type/value are
- * persisted as distinct columns, and the combined {@code address} text every
- * existing screen reads is kept in step with them - without a client that
- * predates the split (the revision form) being able to wipe a saved address.
+ * Mapping of the split Address/Contact sections ({@link ProposalService#applyAddressAndContact}):
+ * structured parts are stored in distinct columns while the combined {@code address} text
+ * stays in step, and a legacy client without the split fields cannot wipe a saved address.
  */
 class ProposalAddressContactMappingTest {
 
@@ -50,9 +45,7 @@ class ProposalAddressContactMappingTest {
 
     @Test
     void aRequestWithoutACountryStoresThePhilippines() {
-        // The form no longer asks for a country, so the parts arrive on their own and
-        // the country is filled in - the structured columns and the combined
-        // "Address / Contact" text stay complete.
+        // The form no longer asks for a country; it defaults to the Philippines.
         ProposalRequest request = structuredRequest();
         request.setAddressCountry(null);
         Proposal proposal = new Proposal();

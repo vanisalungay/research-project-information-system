@@ -1,14 +1,10 @@
--- =============================================================================
 -- Rollback for NORM-01 (relational integrity - 15 foreign keys) - rpis_db
--- =============================================================================
--- Reverses ONLY the objects created by migration-norm-01-relational-integrity.sql
--- Data-safe: constraints and indexes carry no data; no row is touched.
--- Safe to run repeatedly (every step is guarded).
--- =============================================================================
+-- Reverses only the objects created by migration-norm-01-relational-integrity.sql.
+-- Safe to run repeatedly; no rows are touched.
 \set ON_ERROR_STOP on
 BEGIN;
 
--- 1) drop the unique candidate key
+-- Drop the unique candidate key
 DO $rb01_uq$ BEGIN
     IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname='uq_proposal_priority_agendas'
                  AND connamespace='public'::regnamespace) THEN
@@ -16,7 +12,7 @@ DO $rb01_uq$ BEGIN
     END IF;
 END $rb01_uq$;
 
--- 2) drop the 11 indexes
+-- Drop the 11 indexes
 DROP INDEX IF EXISTS public.idx_qpr_created_by;
 DROP INDEX IF EXISTS public.idx_qpr_submitted_by;
 DROP INDEX IF EXISTS public.idx_project_reports_submitted_by;
@@ -29,7 +25,7 @@ DROP INDEX IF EXISTS public.idx_ovcaf_released_by;
 DROP INDEX IF EXISTS public.idx_dean_assignments_created_by;
 DROP INDEX IF EXISTS public.idx_dean_assignments_revoked_by;
 
--- 3) drop the 15 foreign keys (child table resolved from the catalog)
+-- Drop the 15 foreign keys (child table resolved from the catalog)
 DO $rb01_fks$
 DECLARE c record;
 BEGIN

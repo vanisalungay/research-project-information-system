@@ -1,12 +1,4 @@
-/**
- * passwordPolicy.test.js
- * ---------------------------------------------------------------------------
- * The shared frontend policy. The backend mirrors these rules in
- * PasswordPolicy.java; these tests pin the live checklist and the rule that
- * enables a form's submit button.
- *
- * Run with: npm test
- */
+/** Pins the shared frontend password policy (mirrored by PasswordPolicy.java). */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {

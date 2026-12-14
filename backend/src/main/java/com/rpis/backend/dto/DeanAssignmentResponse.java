@@ -6,10 +6,7 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * One Dean appointment as the administrator's Dean Role Management table shows it -
- * current and former alike, so a succession is readable in one list.
- */
+/** One Dean appointment (current or former) as shown in Dean Role Management. */
 @Data
 public class DeanAssignmentResponse {
 
@@ -26,11 +23,8 @@ public class DeanAssignmentResponse {
     private String revokedByName;
 
     /**
-     * Maps a stored appointment and the account it belongs to. The live account is the
-     * source of truth for the person's current name and address, so User Account
-     * Management and Dean Role Management cannot show different values after a rename.
-     * The appointment's snapshot is the fallback for a historical row whose account is
-     * missing.
+     * The live account is the source of truth for current name and email; the
+     * appointment snapshot is the fallback when the account is missing.
      */
     public static DeanAssignmentResponse of(DeanAssignment assignment, User account) {
         DeanAssignmentResponse response = new DeanAssignmentResponse();

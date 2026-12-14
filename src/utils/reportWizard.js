@@ -1,20 +1,8 @@
 /**
- * reportWizard.js
- * Pure navigation and validation rules of the proponent's 3-step Quarterly
- * Progress Report wizard:
- *   Page 1 - Quarterly Progress Report
- *   Page 2 - continuation of the Quarterly Progress Report
- *   Page 3 - Project Workplan
- *
- * The rules live here (instead of inside the view) so the wizard stays a thin
- * presentation layer and the behaviour can be verified without a browser - see
- * reportWizard.test.js.
- *
- * The wizard does not invent new mandatory fields: it only enforces rules the
- * existing reporting workflow already has (the backend requires the Project
- * Workplan - at least one objective - for reporting stages 1-3) plus a plain
- * data-consistency check on the project dates printed in the report header and
- * the numeric range of the percentage fields.
+ * Navigation and validation rules of the 3-step Quarterly Progress Report wizard
+ * (Progress Report, Continuation, Project Workplan). It enforces only existing
+ * rules: the backend requires the Workplan for reporting stages 1-3, plus project
+ * date consistency and the 0-100 range of percentage fields.
  */
 
 import { isValidPercentage } from './percentageInput.js'
@@ -70,15 +58,13 @@ export function stepState(step, currentStep) {
 }
 
 /**
- * Validation of a single page.
+ * Field messages and page-level message for one page (`summary` is empty while
+ * valid). `context` carries the report payload (pages 1-2) and whether the Project
+ * Workplan has at least one described objective (page 3).
  *
  * @param {number} step page number (1-3)
- * @param {{ payload?: object, hasWorkplan?: boolean }} context current form
- *   state: the quarterly progress report payload (pages 1-2) and whether the
- *   Project Workplan form has at least one described objective (page 3)
- * @returns {{ errors: Record<string, string>, summary: string }} field messages
- *   (rendered next to the field they belong to) and the page-level message,
- *   which is empty while the page is valid
+ * @param {{ payload?: object, hasWorkplan?: boolean }} context current form state
+ * @returns {{ errors: Record<string, string>, summary: string }}
  */
 export function validateReportStep(step, context = {}) {
   const { payload = {}, hasWorkplan = false, workplan = null } = context

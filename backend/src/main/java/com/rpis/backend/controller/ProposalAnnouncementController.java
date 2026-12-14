@@ -22,8 +22,6 @@ public class ProposalAnnouncementController {
     private final ProposalAnnouncementService announcementService;
     private final CurrentUser currentUser;
 
-    // ==================== READ ====================
-
     @GetMapping
     public ResponseEntity<List<ProposalAnnouncement>> getAllAnnouncements() {
         return ResponseEntity.ok(announcementService.getAllAnnouncements());
@@ -90,8 +88,6 @@ public class ProposalAnnouncementController {
         return ResponseEntity.ok(announcementService.getAnnouncementForProponents(id));
     }
 
-    // ==================== CREATE / UPDATE / DELETE ====================
-
     @PostMapping
     public ResponseEntity<ProposalAnnouncement> createAnnouncement(@RequestBody ProposalAnnouncementRequest request) {
         // The authenticated administrator is recorded on the update history when the call
@@ -131,8 +127,6 @@ public class ProposalAnnouncementController {
         announcementService.deleteAnnouncement(id);
         return ResponseEntity.noContent().build();
     }
-
-    // ==================== ERROR MAPPING ====================
 
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<Map<String, String>> handleNotFound(NoSuchElementException ex) {

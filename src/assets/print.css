@@ -1,14 +1,5 @@
-/* ============================================================
-   Global print guard (safety net)
-
-   Ensures that any direct print action (browser Ctrl+P or a stray
-   window.print()) never includes the website chrome: navigation,
-   sidebar, header, buttons, menus, page controls, or background
-   design. Document actions instead use the standalone document
-   exporter (src/utils/documentExport.js), but this guard protects
-   every page/role regardless of implementation.
-   ============================================================ */
-
+/* Print guard: direct browser printing never includes app chrome. Document
+   actions use the standalone exporter (src/utils/documentExport.js). */
 @media print {
   html,
   body,
@@ -16,7 +7,6 @@
     background: #fff !important;
   }
 
-  /* Hide the application shell and all interactive chrome. */
   header,
   nav,
   aside,

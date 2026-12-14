@@ -34,17 +34,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * HTTP-level test for the Call for Proposal update history as the Proponent Side sees it.
- * <p>
- * An RPS Admin publishes a call and then extends its deadline through the real
- * {@code POST/PUT /api/proposal-announcements} endpoints. The proponent view
- * ({@code GET /api/proposal-announcements/{id}/details}) must then show the recorded
- * history oldest first - the original deadline AND every extension - and the
- * notification listing ({@code GET /api/notifications}) must carry the call name and its
- * CURRENT status, so an officially extended call that is still open is never reported as
- * closed because its superseded deadline has passed.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * HTTP-level test for the Call for Proposal update history seen by the proponent: the
+ * details endpoint shows recorded history oldest first (original deadline plus every
+ * extension), and the notification listing carries the call name and CURRENT status so
+ * an extended still-open call is never reported closed by its superseded deadline. Runs
+ * against the isolated {@code rpis_test} database.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -97,7 +91,6 @@ class ProposalAnnouncementUpdateHistoryApiTest {
         return LocalDate.now().plusDays(days).toString();
     }
 
-    /** The same "MMMM d, yyyy" rendering the notification messages use. */
     private static String formattedDaysFromToday(long days) {
         return LocalDate.parse(daysFromToday(days))
                 .format(DateTimeFormatter.ofPattern("MMMM d, yyyy"));
@@ -108,13 +101,11 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                 + "\",\"status\":\"" + status + "\"}";
     }
 
-    /** The payload an update sends: only the submission window and the status. */
     private static String updateBody(String start, String end, String status) {
         return "{\"startDate\":\"" + start + "\",\"endDate\":\"" + end
                 + "\",\"status\":\"" + status + "\"}";
     }
 
-    /** Publishes a call with a full creation payload (agenda, reminders, additional text). */
     private Long createFullAnnouncement(String name, String start, String end, String status,
             String priorityAgendas, String reminderIds, String additionalAnnouncement)
             throws Exception {
@@ -131,7 +122,6 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                 "SELECT id FROM proposal_announcements WHERE name = ?", Long.class, name);
     }
 
-    /** Publishes a call exactly as the RPS management page does and returns its id. */
     private Long createAnnouncement(String name, String start, String end, String status)
             throws Exception {
         mockMvc.perform(post("/api/proposal-announcements")
@@ -147,8 +137,6 @@ class ProposalAnnouncementUpdateHistoryApiTest {
         return notificationRepository.findByUserOrderByCreatedAtDesc(user);
     }
 
-    // 1. Publishing a call records its publication together with the original deadline,
-    //    and a call has no "previous" deadline to show yet.
     @Test
     void publishingACallRecordsTheOriginalDeadline() throws Exception {
         Long id = createAnnouncement("Published Call", daysFromToday(-1), daysFromToday(5), "ACTIVE");
@@ -163,8 +151,6 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                 .andExpect(jsonPath("$.updates[0].effectiveDate").value(LocalDate.now().toString()));
     }
 
-    // 2. Extending the deadline keeps the original deadline next to the new one instead of
-    //    overwriting it; the update carries only the window and the status.
     @Test
     void extendingTheDeadlineKeepsTheOriginalDeadline() throws Exception {
         Long id = createAnnouncement("Extended Call", daysFromToday(-1), daysFromToday(5), "ACTIVE");
@@ -178,9 +164,7 @@ class ProposalAnnouncementUpdateHistoryApiTest {
         mockMvc.perform(get("/api/proposal-announcements/" + id + "/details")
                         .header("Authorization", "Bearer " + proponentToken))
                 .andExpect(status().isOk())
-                // The current values follow the extension...
                 .andExpect(jsonPath("$.endDate").value(daysFromToday(20)))
-                // ...while the recorded history keeps both deadlines, oldest first.
                 .andExpect(jsonPath("$.updates.length()").value(2))
                 .andExpect(jsonPath("$.updates[0].updateType").value("PUBLISHED"))
                 .andExpect(jsonPath("$.updates[0].newEndDate").value(daysFromToday(5)))
@@ -190,13 +174,11 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                 .andExpect(jsonPath("$.updates[1].actorName").value("Maria Santos"))
                 .andExpect(jsonPath("$.updates[1].actorRole").value("RPS_ADMIN"));
 
-        // The removed public explanation is not part of an update: nothing is recorded for it.
         List<ProposalAnnouncementUpdate> history = updateRepository
                 .findByAnnouncementIdOrderByCreatedAtAscIdAsc(id);
         assertNull(history.get(1).getExplanation());
     }
 
-    // 3. A second extension is appended, never overwritten: every step stays reviewable.
     @Test
     void aSecondExtensionKeepsEveryStep() throws Exception {
         Long id = createAnnouncement("Twice Extended Call", daysFromToday(-1), daysFromToday(5),
@@ -226,9 +208,6 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                 .andExpect(jsonPath("$.updates[2].newEndDate").value(daysFromToday(30)));
     }
 
-    // 4. The proponent notification carries the call it is about and the call's CURRENT
-    //    status: an extended call that is still open reads as OPEN, never as CLOSED,
-    //    even though its superseded (original) deadline has already passed.
     @Test
     void theNotificationCarriesTheCallAndItsCurrentStatus() throws Exception {
         Long id = createAnnouncement("Status Call", daysFromToday(-10), daysFromToday(-5), "CLOSED");
@@ -248,7 +227,6 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                 .andExpect(jsonPath("$[*].proposalAnnouncementStatus").value(hasItem("OPEN")));
     }
 
-    // 5. A published call whose window has not started yet is reported as SCHEDULED.
     @Test
     void aPublishedCallThatHasNotOpenedIsReportedAsScheduled() throws Exception {
         createAnnouncement("Scheduled Call", daysFromToday(7), daysFromToday(14), "ACTIVE");
@@ -259,8 +237,6 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                 .andExpect(jsonPath("$[*].proposalAnnouncementStatus").value(hasItem("SCHEDULED")));
     }
 
-    // 6. A call that really is closed is reported as CLOSED, and the recorded status
-    //    change stays part of the history.
     @Test
     void aClosedCallIsReportedAsClosed() throws Exception {
         Long id = createAnnouncement("Closing Call", daysFromToday(-1), daysFromToday(5), "ACTIVE");
@@ -284,8 +260,6 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                 .andExpect(jsonPath("$.updates[*].updateType").value(hasItem("STATUS_CHANGED")));
     }
 
-    // 7. A call published before the history existed keeps an empty history: nothing is
-    //    fabricated for it, and the proponent view still opens it.
     @Test
     void aCallWithoutRecordedHistoryReportsAnEmptyHistory() throws Exception {
         jdbcTemplate.update(
@@ -300,8 +274,6 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                 .andExpect(jsonPath("$.updates.length()").value(0));
     }
 
-    // 8. Every significant update notifies the proponent, and each notification points at
-    //    the same call the recorded history belongs to.
     @Test
     void everySignificantUpdateNotifiesTheProponent() throws Exception {
         Long id = createAnnouncement("Notified Call", daysFromToday(-1), daysFromToday(5), "ACTIVE");
@@ -327,22 +299,18 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                 .filter(n -> "Call for Proposal Deadline Extended".equals(n.getTitle())).count());
     }
 
-    // 9. Each extension notification names the deadline ITS OWN event replaced, so the
-    //    second extension never repeats the first one's previous deadline and never skips
-    //    the intermediate deadline. The stored events carry the same per-event values.
+    /** Each extension names the deadline its own event replaced, never repeating or skipping a deadline. */
     @Test
     void eachExtensionNotificationNamesItsOwnPreviousDeadline() throws Exception {
         Long id = createAnnouncement("Chained Extension Call", daysFromToday(-1), daysFromToday(5),
                 "ACTIVE");
 
-        // First extension: today+5 -> today+12.
         mockMvc.perform(put("/api/proposal-announcements/" + id)
                         .header("Authorization", "Bearer " + rpsAdminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(announcementBody("Chained Extension Call", daysFromToday(-1),
                                 daysFromToday(12), "ACTIVE")))
                 .andExpect(status().isOk());
-        // Second extension: today+12 -> today+20.
         mockMvc.perform(put("/api/proposal-announcements/" + id)
                         .header("Authorization", "Bearer " + rpsAdminToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -366,7 +334,6 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                         + formattedDaysFromToday(5) + " to " + formattedDaysFromToday(20))),
                 "no notification skips the intermediate deadline: " + messages);
 
-        // The recorded extension events keep the very same previous/new deadlines.
         mockMvc.perform(get("/api/proposal-announcements/" + id + "/details")
                         .header("Authorization", "Bearer " + proponentToken))
                 .andExpect(status().isOk())
@@ -379,9 +346,6 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                 .andExpect(jsonPath("$.endDate").value(daysFromToday(20)));
     }
 
-    // 10. A client cannot change a restricted field through the update endpoint: the PUT
-    //     body below carries a new name, priority agenda, reminders, additional text and
-    //     the removed public explanation, and none of them is applied.
     @Test
     void anUpdateNeverChangesTheRestrictedFields() throws Exception {
         Long id = createFullAnnouncement("Restricted Call", daysFromToday(-1), daysFromToday(5),
@@ -398,11 +362,9 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
-                // The permitted fields are applied...
                 .andExpect(jsonPath("$.startDate").value(daysFromToday(-1)))
                 .andExpect(jsonPath("$.endDate").value(daysFromToday(12)))
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
-                // ...while every restricted field keeps the value it was created with.
                 .andExpect(jsonPath("$.name").value("Restricted Call"))
                 .andExpect(jsonPath("$.priorityAgendas.length()").value(1))
                 .andExpect(jsonPath("$.priorityAgendas[0]").value("dagat"))
@@ -410,7 +372,6 @@ class ProposalAnnouncementUpdateHistoryApiTest {
                 .andExpect(jsonPath("$.reminderIds[0]").value("research-plan"))
                 .andExpect(jsonPath("$.additionalAnnouncement").value("Original body."));
 
-        // The stored row agrees, and the removed explanation was never recorded.
         assertEquals("Restricted Call", jdbcTemplate.queryForObject(
                 "SELECT name FROM proposal_announcements WHERE id = ?", String.class, id));
         List<ProposalAnnouncementUpdate> history = updateRepository

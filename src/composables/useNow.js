@@ -2,13 +2,8 @@ import { onMounted, onUnmounted, readonly, ref } from 'vue'
 
 import { RELATIVE_TIME_TICK_MS } from '@/utils/relativeTime'
 
-/**
- * One shared clock for every relative timestamp on the page.
- *
- * Each component subscribes to the same ref and the module runs a single interval while
- * at least one component is mounted. A long notification list therefore has one timer,
- * not one per card, and the timer is cleared as soon as the last card unmounts.
- */
+/* One shared clock for every relative timestamp on the page: a single interval runs
+   while at least one component is mounted, instead of one timer per card. */
 const now = ref(Date.now())
 let subscribers = 0
 let timer = null

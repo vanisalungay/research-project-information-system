@@ -1,15 +1,7 @@
 /**
- * notifications.test.js
- * ---------------------------------------------------------------------------
- * Covers the two things the redesigned shell needs from the notification data:
- * the unread rules themselves (pure functions) and the wiring of the shell - the
- * header bell, the sidebar badge and the layout must all read the count from the
- * shared store, never from a hardcoded number, and the navigation must keep working.
- *
- * The Vue files are checked as text because the project has no DOM test harness;
- * the checks are the ones a reviewer would make by eye (same markup, same bindings).
- *
- * Run with: npm test
+ * Unread notification rules (pure functions) and source-text checks that the shell
+ * (header bell, sidebar badge, layout) reads the count from the shared store.
+ * Vue files are scanned as text because the project has no DOM test harness.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -23,12 +15,10 @@ const HEADER = read('../components/HeaderLogo.vue')
 const SIDEBAR = read('../components/NavMenu.vue')
 const LAYOUT = read('../layouts/DefaultLayout.vue')
 const TOKENS = read('../assets/css/base.css')
+const AUTH_CSS = read('../assets/auth.css')
 const INDEX_HTML = read('../../index.html')
 
-/** The favicon the browser tab uses - the header shows this exact file. */
-const FAVICON = readFileSync(new URL('../../public/favicon.ico', import.meta.url))
-
-/* ===== Unread rules ===== */
+const LOGO = readFileSync(new URL('../assets/images/rps-logo.png', import.meta.url))
 
 test('a notification is unread until its read flag is set', () => {
   assert.equal(isUnreadNotification({ isRead: false }), true)
@@ -93,8 +83,6 @@ test('a preview shows the newest notifications and never more than it is asked f
   assert.deepEqual(recentNotifications(list, 'nope'), [])
 })
 
-/* ===== Shell tokens ===== */
-
 test('the shell colours come from the shared tokens', () => {
   const expected = {
     '--rpis-header-bg': '#262342',
@@ -123,8 +111,6 @@ test('the header and the sidebar use the tokens instead of their own colours', (
   assert.match(SIDEBAR, /background: var\(--rpis-sidebar-bg\)/)
   assert.match(SIDEBAR, /background: var\(--rpis-accent\)/)
 })
-
-/* ===== Layout ===== */
 
 test('the layout stacks a full-width header above the sidebar and the content', () => {
   assert.match(LAYOUT, /<HeaderLogo class="app-header" :collapsed="sidebarCollapsed" @toggle-sidebar="toggleSidebar" \/>/)
@@ -161,21 +147,21 @@ test('the shell opens the live stream for the signed-in account and closes it on
   assert.match(STORE, /streamState/)
 })
 
-/* ===== Header ===== */
-
 test('the header keeps the hamburger, the brand, the bell and the account control', () => {
   assert.match(HEADER, /aria-label="Toggle sidebar"/)
   assert.match(HEADER, /@click="\$emit\('toggle-sidebar'\)"/)
-  assert.match(HEADER, /<img class="brand-logo" src="\/favicon.ico" alt="" aria-hidden="true" \/>/)
+  assert.match(HEADER, /import rpsLogo from '@\/assets\/images\/rps-logo\.png'/)
+  assert.match(HEADER, /<img class="brand-logo" :src="rpsLogo" alt="" aria-hidden="true" \/>/)
   assert.match(HEADER, /<span class="brand-research">Research<\/span><span class="brand-project">Project<\/span>/)
   assert.match(HEADER, /class="brand-subtitle">Information System</)
   assert.match(HEADER, /class="header-separator"/)
 })
 
-test('the header logo is the system favicon, not a drawn mark', () => {
+test('the header logo is the official system asset, not a drawn mark', () => {
   // The browser tab and the header point at the same asset.
-  assert.match(INDEX_HTML, /<link rel="icon" href="\/favicon\.ico">/)
-  assert.match(HEADER, /src="\/favicon\.ico"/)
+  assert.match(INDEX_HTML, /<link rel="icon" type="image\/png" href="\/src\/assets\/images\/rps-logo\.png">/)
+  assert.match(HEADER, /import rpsLogo from '@\/assets\/images\/rps-logo\.png'/)
+  assert.match(HEADER, /:src="rpsLogo"/)
 
   // The old circular "RP" mark is gone from the markup and from the styles.
   assert.doesNotMatch(HEADER, />\s*RP\s*</)
@@ -185,13 +171,27 @@ test('the header logo is the system favicon, not a drawn mark', () => {
   assert.doesNotMatch(HEADER, /\.brand-logo\s*\{[^}]*font-size/)
 
   // The image keeps its proportions and the header keeps its size.
-  assert.match(HEADER, /\.brand-logo \{[\s\S]*?width: 44px;[\s\S]*?height: 44px;/)
+  assert.match(HEADER, /\.brand-logo \{[\s\S]*?width: 48px;[\s\S]*?height: 48px;/)
   assert.match(HEADER, /\.brand-logo \{[\s\S]*?object-fit: contain;/)
+  assert.match(HEADER, /@media \(max-width: 560px\) \{[\s\S]*?\.brand-logo \{\s*width: 42px;\s*height: 42px;/)
 
-  // The shipped asset really is an icon file (it is what the tab loads).
-  assert.equal(FAVICON.readUInt16LE(0), 0)
-  assert.equal(FAVICON.readUInt16LE(2), 1)
-  assert.ok(FAVICON.readUInt16LE(4) >= 1)
+  // The shipped asset really is a 1254x1254 8-bit RGBA PNG (it is what the tab loads):
+  // transparent exterior, opaque internal artwork.
+  assert.deepEqual([...LOGO.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+  assert.equal(LOGO.readUInt32BE(16), 1254)
+  assert.equal(LOGO.readUInt32BE(20), 1254)
+  assert.equal(LOGO[24], 8, 'IHDR bit depth should be 8')
+  assert.equal(LOGO[25], 6, 'IHDR colour type should be RGBA (6)')
+})
+
+test('the auth branding logo sits directly on the dark panel without a frame', () => {
+  const wrapper = AUTH_CSS.match(/\.auth-brand__logo \{[\s\S]*?\}/)
+  assert.ok(wrapper, '.auth-brand__logo rule is missing')
+  assert.doesNotMatch(wrapper[0], /background:\s*#ffffff/i)
+  assert.doesNotMatch(wrapper[0], /border:\s*1px/)
+  assert.doesNotMatch(wrapper[0], /box-shadow/)
+  assert.doesNotMatch(wrapper[0], /border-radius/)
+  assert.match(AUTH_CSS, /\.auth-brand__logo img \{[\s\S]*?object-fit: contain;/)
 })
 
 test('the notification control shows the real unread count and opens the existing page', () => {
@@ -212,11 +212,8 @@ test('the account control shows the signed-in user and keeps the dropdown', () =
   assert.doesNotMatch(HEADER, /case 'LOGOUT':/)
   assert.match(SIDEBAR, /Sign Out/, 'the sidebar owns the one Sign Out action')
   assert.match(SIDEBAR, /@click="signOut"/)
-  // The example account in the reference is never hardcoded.
   assert.doesNotMatch(HEADER, /Proponent User/)
 })
-
-/* ===== Sidebar ===== */
 
 test('the sidebar keeps the reference structure', () => {
   assert.match(SIDEBAR, /<p class="menu-label">Menu<\/p>/)

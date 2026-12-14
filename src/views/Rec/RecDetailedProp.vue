@@ -1,6 +1,5 @@
 <template>
   <div class="proposal-view rv-page">
-    <!-- HEADER: the shared review header - Back, title, id, status and DOWNLOAD. -->
     <ProposalReviewHeader
       :title="proposal.projectTitle"
       :document-id="proposal.documentId || proposal.proposalCode"
@@ -8,13 +7,11 @@
       :show-download="false"
       @back="goBack"
     />
-    <!-- LOADING STATE -->
     <div v-if="loading" class="loading-state">
       <div class="spinner"></div>
       <p>Loading proposal details...</p>
     </div>
 
-    <!-- ERROR STATE -->
     <div v-else-if="error" class="error-state">
       <p>{{ error }}</p>
       <button class="btn-primary" @click="loadProposal">Retry</button>
@@ -28,11 +25,9 @@
       <BackButton label="Back to Proposals" :navigate="false" @click="goBack" />
     </div>
 
-    <!-- CONTENT: the field sections in the wide column, the summary cards beside them. -->
     <template v-else-if="proposal.id">
       <div class="rv-body">
         <div class="rv-main">
-      <!-- 1. Project Profile -->
           <!-- Every reviewable field, rendered from the shared field registry
                (src/utils/proposalFields.js) so each field has its own remark control and
                the correct entity/DTO key. Sections 01-27 are covered exhaustively. -->
@@ -50,7 +45,6 @@
           />
         </div>
 
-        <!-- Proposal Status and Quick Information: the values this page already loaded. -->
         <ProposalReviewSidebar
           :status="proposal.status"
           :created-at="proposal.createdAt"
@@ -183,24 +177,14 @@ const hasPriorityAgendas = computed(() => {
   return Object.values(proposal.value.priorityAgendas).some(agenda => agenda.selected)
 })
 
-/**
- * The proposal this page shows, taken from the route so a refresh, a direct link, the
- * browser's Back/Forward and a move to another proposal all resolve the same way. The id is
- * a query parameter on this route (`/rec-prop?id=...`); the params form is accepted too.
- */
+/** Proposal id from the route (query `id` or params form), so refresh, direct links and Back/Forward resolve the same way. */
 const routeProposalId = computed(() => route.params.id ?? route.query.id ?? null)
 
-/** The route carries no id at all. */
 const missingId = ref(false)
 
-/** The id was given, but no such proposal is readable by this account. */
 const notFound = ref(false)
 
-/**
- * Reads the proposal the route points at. Every outcome is a state the template shows:
- * loading, a failure with a retry, a missing id, a proposal that is not there, or the
- * proposal itself - never an empty page.
- */
+/** Loads the proposal for the current route id, mapping missing id, 404 and errors into distinct page states. */
 const loadProposal = async () => {
   const proposalId = routeProposalId.value
   error.value = ''
@@ -253,11 +237,7 @@ const quickRows = computed(() => [
   { label: 'Research Type', value: proposal.value.researchType || 'N/A' },
 ])
 
-/**
- * Back always works: it returns to the previous page when there is one, and otherwise falls
- * back to the REC proposal list instead of leaving the reader on a dead page. This used to
- * be declared inside onMounted, so the template's @click had no handler at all.
- */
+/** Falls back to the REC proposal list when history has no previous page; must be declared outside onMounted so the template @click has a handler. */
 const goBack = () => {
   if (typeof window !== 'undefined' && window.history.state?.back) {
     window.history.back()
@@ -276,7 +256,6 @@ const goBack = () => {
   line-height: var(--ui-line-body);
 }
 
-/* HEADER */
 .proposal-header {
   display: flex;
   align-items: center;
@@ -300,7 +279,6 @@ const goBack = () => {
   margin-bottom: 0;
 }
 
-/* LOADING & ERROR */
 .loading-state,
 .error-state {
   display: flex;
@@ -340,7 +318,6 @@ const goBack = () => {
   cursor: pointer;
 }
 
-/* CONTENT SECTIONS */
 .content-section {
   background: #fff;
   padding: 20px;
@@ -375,7 +352,6 @@ const goBack = () => {
   color: #0f172a;
 }
 
-/* INFO GRID */
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -383,7 +359,6 @@ const goBack = () => {
   margin-top: 8px;
 }
 
-/* AGENDA LIST */
 .agenda-list {
   display: flex;
   flex-direction: column;
@@ -408,7 +383,6 @@ const goBack = () => {
   color: #1e293b;
 }
 
-/* TABLES */
 .table-wrapper {
   overflow-x: auto;
   margin-top: 8px;

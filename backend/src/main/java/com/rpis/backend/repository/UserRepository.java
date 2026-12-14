@@ -16,18 +16,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * The account whose stored address matches the normalized one, ignoring case and
-     * surrounding whitespace. This is what makes a typed address and a pasted one resolve
-     * to the same account: the column may have been written before normalization existed,
-     * so the comparison is done case-insensitively on the stored value as well.
+     * surrounding whitespace. Older rows may predate normalization, so the stored value is
+     * compared case-insensitively too.
      */
     @Query("SELECT u FROM User u WHERE LOWER(TRIM(u.email)) = :email")
     Optional<User> findByNormalizedEmail(@Param("email") String email);
 
     /**
-     * Accounts that hold the role through either the primary column or the
-     * {@code user_roles} assignment table. The primary-column branch keeps a legacy row
-     * usable even before its assignment rows have been read; the assignment branch is what
-     * makes an additional role (a Proponent appointed Dean) discoverable everywhere.
+     * Accounts holding the role via the primary column or the {@code user_roles} assignment
+     * table. The primary-column branch keeps legacy rows usable; the assignment branch makes
+     * additional roles (a Proponent appointed Dean) discoverable everywhere.
      */
     @Query("SELECT DISTINCT u FROM User u LEFT JOIN u.roleAssignments r "
             + "WHERE (UPPER(u.role) = :role OR UPPER(r) = :role) AND u.status = :status "
@@ -72,52 +70,32 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** Dean accounts with no college configured yet (institution-wide fallback). */
     List<User> findByRoleAndAssignedCollegeIsNullAndStatusOrderByNameAsc(String role, String status);
 
-    /** Every Dean account, by name. */
     List<User> findByRoleOrderByNameAsc(String role);
 
     /**
-     * The accounts in any of the given roles.
-     *
-     * <p>Exists so that a proposal status change can fetch only the accounts it
-     * actually notifies, in one query. The previous implementation loaded every user
-     * in the system for every status change (see
-     * {@code ProposalService.notifySubscribedRoles}), which made the cost of a
-     * submission grow with the size of the whole user table. Backed by
+     * The accounts in any of the given roles. Lets a proposal status change notify only
+     * the relevant accounts instead of loading the whole user table; backed by
      * {@code idx_users_role} (see migration-add-performance-indexes.sql).
      */
     List<User> findByRoleIn(List<String> roles);
 
     /**
-     * Invalidates every bearer token issued to one account so far.
-     *
-     * <p>The increment is performed by the database in a single statement, so two
-     * simultaneous sign-outs cannot both read the old value and write the same "new"
-     * one - either way every issued token would be rejected, but an atomic update
-     * makes the stored counter reflect how many times the account signed out.
-     *
-     * <p>{@code clearAutomatically} matters for the sign-out request itself and for
-     * tests that share one persistence context: without it a {@code User} already
-     * loaded in that context would keep the old version.
+     * Invalidates every bearer token issued to one account so far via an atomic
+     * single-statement increment, keeping the counter accurate under concurrent sign-outs.
+     * {@code clearAutomatically} matters for the sign-out request itself and for tests
+     * sharing one persistence context: without it an already-loaded {@code User} would keep
+     * the old version.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE User u SET u.tokenVersion = u.tokenVersion + 1 WHERE u.id = :id")
     int incrementTokenVersion(@Param("id") Long id);
 
     /**
-     * Counts the accounts whose stored password is still plain text.
-     *
-     * <p>This is the database-side equivalent of {@code PasswordService.isHashed}
-     * negated, and it exists so the size of the legacy migration can be measured
-     * without loading the table. The previous implementation fetched every account with
-     * {@code findAll()} and filtered in memory, which made the count cost as much memory
-     * as the table it was counting.
-     *
-     * <p>The regular expression is deliberately the same as
-     * {@code PasswordService.BCRYPT_HASH}, and {@code PasswordPlainTextCountTest} asserts
-     * that the two agree, so the query and the migration cannot drift apart.
-     *
-     * <p>{@code !=} is used rather than {@code &lt;&gt;} only to keep the statement free
-     * of angle brackets; PostgreSQL treats the two identically.
+     * Counts accounts whose stored password is still plain text, measuring the legacy
+     * migration without loading the table. The regex deliberately matches
+     * {@code PasswordService.BCRYPT_HASH}; {@code PasswordPlainTextCountTest} asserts they
+     * agree so the query and migration cannot drift apart. {@code !=} avoids angle brackets;
+     * PostgreSQL treats it identically to {@code &lt;&gt;}.
      */
     @Query(value = "SELECT COUNT(*) FROM users "
             + "WHERE password IS NOT NULL "

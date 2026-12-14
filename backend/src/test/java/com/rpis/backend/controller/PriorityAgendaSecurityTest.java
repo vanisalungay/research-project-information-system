@@ -30,13 +30,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Authorization of the Priority Agenda master data, exercised through the real Spring
- * Security filter chain: an anonymous caller cannot read the configuration, an
- * authenticated proponent can read the active framework and the label lookup but can
- * never create, deactivate or edit anything through a direct API request, and an
- * RPS administrator still can.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * Priority Agenda master-data authorization through the real Spring Security filter
+ * chain: anonymous callers are denied; a Proponent can read the active framework and
+ * label lookup but cannot mutate anything; RPS_ADMIN can manage frameworks and agendas.
+ * Runs against the isolated {@code rpis_test} database.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -83,8 +80,6 @@ class PriorityAgendaSecurityTest {
                 + ",\"coverageEndYear\":" + end + "}");
     }
 
-    // ===== READ =====
-
     @Test
     void anAnonymousCallerCannotReadTheConfiguration() throws Exception {
         mockMvc.perform(get("/api/priority-agendas/active")).andExpect(status().isForbidden());
@@ -113,8 +108,6 @@ class PriorityAgendaSecurityTest {
                 .andExpect(jsonPath("$[0].name").value("DAGAT Program"))
                 .andExpect(jsonPath("$[1].name").value("PUNLA Program"));
     }
-
-    // ===== WRITE =====
 
     @Test
     void anAnonymousCallerCannotManageAgendas() throws Exception {
@@ -153,7 +146,6 @@ class PriorityAgendaSecurityTest {
                         .content(body("{\"name\":\"Renamed\",\"active\":false}")))
                 .andExpect(status().isForbidden());
 
-        // The seeded agenda is untouched.
         assertEquals("DAGAT Program",
                 jdbcTemplate.queryForObject("SELECT name FROM priority_agendas WHERE agenda_key = 'dagat'",
                         String.class));
@@ -180,7 +172,6 @@ class PriorityAgendaSecurityTest {
                     .orElseThrow()
                     .getId();
 
-            // Add an agenda, then activate the framework for new submissions.
             mockMvc.perform(post("/api/priority-agendas/sets/" + setId + "/items")
                             .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                             .contentType(MediaType.APPLICATION_JSON)
@@ -193,7 +184,6 @@ class PriorityAgendaSecurityTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.active").value(true));
 
-            // The Proponent form now reads the administrator's configuration.
             mockMvc.perform(get("/api/priority-agendas/active")
                             .header(HttpHeaders.AUTHORIZATION, "Bearer " + proponentToken))
                     .andExpect(status().isOk())
@@ -207,10 +197,7 @@ class PriorityAgendaSecurityTest {
         }
     }
 
-    /**
-     * The program-level deactivation: the framework itself stops being the one new
-     * proposals use, while the framework row and every agenda in it stay untouched.
-     */
+    /** Program-level deactivation stops new proposals using the framework without touching its agendas. */
     @Test
     void aProgramCanBeDeactivatedWithoutTouchingItsAgendas() throws Exception {
         String token = tokenService.generateToken(
@@ -227,14 +214,12 @@ class PriorityAgendaSecurityTest {
                 .andExpect(jsonPath("$.active").value(false))
                 .andExpect(jsonPath("$.frameworkName").value(active.getFrameworkName()));
 
-        // No framework is active for new proposals: the Proponent form gets its empty state.
         mockMvc.perform(get("/api/priority-agendas/active")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + proponentToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.frameworkName").value(nullValue()))
                 .andExpect(jsonPath("$.agendas.length()").value(0));
 
-        // The program and every agenda row are preserved, with their statuses unchanged.
         PriorityAgendaSet reloaded = agendaSetRepository.findById(setId).orElseThrow();
         assertEquals(false, reloaded.getActive(), "only the program-level flag changes");
         assertEquals(active.getFrameworkName(), reloaded.getFrameworkName());
@@ -249,7 +234,6 @@ class PriorityAgendaSecurityTest {
                         Integer.class, setId),
                 "the agenda rows still exist in the database");
 
-        // It can be activated again, still without touching the agendas.
         mockMvc.perform(put("/api/priority-agendas/sets/" + setId + "/activate")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
@@ -277,7 +261,6 @@ class PriorityAgendaSecurityTest {
         String token = tokenService.generateToken(
                 user("RPS Admin", "rps.admin@msunaawan.edu.ph", "RPS_ADMIN").getId(), "RPS_ADMIN");
 
-        // End year before the start year.
         mockMvc.perform(post("/api/priority-agendas/sets")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -285,7 +268,6 @@ class PriorityAgendaSecurityTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").exists());
 
-        // Duplicate of the seeded framework + coverage period.
         mockMvc.perform(post("/api/priority-agendas/sets")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -293,7 +275,6 @@ class PriorityAgendaSecurityTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").exists());
 
-        // A missing framework is reported as a bad request, not as a server error.
         mockMvc.perform(post("/api/priority-agendas/sets")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)

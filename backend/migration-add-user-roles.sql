@@ -1,20 +1,8 @@
--- =============================================================================
--- RPIS migration: allow one account to hold several roles
--- =============================================================================
--- users.role used to be the only role an account could have, so appointing an
--- existing Proponent as Dean had to create a second account with a numbered
--- address (vanisa.lungay2@...). That duplicated the person. This migration adds
--- the assignment table the account now reads:
---
---   * users.role stays the account's primary role (the role it was created with);
---   * user_roles lists every role the account may sign in as;
---   * the existing value is back-filled once, so every current account keeps
---     exactly the role it had and no single-role account changes behaviour.
---
--- Additive and idempotent: the table and index are created only when missing, and
--- the back-fill inserts only the rows that are not already there. No user row is
--- updated and no account, appointment or endorsement record is removed.
--- =============================================================================
+-- RPIS migration: allow one account to hold several roles.
+-- users.role stays the primary role; user_roles lists every sign-in role and is
+-- back-filled once from the existing value.
+-- Additive and idempotent: table/index created if missing, back-fill inserts
+-- only missing rows. No user row is updated and no records are removed.
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -24,9 +12,7 @@ CREATE TABLE IF NOT EXISTS user_roles (
     PRIMARY KEY (user_id, role)
 );
 
--- Every existing account keeps the role it already had. The value is normalized the
--- same way the application normalizes it (trimmed, upper case) so the Java side's
--- case-insensitive comparison and this table agree.
+-- Back-fill existing roles, normalized (trimmed, upper case) as in the application.
 INSERT INTO user_roles (user_id, role)
 SELECT id, UPPER(TRIM(role))
   FROM users
@@ -38,9 +24,7 @@ CREATE INDEX IF NOT EXISTS idx_user_roles_role ON user_roles (role);
 
 COMMIT;
 
--- ===========================================================================
--- VERIFICATION (read-only)
--- ===========================================================================
+-- Verification (read-only).
 SELECT 'user role assignments' AS check_name, count(*)::text AS value
   FROM user_roles
 UNION ALL

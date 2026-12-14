@@ -1,17 +1,8 @@
--- Dynamic document and template management.
---
--- One row per preserved version of a managed template. The active source of a template
--- is the row with active = TRUE in its scope; the previous rows stay in place so a
--- replacement never destroys the version it superseded.
---
--- Scopes:
---   owner_key = 'INSTITUTIONAL'  -> one institutional template (LIB, Special Order)
---   owner_key = 'USER:<id>'      -> one template per Dean (endorsement letter)
---
--- The partial unique index is what enforces "exactly one active version per scope";
--- the service also deactivates the current row in the same transaction.
---
--- Idempotent: safe to apply more than once, and it changes no existing table.
+-- Dynamic document/template versions: one row per preserved version; active = TRUE
+-- is the current scope owner_key 'INSTITUTIONAL' or 'USER:<id>'.
+-- Partial unique index enforces one active version per scope; service deactivates
+-- the old row in the same transaction.
+-- Idempotent and changes no existing table.
 \set ON_ERROR_STOP on
 
 BEGIN;

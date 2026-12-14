@@ -935,7 +935,6 @@ watch(() => props.proposalId, fetchVersions, { immediate: true })
   color: #4b4b6b;
 }
 
-/* ===== Responsive ===== */
 @media (max-width: 1024px) {
   .sh-meta-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

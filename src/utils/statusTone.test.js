@@ -1,13 +1,6 @@
 /**
- * statusTone.test.js
- * ---------------------------------------------------------------------------
- * Verifies the one status -> colour tone mapping every role and module uses.
- *
- * The approved palette is the contract: every real RPIS status is asserted here, plus the
- * normalisation, the aliases and the safe fallback. A value that matches nothing must read
- * gray, never green, so an unknown status can never look approved or completed.
- *
- * Run with: npm test
+ * Shared status -> colour tone mapping: approved palette, normalisation, aliases, and
+ * gray fallback so unknown statuses never look approved or completed.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

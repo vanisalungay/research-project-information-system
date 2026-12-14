@@ -14,89 +14,45 @@ import java.util.Optional;
  * A PostgreSQL advisory lock, so a start-up step that must happen once across a
  * cluster actually happens once.
  *
- * <h2>The problem this solves</h2>
- * Two start-up steps here are safe on a single instance but not on several at once:
+ * <p>Cross-instance races (synthetic seeding, password re-hashing) cannot be fixed
+ * with a JVM lock; the lock must live in the shared database. The two-integer
+ * {@code (classid, objid)} form namespaces it to this application: {@code classid} is
+ * {@link #NAMESPACE} and {@code objid} comes from the {@code PURPOSE_*} constants.
  *
- * <ul>
- *   <li>{@code SyntheticTestDataSeeder} generates a whole data set. Two instances
- *       starting together against an empty database both see "no batch marker" and
- *       both generate, producing duplicate accounts and proposals and tripping the
- *       unique constraint on {@code users.email}.</li>
- *   <li>{@code PasswordMigrationService} re-hashes every plain-text password. Two
- *       instances each read the same rows, each compute their own BCrypt hash and
- *       race to write them. The result is not corrupt - both hashes verify - but the
- *       work is duplicated, the last writer wins, and the reported count is
- *       meaningless.</li>
- * </ul>
+ * <p>{@code pg_try_advisory_lock} never blocks: an instance that cannot get the lock
+ * moves on because another instance is doing the work. An unreachable database is
+ * treated like contention and the step does not run.
  *
- * <p>A JVM-level lock cannot fix either case, because the two instances are separate
- * processes. The lock has to live in the one thing they share: the database.
- * PostgreSQL advisory locks are that primitive.
- *
- * <h2>Why {@code pg_try_advisory_lock} and not {@code pg_advisory_lock}</h2>
- * The {@code try} form never blocks. A start-up step that waited would hang a rolling
- * deployment for as long as the other instance takes, turning a slow seed into a
- * failed deploy. Instead an instance that cannot get the lock records that fact and
- * moves on, because the other instance is already doing the work.
- *
- * <h2>Lock identity</h2>
- * The lock uses the two-integer form, {@code (classid, objid)}, so it is namespaced to
- * this application and cannot collide with an advisory lock taken by anything else on
- * the same database:
- *
- * <ul>
- *   <li>{@code classid} is always {@link #NAMESPACE}, the four ASCII bytes
- *       {@code "RPIS"} read as a 32-bit integer.</li>
- *   <li>{@code objid} identifies the step, from the {@code PURPOSE_*} constants.</li>
- * </ul>
- *
- * <h2>Release</h2>
- * A PostgreSQL advisory lock belongs to the <em>session</em>, not to a transaction, so
- * it must be released on the same connection that took it. This class holds that
- * connection for its lifetime and, on {@link #close()}, explicitly unlocks and then
- * has the pool destroy the physical connection. Destroying it matters: otherwise the
- * connection would go back to the pool with the lock still held, and a later borrower
- * would be holding a lock nobody remembers taking. The eviction makes the lock lifetime
- * exactly the lifetime of this object.
+ * <p>Advisory locks belong to the session, so on {@link #close()} the same connection
+ * is explicitly unlocked and destroyed (evicted from the pool) rather than returned
+ * with the lock still held.
  *
  * <p>This is not a substitute for {@link DatabaseSafetyGuard}: the lock decides
- * <em>which instance</em> runs a step, and the guard decides <em>which database</em> it
- * may run against. Both are needed, and the guard is still asked first.
+ * <em>which instance</em> runs a step, the guard decides <em>which database</em> it
+ * may run against.
  */
 @Slf4j
 public final class PostgresAdvisoryLock implements AutoCloseable {
 
-    /**
-     * The {@code classid} half of every lock this application takes: the four ASCII
-     * bytes {@code R}, {@code P}, {@code I}, {@code S} as a 32-bit integer. It keeps
-     * RPIS locks in their own namespace so they cannot be confused with an advisory
-     * lock taken by another application on the same database.
-     */
+    /** The {@code classid} half: ASCII "RPIS" as a 32-bit integer. */
     public static final int NAMESPACE = 0x52504953;
 
-    /** {@code objid} for the bulk plain-text password migration. */
     public static final int PURPOSE_PASSWORD_MIGRATION = 1;
 
-    /** {@code objid} for the synthetic load-test data generation. */
     public static final int PURPOSE_SYNTHETIC_SEED = 2;
 
     /**
-     * {@code objid} for creating shared reference data - the default priority agenda
-     * framework. Deliberately shared by every component that may create it, rather than
-     * private to one of them: two components with private locks would still race each other
-     * for the same row.
+     * Shared by every component that may create reference data (the default priority
+     * agenda framework); private locks would still race on the same row.
      */
     public static final int PURPOSE_REFERENCE_DATA = 3;
 
     /**
-     * {@code objid} for seeding the cooperating agency directory. Private to that step
-     * (rather than sharing PURPOSE_REFERENCE_DATA) so seeding the agency list and seeding the
-     * priority agenda framework never block each other: each is idempotent, and serialising
-     * two independent seeds would only make one instance wait for the other.
+     * Private to agency seeding so it never blocks the independent (also idempotent)
+     * priority agenda seed.
      */
     public static final int PURPOSE_COOPERATING_AGENCIES = 4;
 
-    /** {@code objid} for the hourly revision-deadline reminder sweep. */
     public static final int PURPOSE_REVISION_DEADLINE_REMINDERS = 5;
 
     private final DataSource dataSource;
@@ -113,18 +69,12 @@ public final class PostgresAdvisoryLock implements AutoCloseable {
     }
 
     /**
-     * Tries to take the lock for one start-up step, without blocking.
+     * Tries to take the lock without blocking.
      *
-     * @param dataSource  the pool to borrow the lock-holding connection from
-     * @param purpose     one of the {@code PURPOSE_*} constants
-     * @param purposeName how the step is described in log lines
-     * @return the held lock, or {@link Optional#empty()} when another instance already
-     *         holds it, in which case the caller must not run the step
-     * @throws IllegalStateException when the lock could not even be requested, for
-     *                               example because the database is unreachable. The
-     *                               caller should treat this the same as contention and
-     *                               not run the step: running it without proof of
-     *                               exclusivity is the thing being prevented.
+     * @return the held lock, or empty when another instance holds it; the caller must
+     *         not run the step
+     * @throws IllegalStateException when the lock could not be requested; treat as
+     *                               contention and do not run the step
      */
     public static Optional<PostgresAdvisoryLock> tryAcquire(
             DataSource dataSource, int purpose, String purposeName) {
@@ -154,16 +104,13 @@ public final class PostgresAdvisoryLock implements AutoCloseable {
         }
     }
 
-    /** True while this object still owns the lock. */
     public boolean isHeld() {
         return held;
     }
 
     /**
-     * Releases the lock and destroys the connection that held it. Idempotent.
-     *
-     * <p>The physical connection is evicted rather than returned to the pool, so a
-     * failure to unlock cannot leave an orphaned advisory lock on a pooled session.
+     * Releases the lock and destroys the connection that held it. Idempotent; eviction
+     * prevents an orphaned lock on a pooled session if unlock fails.
      */
     @Override
     public void close() {
@@ -195,9 +142,8 @@ public final class PostgresAdvisoryLock implements AutoCloseable {
     }
 
     /**
-     * Destroys the underlying session. {@code evictConnection} is HikariCP's supported
-     * way to remove a checked-out connection from the pool; the subsequent
-     * {@code close()} then closes it for real instead of returning it to the pool.
+     * {@code evictConnection} removes the checked-out connection from HikariCP so the
+     * subsequent {@code close()} closes it for real instead of returning it to the pool.
      */
     private void evictAndClose() {
         try {

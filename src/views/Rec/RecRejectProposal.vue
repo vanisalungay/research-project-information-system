@@ -1,9 +1,7 @@
 <template>
   <div class="reject-wrapper">
-    <!-- BACK BUTTON -->
     <BackButton label="Back to Submission" to="/assigned-proposals" />
 
-    <!-- HEADER -->
     <div class="page-header">
       <h2>Reject Proposal</h2>
       <span class="badge-danger status-badge is-rejected">⚠️ Permanent Action</span>
@@ -12,9 +10,7 @@
     <p class="subtitle">Provide clear justification for proposal rejection</p>
 
     <div class="layout-grid">
-      <!-- LEFT SECTION -->
       <div class="left-col">
-       <!-- PROPOSAL INFORMATION -->
 <div class="card">
   <h3 class="card-title">Proposal Information</h3>
 
@@ -46,7 +42,6 @@
   </div>
 </div>
 
-        <!-- REJECTION DETAILS -->
         <div class="card">
           <h3 class="card-title">Rejection Details</h3>
 
@@ -72,7 +67,6 @@
             ></textarea>
           </div>
 
-          <!-- WARNING BOX -->
           <div class="warning-box">
             ⚠️ This rejection is submitted to ORPS (RPS) for review. ORPS reviews the reason
             recorded here and forwards the decision to the proponent.
@@ -81,7 +75,6 @@
 
       </div>
 
-      <!-- RIGHT SECTION -->
       <div class="right-col">
         <div class="side-card">
           <h4 class="side-title">Rejection Confirmation</h4>
@@ -102,7 +95,6 @@
         </div>
       </div>
     </div>
-    <!-- ERROR STATE -->
     <div v-if="error" class="error-state">
       <p>{{ error }}</p>
       <BackButton label="Back to Submission" to="/assigned-proposals" />
@@ -135,7 +127,6 @@ const explanation = ref('')
 const loading = ref(false)
 const error = ref('')
 
-// Proposal data
 const proposal = ref({
   id: null,
   title: '',
@@ -145,7 +136,6 @@ const proposal = ref({
   category: ''
 })
 
-// Fetch proposal data
 onMounted(async () => {
   const proposalId = route.params.id || route.query.id
   if (proposalId) {
@@ -305,7 +295,6 @@ textarea {
   font-size: var(--ui-field-font);
 }
 
-/* Warning Box */
 .warning-box {
   background: #ffecec;
   border-left: 4px solid #d32f2f;

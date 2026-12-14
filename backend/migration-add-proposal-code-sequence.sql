@@ -1,17 +1,10 @@
--- Migration: Concurrency-safe proposal code allocation
--- ---------------------------------------------------------------------------
--- Replaces the previous application-side "MAX(proposal_code) + 1" allocation,
--- which could hand the same code to two simultaneous submissions.
---
--- proposal_code_seq is a PostgreSQL sequence: nextval() is atomic, so every
--- successful submission (from any number of concurrent requests or backend
--- instances) receives a distinct, increasing code. Existing records are never
--- renumbered, reassigned or deleted.
---
--- The same sequence is also ensured at application startup by
--- ProposalCodeSequenceInitializer, so running this script manually is only
--- required when provisioning a database outside the running application. It is
--- idempotent and safe to run repeatedly.
+-- Migration: Concurrency-safe proposal code allocation.
+-- Replaces application-side MAX(proposal_code) + 1, which could duplicate codes
+-- under concurrent submissions. proposal_code_seq uses atomic nextval() across
+-- requests/instances; existing records are never renumbered or deleted.
+-- ProposalCodeSequenceInitializer also ensures the sequence at startup, so manual
+-- application is only required when provisioning outside the application.
+-- Idempotent and safe to run repeatedly.
 
 CREATE SEQUENCE IF NOT EXISTS proposal_code_seq;
 

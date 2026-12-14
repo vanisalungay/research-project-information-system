@@ -1,12 +1,7 @@
 /**
- * contactDetails.js
- * ---------------------------------------------------------------------------
- * Contact rules of the Create Proposal form (section 01, "Contact *").
- *
- * The old form had a single free-text "Address / Contact" field. The contact is
- * now a method + value pair: the proponent picks Contact Number or Email Address
- * from the dropdown under the "Contact *" heading, so the input can be filtered
- * and validated for what it actually is before the proposal is submitted.
+ * Contact rules of the Create Proposal form (section 01, "Contact *"). The contact is a
+ * method + value pair (Contact Number or Email Address) so the input can be filtered
+ * and validated for its actual type.
  */
 
 /** Values persisted on the proposal (`contactType`). */
@@ -27,9 +22,8 @@ export const CONTACT_TYPES = [
 export const CONTACT_METHOD_PLACEHOLDER = 'Select Contact Method'
 
 /**
- * Contact state for a freshly chosen method: the type is kept and the value is
- * always empty, so a value typed for the previous method (a phone number is not
- * an email address) can never be submitted as the new one.
+ * Contact state for a freshly chosen method: type kept, value always empty, so a value
+ * typed for the previous method can never be submitted as the new one.
  */
 export const contactDetailsForType = (type) => ({ type: type || '', value: '' })
 
@@ -51,10 +45,8 @@ export const contactPlaceholder = (type) => {
 }
 
 /**
- * Attributes for the contact input of the selected type. Both are plain text
- * inputs - a phone number keeps its leading "+" and leading zeroes and gets the
- * telephone keyboard on touch devices, an email gets the email keyboard - and
- * neither is a numeric input, which would strip them.
+ * Input attributes for the selected type. Phone is plain text, not numeric, so leading
+ * "+" and zeroes survive; inputmode picks the touch keyboard.
  */
 export const contactInputAttributes = (type) => {
   if (type === EMAIL_ADDRESS) {

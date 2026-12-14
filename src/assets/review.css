@@ -1,21 +1,8 @@
-/**
- * review.css
- * ---------------------------------------------------------------------------
- * The design layer of the proposal review / detailed-proposal pages.
- *
- * Every class is prefixed with "rv-" so nothing here can leak into another page, and the
- * palette comes from the shell tokens in assets/css/base.css (navy #262342, sidebar #1c1a3c,
- * gold #ffd000, badge blue #315bff, lavender content #f5f5fc) plus the type / spacing /
- * radius scales declared there.
- *
- * The structure is the one the review pages already had - a header, a wide column of field
- * sections and a narrow column of summary cards - restyled so every role renders the same
- * chrome. Only presentation lives here: no page loses a field, an action or its data.
- *
- * Imported by the shared review components (ProposalReviewPage.vue and friends).
- */
+/* Design layer for the proposal review pages, imported by the shared review
+   components. Every class is "rv-" prefixed so nothing leaks into another page;
+   colours and scales come from base.css. Presentation only: no page loses a
+   field, action or data. */
 
-/* ===== Page ===== */
 .rv-page {
   display: grid;
   /* minmax(0, 1fr) rather than the implicit auto track: a wide table inside a field
@@ -27,7 +14,6 @@
   min-width: 0;
 }
 
-/* ===== Header ===== */
 /* Three explicit areas: navigation, proposal identification, actions. The grid keeps
    them aligned on wide screens and lets each wrap without overlapping the title. */
 .rv-header {
@@ -118,9 +104,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ===== Status pill =====
-   Geometry only: the colours come from the shared status system (assets/status.css), so an
-   in-progress status reads as light blue here just as it does on every dashboard. */
+/* Geometry only; colours come from assets/status.css. */
 .rv-status,
 .rv-status-line {
   display: inline-flex;
@@ -194,7 +178,6 @@
   cursor: progress;
 }
 
-/* ===== Body: wide content column + summary column ===== */
 .rv-body {
   display: grid;
   grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr);
@@ -214,14 +197,12 @@
   min-width: 0;
 }
 
-/* The stack of cards a page shows in its summary column. */
 .rv-cards {
   display: grid;
   gap: var(--space-4, 16px);
   min-width: 0;
 }
 
-/* ===== Card ===== */
 .rv-card {
   background: #ffffff;
   border: 1px solid #e4e4f2;
@@ -255,7 +236,6 @@
   padding: 18px;
 }
 
-/* ===== Label / value rows ===== */
 .rv-rows {
   display: grid;
   gap: 12px;
@@ -298,7 +278,6 @@
   margin-top: 16px;
 }
 
-/* ===== Action bar ===== */
 .rv-action-bar {
   display: flex;
   flex-wrap: wrap;
@@ -316,7 +295,6 @@
   margin-bottom: 0;
 }
 
-/* ===== Loading / error / not-found ===== */
 .rv-state {
   display: flex;
   flex-direction: column;
@@ -359,9 +337,8 @@
   color: #6b6b8c;
 }
 
-/* ===== Responsive =====
-   The summary column drops below the content on a laptop/tablet, and the header stacks on a
-   phone. Nothing is cut off and nothing overflows horizontally. */
+/* The summary column drops below the content on tablet, and the header stacks on
+   a phone, so nothing overflows horizontally. */
 @media (max-width: 1024px) {
   .rv-body {
     grid-template-columns: minmax(0, 1fr);
@@ -404,14 +381,9 @@
   }
 }
 
-/* ===========================================================================
-   Dark theme
-   ---------------------------------------------------------------------------
-   base.css repaints every broad surface and every span with !important, so the
-   white panels, the pale dividers and the muted labels of the review pages are
-   restated here from the shared ui-* tokens. The navy card heads keep their
-   gradient - they are already dark and still separate the sections.
-   =========================================================================== */
+/* base.css repaints broad surfaces and spans with !important, so light panels,
+   dividers and labels are restated from ui-* tokens. Navy card heads keep their
+   gradient: already dark and still separate the sections. */
 @media (prefers-color-scheme: dark) {
   .rv-header,
   .rv-card,

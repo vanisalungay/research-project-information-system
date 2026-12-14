@@ -10,15 +10,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * One document held in a Proponent's Certifications section.
- *
- * <p>An entry is created automatically when a Dean issues an official endorsement
- * letter - the Proponent never uploads it. The row points at the stored PDF of the
- * endorsement request and is owned by the Proponent it was issued to, which is what
- * the authorization of the preview and download endpoints is resolved from.
- *
- * <p>{@code endorsementRequestId} is unique in the database, so a retried or
- * concurrent approval can never create a second certification for the same letter.
+ * One document in a Proponent's Certifications section, created automatically when a
+ * Dean issues an endorsement letter (never uploaded by the Proponent). Ownership of the
+ * row resolves preview/download authorization. {@code endorsementRequestId} is unique so
+ * retried or concurrent approvals cannot create a duplicate certification.
  */
 @Entity
 @Table(name = "certifications")

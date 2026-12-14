@@ -13,40 +13,20 @@ import javax.sql.DataSource;
 import java.util.List;
 
 /**
- * Prepares the shared cooperating agency directory (section 02 of the Create Proposal
- * form): the case-insensitive unique index that makes duplicate agencies impossible, and
- * the default agency rows.
+ * Verifies or bootstraps the cooperating agency directory (section 02 of the Create Proposal
+ * form): the case-insensitive unique index and the default agency rows.
  *
- * <h2>Schema changes are a migration, not a start-up step</h2>
- * This class used to create the unique index and insert the defaults on every application
- * start, against whatever database RPIS_DB_URL named. Both are already shipped as
- * backend/migration-add-cooperating-agencies.sql (which contains the same index, the same
- * 21 agency rows and the same ON CONFLICT DO NOTHING). Start-up therefore now does one of
- * two things:
- *
- * <ul>
- *   <li><strong>Default</strong> ({@code rpis.bootstrap.cooperating-agencies.enabled=false},
- *       environment variable {@code RPIS_BOOTSTRAP_COOPERATING_AGENCIES_ENABLED}) - a
- *       read-only check that issues SELECT statements only. No DDL, no INSERT, no UPDATE,
- *       no DELETE, no sequence use. A missing index is reported as a warning naming the
- *       migration file, because the application still serves traffic without it.</li>
- *   <li><strong>Explicitly enabled</strong> - the previous behaviour, applied once, by an
- *       operator who asked for it (a new database, or a database built from schema.sql),
- *       under the cluster lock below.</li>
- * </ul>
- *
- * <p>Nothing here ever updates, renames, deletes or deactivates an existing row: the seed
- * is an INSERT that is skipped by ON CONFLICT DO NOTHING, so an agency an administrator has
- * renamed is preserved exactly as it is.
+ * <p>Schema changes belong to backend/migration-add-cooperating-agencies.sql. By default
+ * ({@code rpis.bootstrap.cooperating-agencies.enabled=false}) start-up only runs SELECT
+ * checks and warns when the index is missing. When explicitly enabled, it applies the
+ * idempotent DDL and seed once, under the cluster lock below. Existing rows are never
+ * updated, renamed or deleted: ON CONFLICT DO NOTHING preserves renamed agencies.
  */
 @Slf4j
 @Component
 public class CooperatingAgencyInitializer {
 
-    /**
-     * The default cooperating agencies, ordered by their full name (the order the
-     * checklist shows them in). Only the missing ones are inserted when bootstrap is on.
-     */
+    /** Default cooperating agencies in checklist display order; only missing ones are inserted. */
     public static final List<String> DEFAULT_AGENCIES = List.of(
             "Commission on Higher Education (CHED)",
             "Department of Agriculture (DA)",
@@ -70,23 +50,16 @@ public class CooperatingAgencyInitializer {
             "Philippine Space Agency (PhilSA)",
             "Philippine Statistics Authority (PSA)");
 
-    /** The index the enabled path creates; the migration documents the same statement. */
     static final String UNIQUE_INDEX = "uk_cooperating_agencies_name_lower";
 
-    /** The file that documents the DDL applied only when this step is explicitly enabled. */
     public static final String MIGRATION_FILE = "backend/migration-add-cooperating-agencies.sql";
 
-    /** How this step is described in cluster-lock log lines. */
     private static final String LOCK_PURPOSE = "the cooperating agency directory";
 
     private final JdbcTemplate jdbcTemplate;
     private final DataSource dataSource;
 
-    /**
-     * Whether this start-up may create the index and insert the defaults. False unless
-     * rpis.bootstrap.cooperating-agencies.enabled=true, so the default start-up is a
-     * read-only verification and never a surprise migration.
-     */
+    /** False unless rpis.bootstrap.cooperating-agencies.enabled=true. */
     private final boolean enabled;
 
     public CooperatingAgencyInitializer(JdbcTemplate jdbcTemplate, DataSource dataSource,
@@ -106,14 +79,9 @@ public class CooperatingAgencyInitializer {
     }
 
     /**
-     * The idempotent bootstrap: the case-insensitive unique index and the missing default
-     * agencies. Private on purpose - the only caller is the gate above, so no other code
-     * path can run DDL/DML by forgetting to check the property.
-     *
-     * <p>Wrapped in the cluster lock so two instances starting together do not both run the
-     * seed. The lock is a courtesy rather than a correctness requirement (the statements are
-     * idempotent), so an instance that cannot take it logs and skips instead of failing to
-     * start or running the seed anyway.
+     * Private so the only caller is the gate above and no other path can run DDL/DML without
+     * checking the property. Wrapped in the cluster lock so concurrent instances do not both
+     * run the seed; the statements are idempotent, so a failed lock logs and skips.
      */
     private void applyDirectory() {
         try (PostgresAdvisoryLock lock = PostgresAdvisoryLock
@@ -131,10 +99,6 @@ public class CooperatingAgencyInitializer {
         }
     }
 
-    /**
-     * Creates the index when missing and inserts only the agencies that are not stored yet.
-     * Every statement is idempotent; none of them updates or removes a row.
-     */
     private void seedDirectory() {
         jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS " + UNIQUE_INDEX
                 + " ON cooperating_agencies (LOWER(name))");
@@ -149,10 +113,6 @@ public class CooperatingAgencyInitializer {
         log.info("cooperating_agencies directory is ready ({} agencies)", total);
     }
 
-    /**
-     * Reports the state of the directory without touching it. Two SELECT statements, one of
-     * them a catalog lookup; no DDL and no DML.
-     */
     private void verifyWithoutChangingAnything() {
         try {
             boolean indexPresent = SchemaVerification.relationExists(jdbcTemplate, UNIQUE_INDEX);

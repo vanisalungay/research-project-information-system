@@ -1,32 +1,7 @@
 /**
- * actions.css
- * ---------------------------------------------------------------------------
- * The one action-button colour system of RPIS.
- *
- * A button's colour comes from what it does, not from the page it sits on:
- *
- *   is-primary / is-save / is-submit   RPIS blue   Save, Submit, Forward, Endorse
- *   is-approve                         green       Approve
- *   is-reject / is-danger              red         Reject
- *   is-return                          amber       Return for revision / send back
- *   is-view                            blue tonal  View / Review
- *   is-download                        neutral     Download
- *   is-cancel / is-neutral             grey        Cancel / Close
- *   is-edit / is-secondary             blue tonal  Edit
- *   is-link                            blue text   inline action
- *
- * Both the `.end-btn is-*` vocabulary that the endorsement screens already use and the
- * plain `.btn-*` names that the other modules already use resolve to the same tokens, so
- * a page can be migrated without changing its markup structure. Only colours live here;
- * size, padding, radius and font live in assets/ui.css.
- *
- * Imported globally by src/assets/main.css.
+ * Action-button colour system. `.end-btn is-*` and `.btn-*` resolve to the
+ * same --btn-* tokens; geometry lives in assets/ui.css.
  */
-
-/* ===== Base colours =====
-   Only the neutral default lives here. Geometry (size, padding, radius, font,
-   hover transition) is owned by assets/ui.css; this file answers the question
-   "what colour is this action", nothing else. */
 .end-btn,
 .btn,
 .btn-primary,
@@ -98,14 +73,12 @@
   box-shadow: 0 0 0 3px var(--btn-focus-ring);
 }
 
-/* `.btn-outline` is the neutral outline button; a semantic `.btn-view` / `.btn-download`
-   class beside it overrides this hover with its own action colour. */
+/* A semantic `.btn-view` / `.btn-download` class beside `.btn-outline` overrides this hover. */
 .btn-outline:hover:not(:disabled) {
   background: var(--btn-neutral-hover-bg);
   border-color: var(--btn-neutral-border);
 }
 
-/* ===== Primary — Save / Submit / Forward / Endorse ===== */
 .end-btn.is-primary,
 .end-btn.is-save,
 .end-btn.is-submit,
@@ -133,7 +106,6 @@
   border-color: var(--btn-primary-hover-bg);
 }
 
-/* ===== Approve — green ===== */
 .end-btn.is-approve,
 .btn-approve,
 .btn-success {
@@ -149,7 +121,6 @@
   border-color: var(--btn-approve-hover-bg);
 }
 
-/* ===== Reject — red ===== */
 .end-btn.is-reject,
 .end-btn.is-danger,
 .btn-reject,
@@ -169,7 +140,6 @@
   border-color: var(--btn-reject-hover-bg);
 }
 
-/* ===== Return for revision — amber ===== */
 .end-btn.is-return,
 .btn-return,
 .btn-warning {
@@ -185,7 +155,6 @@
   border-color: var(--btn-return-hover-bg);
 }
 
-/* ===== View / Review — blue tonal ===== */
 .end-btn.is-view,
 .btn-view {
   background: var(--btn-view-bg);
@@ -199,9 +168,7 @@
   border-color: var(--btn-view-border);
 }
 
-/* ===== Open — an already-approved project, soft approved green =====
-   The same green the status badge uses for Approved, so "Open" reads as a
-   state rather than as a second primary action. */
+/* Approved green so "Open" reads as a state, not a second primary action. */
 .btn-open {
   background: var(--status-approved-bg);
   border-color: var(--status-approved-border);
@@ -213,7 +180,6 @@
   border-color: var(--status-approved-border);
 }
 
-/* ===== Download — neutral surface, blue label ===== */
 .end-btn.is-download,
 .btn-download {
   background: var(--btn-download-bg);
@@ -227,7 +193,6 @@
   border-color: var(--btn-download-border);
 }
 
-/* ===== Cancel / Close — neutral ===== */
 .end-btn.is-cancel,
 .end-btn.is-neutral,
 .btn-cancel,
@@ -247,7 +212,6 @@
   border-color: var(--btn-neutral-border);
 }
 
-/* ===== Edit — secondary blue tonal ===== */
 .end-btn.is-edit,
 .end-btn.is-secondary,
 .btn-edit {
@@ -263,7 +227,6 @@
   border-color: var(--btn-edit-border);
 }
 
-/* ===== Inline link action ===== */
 .end-btn.is-link {
   padding: 6px 8px;
   background: transparent;
@@ -275,9 +238,7 @@
   background: var(--btn-link-hover-bg);
 }
 
-/* ===== Dark theme =====
-   base.css forces every span's colour with !important; the buttons' own labels (and the
-   spans/icons they contain) must keep the action colour instead. */
+/* base.css forces span colour with !important; keep button labels in their action colour. */
 @media (prefers-color-scheme: dark) {
   .end-btn,
   .btn,
@@ -350,8 +311,7 @@
     color: var(--btn-view-text) !important;
   }
 
-  /* Fine to share the approved badge tokens: that family keeps fixed colours in
-     both themes, so the "Open" action reads identically in light and dark. */
+  /* Approved tokens are fixed in both themes, so "Open" reads identically. */
   .btn-open {
     background: var(--status-approved-bg) !important;
     border-color: var(--status-approved-border) !important;
@@ -389,7 +349,6 @@
     color: var(--btn-link-text) !important;
   }
 
-  /* A label or icon nested inside a button inherits the button's action colour. */
   .end-btn *,
   .btn *,
   .btn-primary *,

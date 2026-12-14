@@ -1,14 +1,7 @@
 /**
- * lineItemBudgetPreview.test.js
- * ---------------------------------------------------------------------------
- * Guards for the OVCAF Line-Item Budget preview.
- *
- * The upload field accepts PDF and DOCX. A PDF is displayed by the browser's own
- * viewer; a DOCX is converted in memory to readable HTML (the original file is never
- * modified); every other format shows an explanatory message with Download available.
- * The modal fetches the bytes through the existing authenticated /api/files route.
- *
- * Run with: npm test
+ * OVCAF Line-Item Budget preview: PDF renders in the browser viewer, DOCX converts
+ * in memory to HTML (original never modified), other formats show an explanation
+ * with Download available; bytes are fetched via the authenticated /api/files route.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -32,10 +25,7 @@ const CARD = read('../views/Ovcaf/OvcafFinancialValidation.vue')
 const DETAILS = read('../views/Ovcaf/OvcafProposalDetails.vue')
 const DOCX_UTIL = read('./docxPreview.js')
 
-// ---------------------------------------------------------------------------
-// A minimal, real DOCX built in memory: OVCAF previews the document's own contents,
-// so the conversion is exercised rather than mocked.
-// ---------------------------------------------------------------------------
+// A minimal, real DOCX built in memory so the conversion is exercised rather than mocked.
 function buildZip(files) {
   const localParts = []
   const centralParts = []
@@ -51,7 +41,7 @@ function buildZip(files) {
     local.writeUInt32LE(0x04034b50, 0)
     local.writeUInt16LE(20, 4)
     local.writeUInt16LE(0, 6)
-    local.writeUInt16LE(8, 8) // deflate
+    local.writeUInt16LE(8, 8)
     local.writeUInt16LE(0, 10)
     local.writeUInt16LE(0, 12)
     local.writeUInt32LE(checksum, 14)

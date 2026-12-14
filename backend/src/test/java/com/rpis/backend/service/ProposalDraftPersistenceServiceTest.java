@@ -41,25 +41,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Draft-save persistence: everything the Proponent enters must survive a save and be
- * returned unchanged on reopen, and a save that does not mention a section must never
- * delete what is already stored.
- *
- * <p>The rules covered here are the ones the create-proposal workflow depends on:</p>
- * <ul>
- *   <li>the interactive GAD Checklist 2 is stored with its responses and comments, its
- *       total/interpretation/completion are recalculated by the server, and the total is
- *       mirrored onto the legacy {@code gadScore};</li>
- *   <li>an incomplete checklist is fine for a draft but blocks a final submission;</li>
- *   <li>an omitted document name preserves the stored reference, an explicit {@code ""}
- *       clears it (the revision form's Remove action);</li>
- *   <li>an empty checklist does not zero a legacy GAD score, while clearing a previously
- *       stored checklist does;</li>
- *   <li>omitted child lists (sites, log frames, personnel, budget, other projects) are
- *       preserved, and sent lists replace them;</li>
- *   <li>the "Submitted By" / "Endorsed By" certification fields persist and are preserved
- *       by a later partial save.</li>
- * </ul>
+ * Draft-save persistence: entered sections survive a save and reopen, omitted sections
+ * are preserved while explicit {@code ""} clears them, the GAD checklist score is
+ * recomputed and mirrored to legacy {@code gadScore}, and a draft save on a returned
+ * revision does not advance it.
  */
 class ProposalDraftPersistenceServiceTest {
 
@@ -69,7 +54,6 @@ class ProposalDraftPersistenceServiceTest {
     private static final String GAD_INCOMPLETE_MESSAGE =
             "Please select No, Partly or Yes for every GAD assessment item before submitting the proposal.";
 
-    /** The 17 assessment items of GadChecklistScoring, in document order. */
     private static final List<String> GAD_ITEMS = List.of(
             "1.1", "1.2", "2.0", "3.1", "3.2", "4.0", "5.0",
             "6.1", "6.2", "6.3", "7.0", "8.0", "9.1", "9.2", "10.1", "10.2", "10.3");
@@ -151,8 +135,6 @@ class ProposalDraftPersistenceServiceTest {
         return responses;
     }
 
-    // ===================== GAD checklist =====================
-
     @Test
     void aDraftStoresTheChecklistResponsesCommentsAndRecalculatedTotal() {
         ProposalRequest request = request("DRAFT");
@@ -195,8 +177,6 @@ class ProposalDraftPersistenceServiceTest {
 
         assertNotNull(service.saveProposal(request, null).getGadChecklist());
     }
-
-    // ===================== Save Draft on a returned revision =====================
 
     private Proposal returnedRevision() {
         Proposal proposal = new Proposal();
@@ -362,8 +342,6 @@ class ProposalDraftPersistenceServiceTest {
                 "the proponent explicitly cleared every answer");
     }
 
-    // ===================== document names =====================
-
     @Test
     void omittedDocumentNamesPreserveTheStoredReferences() {
         Proposal draft = existingDraft();
@@ -401,8 +379,6 @@ class ProposalDraftPersistenceServiceTest {
         assertEquals("", saved.getBeneficiariesFileName());
         assertEquals("", saved.getGadFileName());
     }
-
-    // ===================== repeated sections =====================
 
     @Test
     void omittedChildListsArePreserved() {
@@ -497,8 +473,6 @@ class ProposalDraftPersistenceServiceTest {
         assertEquals("New outcome", saved.getLogFrames().get(0).getOutcome());
         assertEquals("New output", saved.getLogFrames().get(0).getOutput());
     }
-
-    // ===================== certification =====================
 
     @Test
     void certificationFieldsAreStored() {

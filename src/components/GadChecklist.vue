@@ -2,7 +2,6 @@
   <div class="gad">
     <h3 class="gad-sr-only">{{ GAD_CHECKLIST_TITLE }}</h3>
 
-    <!-- COMPACT INSTRUCTION BANNER -->
     <div class="gad-instruction">
       <span class="gad-info-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -15,7 +14,6 @@
       <p>{{ GAD_SCORE_UI_INSTRUCTION }}</p>
     </div>
 
-    <!-- ONE CARD PER OFFICIAL GAD CATEGORY -->
     <GadCriterionCard
       v-for="criterion in GAD_CRITERIA"
       :key="criterion.number"
@@ -31,7 +29,6 @@
 
     <p v-if="error" class="gad-error" role="alert">{{ error }}</p>
 
-    <!-- OVERALL SCORE (the existing calculation, restyled only) -->
     <section class="gad-summary">
       <h4 class="gad-summary-title">
         TOTAL GAD SCORE FOR THE PROJECT IDENTIFICATION AND DESIGN STAGES
@@ -75,14 +72,9 @@ import GadCriterionCard from '@/components/GadCriterionCard.vue'
 import GadInterpretationTable from '@/components/GadInterpretationTable.vue'
 
 /**
- * The interactive GAD Checklist 2 of Section 19. `v-model` is the checklist state
- * ({ responses, comments }). In read-only mode (the reviewer view and the printable
- * document) the same cards render the recorded answers, scores and comments.
- *
- * The scoring rules are not in this component: they come from utils/gadChecklist.js,
- * the source of truth for every item's scale, the criterion subtotals and the total.
- * This component only presents them and writes the chosen response / comment back
- * to the same `{ responses, comments }` object.
+ * Interactive GAD Checklist 2 of Section 19. `v-model` is `{ responses, comments }`.
+ * Scoring rules live in utils/gadChecklist.js; this component only presents them and
+ * writes edits back, including read-only reviewer/document views.
  */
 const model = defineModel({ type: Object, default: () => emptyGadChecklist() })
 
@@ -184,7 +176,6 @@ function clearResponse(itemKey) {
   font-weight: var(--ui-weight-semibold);
 }
 
-/* ===== OVERALL SCORE ===== */
 .gad-summary {
   padding: 12px;
   border: 1px solid #e1e4ef;

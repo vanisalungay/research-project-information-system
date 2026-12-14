@@ -36,8 +36,6 @@ public class EndorsementController {
     private final EndorsementRequestService endorsementService;
     private final CurrentUser currentUser;
 
-    // ==================== PROPONENT ====================
-
     /** Raises a Request for Endorsement for the authenticated Proponent. */
     @PostMapping
     public ResponseEntity<EndorsementRequestResponse> create(
@@ -70,8 +68,6 @@ public class EndorsementController {
     public ResponseEntity<List<EndorsementEventResponse>> events(@PathVariable Long id) {
         return ResponseEntity.ok(endorsementService.eventsForCurrentUser(id));
     }
-
-    // ==================== DEAN ====================
 
     /**
      * Approves a pending request and issues the official endorsement letter. The
@@ -106,8 +102,6 @@ public class EndorsementController {
     private static EndorsementDecisionRequest decision(EndorsementDecisionRequest request) {
         return request == null ? new EndorsementDecisionRequest() : request;
     }
-
-    // ==================== DOCUMENT ====================
 
     /**
      * The issued official letter. The same stored PDF is served whether it is
@@ -160,8 +154,6 @@ public class EndorsementController {
                 .body(new InputStreamResource(letter.stored().content()));
     }
 
-    // ==================== CONTINUE TO PROPOSAL SUBMISSION ====================
-
     /** Links an approved endorsement to the proposal the Proponent continued to. */
     @PutMapping("/{id}/proposal")
     public ResponseEntity<EndorsementRequestResponse> linkProposal(
@@ -170,8 +162,6 @@ public class EndorsementController {
         return ResponseEntity.ok(
                 endorsementService.linkProposal(id, request == null ? null : request.getProposalId()));
     }
-
-    // ==================== ERROR MAPPING ====================
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException ex) {

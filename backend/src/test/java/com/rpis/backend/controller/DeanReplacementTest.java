@@ -45,15 +45,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Dean succession (Manage Dean Role), exercised through the real HTTP layer.
- *
- * <p>Pins the behaviour the replacement feature exists for: replacing the sitting Dean of a
- * college closes the outgoing appointment as {@code REVOKED} (keeping the college, the
- * designation and the dates) and opens a new {@code ACTIVE} appointment for the incoming
- * Dean, in one transaction - the previous Dean's account and its history are never deleted,
- * and a college can never hold two active Deans or none.
- *
- * <p>Runs against the isolated {@code rpis_test} database only; every test is transactional.
+ * Dean succession through HTTP: replacing a college's sitting Dean closes the outgoing
+ * appointment as {@code REVOKED} and opens a new {@code ACTIVE} one in the same transaction,
+ * keeping the previous account and history. A college never holds two active Deans or none.
+ * Runs against {@code rpis_test}; every test is transactional.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -63,7 +58,6 @@ class DeanReplacementTest {
 
     private static final AtomicInteger SEQUENCE = new AtomicInteger();
 
-    /** A college the RPIS knows (matches the Create Proposal college list). */
     private static final String COLLEGE = "College of Business and Information Technology (CBIT)";
 
     private static final String PASSWORD = "doctorate-pass-2026";
@@ -99,10 +93,8 @@ class DeanReplacementTest {
         jdbcTemplate.execute("TRUNCATE TABLE dean_assignments RESTART IDENTITY CASCADE");
         jdbcTemplate.execute("TRUNCATE TABLE endorsement_request_events RESTART IDENTITY CASCADE");
         jdbcTemplate.execute("TRUNCATE TABLE users RESTART IDENTITY CASCADE");
-        // The real schema enforces one ACTIVE appointment per college. Hibernate builds the
-        // test schema from the entities and cannot express this partial index, so add it
-        // here: the succession must flush the outgoing closes before inserting the new
-        // ACTIVE row, and this index is what catches it when that ordering is wrong.
+        // Hibernate's test schema cannot express the real partial unique index; adding it
+        // catches a succession that inserts the new ACTIVE row before closing the outgoing one.
         jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_dean_assignments_active_college "
                 + "ON dean_assignments (COALESCE(assigned_college, '')) WHERE status = 'ACTIVE'");
 
@@ -111,7 +103,6 @@ class DeanReplacementTest {
         proponentToken = tokenFor(UserRoles.PROPONENT);
     }
 
-    /** Safety guard: this class must never run against the real database. */
     private void requireTestDatabase() {
         try (Connection connection = dataSource.getConnection()) {
             String url = connection.getMetaData().getURL();
@@ -138,7 +129,6 @@ class DeanReplacementTest {
         return userRepository.saveAndFlush(user);
     }
 
-    /** An eligible replacement: an approved account that holds the DEAN role with no assignment. */
     private User deanCandidate() {
         return account(UserRoles.DEAN);
     }
@@ -152,7 +142,6 @@ class DeanReplacementTest {
         return builder.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
     }
 
-    /** The specification's scenario: Dean A -> Dean B, A kept as REVOKED history. */
     @Test
     void replacingADeanKeepsThePreviousAppointmentAsHistory() throws Exception {
         User deanA = createDean(COLLEGE);
@@ -166,19 +155,16 @@ class DeanReplacementTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(DeanAssignment.STATUS_ACTIVE))
                 .andExpect(jsonPath("$.assignedCollege").value(COLLEGE));
-        // Flush the pending role/appointment writes before detaching, so the assertions read
-        // what the service persisted rather than the state before the call.
+        // Flush before detaching so assertions read what the service persisted.
         entityManager.flush();
         entityManager.clear();
 
-        // The replacement is now the sitting Dean.
         User reloadedB = userRepository.findById(deanB.getId()).orElseThrow();
         assertEquals(UserRoles.DEAN, reloadedB.getRole(), "the replacement must hold the Dean role");
         assertEquals(COLLEGE, reloadedB.getAssignedCollege());
         assertEquals("Dean", reloadedB.getDesignation());
 
-        // The previous Dean keeps the account but loses the active Dean role; nothing is
-        // deleted and no Proponent role is invented for a Dean-only account.
+        // The previous Dean keeps the account but loses the active role; no Proponent role is invented.
         User reloadedA = userRepository.findById(deanA.getId()).orElseThrow();
         assertEquals(UserRoles.DEAN, reloadedA.getRole(),
                 "the primary role records that the account was created as a Dean");
@@ -187,7 +173,6 @@ class DeanReplacementTest {
                 "a revoked Dean is not silently made a Proponent");
         assertNotNull(reloadedA.getEmail(), "the previous Dean's account is never deleted");
 
-        // Exactly one ACTIVE appointment (Dean B) and one REVOKED appointment (Dean A).
         List<DeanAssignment> active = activeFor(COLLEGE);
         assertEquals(1, active.size(), "a college must hold exactly one active Dean");
         assertEquals(deanB.getId(), active.get(0).getUserId());
@@ -202,18 +187,13 @@ class DeanReplacementTest {
         assertEquals(adminId, former.getRevokedBy(),
                 "the administrator who replaced the Dean is recorded");
 
-        // The succession is in the audit trail.
         Integer replaced = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM endorsement_request_events WHERE event_type = ?",
                 Integer.class, "DEAN_ROLE_REPLACED");
         assertEquals(1, replaced, "the replacement is recorded in the audit trail");
     }
 
-    /**
-     * A person who already has a Proponent account is appointed Dean by reusing that
-     * account. The same address and password keep working, the account keeps the Proponent
-     * role, and only one account exists for the person.
-     */
+    /** An existing Proponent account is reused for the Dean appointment, keeping its role and credentials. */
     @Test
     void replacingWithAnExistingProponentAddsTheDeanRoleToThatAccount() throws Exception {
         createDean(COLLEGE);
@@ -267,11 +247,7 @@ class DeanReplacementTest {
         assertEquals(existing.getId(), active.get(0).getUserId());
     }
 
-    /**
-     * Both administrator screens read the same account. A rename in User Account Management
-     * must therefore be visible in the Dean Role Management list immediately, instead of the
-     * appointment's old snapshot being shown there.
-     */
+    /** A rename in User Account Management must show immediately in the Dean Role Management list. */
     @Test
     void deanRoleManagementShowsTheAccountsCurrentName() throws Exception {
         User dean = createDean(COLLEGE);
@@ -302,10 +278,8 @@ class DeanReplacementTest {
     }
 
     /**
-     * A Dean-only account whose appointment is revoked stays a Dean in the record: the
-     * account list reports Dean (Revoked), not Proponent, and no Proponent assignment is
-     * written. The Dean only disappears from the active role while its appointment
-     * remains visible as history.
+     * A revoked Dean-only account reports Dean (Revoked), not Proponent, and no Proponent
+     * assignment is written; the appointment remains visible as history.
      */
     @Test
     void aRevokedDeanOnlyAccountKeepsItsDeanHistoryAndGetsNoProponentRole() throws Exception {
@@ -344,8 +318,7 @@ class DeanReplacementTest {
         createDean(COLLEGE); // the sitting Dean
         User other = account(UserRoles.PROPONENT);
 
-        // Assigning a different account to the same college through the plain save route is
-        // refused: a college keeps one Dean, and replacement is the way to change them.
+        // The plain save route refuses a second Dean for the same college; replacement is the only path.
         mockMvc.perform(withToken(post("/api/users/deans"), adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -366,7 +339,6 @@ class DeanReplacementTest {
         User deanA = createDean(COLLEGE);
         User pending = account(UserRoles.PROPONENT, "PENDING", null);
 
-        // The candidate is not an approved account, so the replacement is refused...
         mockMvc.perform(withToken(post("/api/users/deans/replace"), adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -375,7 +347,6 @@ class DeanReplacementTest {
                 .andExpect(status().isBadRequest());
         entityManager.clear();
 
-        // ...and nothing changed: Dean A is still the active Dean of the college.
         assertEquals(UserRoles.DEAN,
                 userRepository.findById(deanA.getId()).orElseThrow().getRole());
         List<DeanAssignment> active = activeFor(COLLEGE);
@@ -414,13 +385,11 @@ class DeanReplacementTest {
                                 "userId", deanB.getId()))))
                 .andExpect(status().isOk());
 
-        // Default ("ACTIVE") view: only the sitting Dean.
         String activeBody = mockMvc.perform(withToken(get("/api/users/deans/assignments"), adminToken))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(activeBody.contains("\"status\":\"ACTIVE\""), "the current Dean is listed");
         assertFalse(activeBody.contains("\"status\":\"REVOKED\""), "the default view hides history");
 
-        // "ALL" view: current and former, the former still visible with its dates.
         String allBody = mockMvc
                 .perform(withToken(get("/api/users/deans/assignments?status=ALL"), adminToken))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -430,7 +399,6 @@ class DeanReplacementTest {
                 "the former appointment carries a revocation date");
         assertTrue(allBody.contains(deanA.getEmail()), "the former Dean is still visible by email");
 
-        // "REVOKED" view: the history only.
         String revokedBody = mockMvc
                 .perform(withToken(get("/api/users/deans/assignments?status=REVOKED"), adminToken))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -446,7 +414,6 @@ class DeanReplacementTest {
         User proponent = account(UserRoles.PROPONENT);
         User office = account(UserRoles.RPS_STAFF);
 
-        // The candidate list contains DEAN accounts only, and never the outgoing Dean.
         String body = mockMvc.perform(withToken(get("/api/users/deans/candidates"), adminToken)
                         .param("college", COLLEGE))
                 .andExpect(status().isOk())
@@ -458,7 +425,6 @@ class DeanReplacementTest {
         assertFalse(body.contains(proponent.getEmail()), "a non-DEAN account must be excluded");
         assertFalse(body.contains(office.getEmail()), "an unrelated role must be excluded");
 
-        // A non-DEAN account cannot become the replacement, even through a direct API call.
         for (Long id : new Long[] { proponent.getId(), office.getId() }) {
             mockMvc.perform(withToken(post("/api/users/deans/replace"), adminToken)
                             .contentType(MediaType.APPLICATION_JSON)
@@ -469,7 +435,6 @@ class DeanReplacementTest {
         }
         entityManager.clear();
 
-        // Nothing changed: the sitting Dean is still the active one (validation precedes writes).
         List<DeanAssignment> active = activeFor(COLLEGE);
         assertEquals(1, active.size(), "an invalid replacement must not change the assignment");
         assertEquals(sitting.getId(), active.get(0).getUserId());
@@ -481,8 +446,7 @@ class DeanReplacementTest {
         User deanA = createDean(COLLEGE);
         User deanB = deanCandidate();
 
-        // The request body may still carry old field names, but the service reads the
-        // college and designation from the stored appointment, not from the client.
+        // The service reads college and designation from the stored appointment, ignoring client fields.
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("assignmentId", activeFor(COLLEGE).get(0).getId());
         body.put("userId", deanB.getId());
@@ -567,11 +531,7 @@ class DeanReplacementTest {
         assertEquals(assignmentId, activeFor(COLLEGE).get(0).getId());
     }
 
-    /**
-     * The succession owns the outgoing Dean's pending work: every PENDING endorsement
-     * request routed to them moves to the replacement, while a decided request keeps its
-     * historical Dean and every other field is untouched.
-     */
+    /** Pending endorsements move to the replacement; decided requests keep their historical Dean. */
     @Test
     void replacingADeanTransfersTheOutgoingDeansPendingEndorsements() throws Exception {
         User deanA = createDean(COLLEGE);
@@ -620,11 +580,7 @@ class DeanReplacementTest {
                 "the appointment is still active");
     }
 
-    /**
-     * Manage Dean -> Replace Dean: the Create Dean Account form creates the incoming Dean
-     * and the succession is completed in the same call, so the account is never left as a
-     * second Dean beside the sitting one.
-     */
+    /** The Create Dean Account form completes creation and succession in one call. */
     @Test
     void creatingTheReplacementDeanCompletesTheSuccessionInOneStep() throws Exception {
         User outgoing = createDean(COLLEGE);
@@ -651,9 +607,7 @@ class DeanReplacementTest {
                 objectMapper.readTree(result.getResponse().getContentAsString());
         long incomingId = created.path("user").path("id").asLong();
 
-        // CreatedAccountResponse.of nulls the password on the returned entity. Inside this
-        // transactional test that entity is still managed, so flushing it as-is would hit the
-        // not-null column. Restore its hash first, then flush the whole succession and detach.
+        // The response nulls the password on a still-managed entity; restore it before flushing.
         User managedIncoming = entityManager.find(User.class, incomingId);
         managedIncoming.setPassword(passwordService.hash(
                 created.path("temporaryPassword").asText()));
@@ -669,12 +623,10 @@ class DeanReplacementTest {
         assertTrue(Boolean.TRUE.equals(incoming.getMustChangePassword()),
                 "the generated password must be changed at first login");
 
-        // Exactly one ACTIVE appointment, held by the new Dean.
         List<DeanAssignment> active = activeFor(COLLEGE);
         assertEquals(1, active.size(), "a college must hold exactly one active Dean");
         assertEquals(incomingId, active.get(0).getUserId());
 
-        // The outgoing appointment is history, and the outgoing account is preserved.
         List<DeanAssignment> revoked = revokedFor(COLLEGE);
         assertEquals(1, revoked.size(), "the previous appointment is kept as history");
         assertEquals(assignmentId, revoked.get(0).getId());
@@ -695,7 +647,6 @@ class DeanReplacementTest {
         assertEquals(1, replaced, "the succession is recorded in the audit trail");
     }
 
-    /** The replacement form cannot appoint the new Dean to a different college. */
     @Test
     void aCreatedReplacementCannotBeAssignedToAnotherCollege() throws Exception {
         User sitting = createDean(COLLEGE);
@@ -721,7 +672,6 @@ class DeanReplacementTest {
         assertEquals(sitting.getId(), active.get(0).getUserId());
     }
 
-    /** Creating the replacement is an administrator operation, like every Dean route. */
     @Test
     void onlyAnAdministratorMayCreateAReplacementDean() throws Exception {
         createDean(COLLEGE);
@@ -745,10 +695,8 @@ class DeanReplacementTest {
 
     private User createDean(String college) throws Exception {
         Map<String, Object> body = new LinkedHashMap<>();
-        // A distinct name per Dean: the same institutional address is now reused (the same
-        // person), so creating two Deans for two colleges needs two different people. The
-        // number sits in the given names so the surname stays a word (a digit-only surname
-        // would derive a temporary password shorter than the minimum).
+        // Same-institution address reuse requires distinct people; the number sits in the given
+        // names so a digit-only surname cannot derive an under-length temporary password.
         body.put("name", "Dean" + SEQUENCE.incrementAndGet() + " Villanueva");
         body.put("role", UserRoles.DEAN);
         body.put("designation", "Dean");
@@ -759,8 +707,7 @@ class DeanReplacementTest {
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isCreated())
                 .andReturn();
-        // Flush the new role assignment (an element collection, not an IDENTITY insert)
-        // before detaching; otherwise the following request would see no active role.
+        // Flush the role element collection before detaching so the next request sees it.
         entityManager.flush();
         entityManager.clear();
         long id = objectMapper.readTree(result.getResponse().getContentAsString())
@@ -768,10 +715,7 @@ class DeanReplacementTest {
         return userRepository.findById(id).orElseThrow();
     }
 
-    /**
-     * Restores the managed account's password after a response nulled it, then flushes.
-     * Only needed inside this test transaction; a real request's entity is already detached.
-     */
+    /** Restores the password nulled by a response before flushing; real requests already detach. */
     private void flushRestoringPassword(Long userId) {
         String stored = jdbcTemplate.queryForObject(
                 "SELECT password FROM users WHERE id = ?", String.class, userId);
@@ -803,7 +747,6 @@ class DeanReplacementTest {
                 .findByStatusAndAssignedCollegeIsNull(DeanAssignment.STATUS_REVOKED);
     }
 
-    /** An endorsement routed to a Dean for the test college. */
     private EndorsementRequest endorsement(User dean, String status) {
         EndorsementRequest request = new EndorsementRequest();
         request.setReferenceNumber("MSUN-ORPS-END-TEST-" + SEQUENCE.incrementAndGet());

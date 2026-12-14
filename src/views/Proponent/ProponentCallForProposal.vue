@@ -1,7 +1,6 @@
 <template>
   <div class="modal-backdrop">
     <div class="modal-container">
-      <!-- HEADER -->
       <header class="modal-header">
         <div class="header-left">
           <h2>Submit New Proposal</h2>
@@ -12,15 +11,13 @@
         </div>
       </header>
 
-      <!-- PROGRESS BAR (4 steps: this page is the new first step) -->
       <div class="progress-bar">
         <div class="progress-step active">
           <span class="step-number">1</span>
           <span class="step-label">Call for Proposal</span>
         </div>
         <div class="progress-line"></div>
-        <!-- The remaining steps are only reachable through a selected call, so they
-             are shown but not clickable here. -->
+        <!-- Later steps become reachable only after selecting a call. -->
         <div class="progress-step">
           <span class="step-number">2</span>
           <span class="step-label">Proposal Details</span>
@@ -37,31 +34,26 @@
         </div>
       </div>
 
-      <!-- BODY -->
       <div class="modal-body">
         <div class="call-head">
           <h3 class="call-title">{{ CALL_FOR_PROPOSAL_TITLE }}</h3>
           <p class="call-instruction">{{ CALL_FOR_PROPOSAL_INSTRUCTION }}</p>
         </div>
 
-        <!-- LOADING -->
         <div v-if="loading" class="state-card">
           <span class="spinner" aria-hidden="true"></span>
           <p>Loading calls for proposals…</p>
         </div>
 
-        <!-- LOAD FAILURE -->
         <div v-else-if="error" class="state-card state-error">
           <p>{{ error }}</p>
           <button class="btn-secondary" @click="loadCalls">Try again</button>
         </div>
 
-        <!-- EMPTY STATE -->
         <div v-else-if="calls.length === 0" class="state-card">
           <p>{{ NO_AVAILABLE_CALLS_MESSAGE }}</p>
         </div>
 
-        <!-- OPEN AND SCHEDULED CALLS -->
         <div v-else class="call-grid">
           <article
             v-for="call in calls"
@@ -78,8 +70,6 @@
             <h4 class="call-card-title">{{ call.name }}</h4>
 
             <dl class="call-meta">
-              <!-- A scheduled call shows when it opens, so the proponent knows when
-                   to come back. -->
               <div v-if="isScheduled(call)" class="call-meta-row">
                 <dt>{{ CALL_OPENING_LABEL }}</dt>
                 <dd class="call-opening">{{ callOpeningLabel(call) }}</dd>
@@ -94,13 +84,10 @@
               </div>
             </dl>
 
-            <!-- Only the information the call actually carries is shown. -->
             <p v-if="call.additionalAnnouncement" class="call-description">
               {{ call.additionalAnnouncement }}
             </p>
 
-            <!-- Enabled while the submission window is open; disabled (and explained
-                 below) while the call is still scheduled. -->
             <button
               class="btn-primary call-select"
               :disabled="!isOpen(call)"
@@ -117,7 +104,6 @@
         <p v-if="selectionError" class="selection-error">{{ selectionError }}</p>
       </div>
 
-      <!-- FOOTER -->
       <footer class="modal-footer">
         <button class="btn-secondary" @click="close">Cancel</button>
       </footer>
@@ -151,19 +137,10 @@ import {
 } from '@/utils/callForProposal'
 
 /**
- * Step 1 of the Create Proposal workflow: the Calls for Proposal a proponent can see.
- *
- * The list comes from the existing Proposal Announcement data
- * (GET /api/proposal-announcements/available), which the backend already narrows to
- * the published calls a proponent may act on: the ones that are open for submissions
- * right now and the ones that open later (scheduled). Drafts, closed, cancelled and
- * past-deadline calls are never returned. Nothing is hardcoded: the cards show the
- * saved title, opening date, deadline and submission period, and the status comes
- * from the same rule the rest of RPIS uses (src/utils/announcementStatus.js).
- *
- * A scheduled call is displayed with a disabled "Apply to This Call" button and the
- * date its applications open; only an open call can be selected, and the backend
- * re-validates the selected call when the proposal is created or submitted.
+ * Step 1 of Create Proposal: GET /api/proposal-announcements/available returns only
+ * published open/scheduled calls (drafts, closed, cancelled, past-deadline excluded),
+ * with status from announcementStatus.js. Only open calls are selectable; the backend
+ * re-validates the selected call on create/submit.
  */
 const emit = defineEmits(['select', 'close'])
 
@@ -172,17 +149,14 @@ const error = ref('')
 const selectionError = ref('')
 const calls = ref([])
 
-/** Draft / Scheduled / Open / Closed, from the saved status plus the saved dates. */
 const statusOf = (call) => announcementStatus(call)
 
 const isOpen = (call) => isCallOpen(call)
 const isScheduled = (call) => isCallScheduled(call)
 
 /**
- * Loads the open and upcoming calls. A call that is no longer listable (for example
- * the deadline passed while the page was open) is dropped instead of being shown as
- * selectable, and the order is the page order: open calls first, then the upcoming
- * ones by opening date.
+ * Loads listable open/upcoming calls in display order (open first, then upcoming by
+ * opening date), dropping calls that are no longer listable.
  */
 async function loadCalls() {
   loading.value = true
@@ -201,11 +175,7 @@ async function loadCalls() {
   }
 }
 
-/**
- * Hands the selected call to the workflow. The call is re-checked first, so a call
- * that is not open (still scheduled, closed in the meantime) can never be carried
- * into the proposal form.
- */
+/** Re-checks the call so a non-open call can never be carried into the proposal form. */
 function selectCall(call) {
   const selected = selectableCall(call)
   if (!selected) {
@@ -223,7 +193,6 @@ function close() {
   emit('close')
 }
 
-// Escape closes the step, like the other dialogs in the application.
 function onKeydown(event) {
   if (event.key === 'Escape') close()
 }
@@ -239,11 +208,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* ============================================================
-   Step 1 - Call for Proposal
-   The modal chrome (backdrop, container, header, progress bar, footer) mirrors the
-   existing Create Proposal steps so the workflow looks like one form.
-   ============================================================ */
+/* Modal chrome mirrors the Create Proposal steps so the workflow looks like one form. */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -320,7 +285,6 @@ onBeforeUnmount(() => {
   color: #475569;
 }
 
-/* ===== PROGRESS BAR ===== */
 .progress-bar {
   display: flex;
   align-items: center;
@@ -376,7 +340,6 @@ onBeforeUnmount(() => {
   margin: 0 12px;
 }
 
-/* ===== BODY ===== */
 .modal-body {
   padding: 24px 28px;
   overflow-y: auto;
@@ -401,7 +364,6 @@ onBeforeUnmount(() => {
   color: #475569;
 }
 
-/* ===== OPEN CALL CARDS ===== */
 .call-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -497,7 +459,7 @@ onBeforeUnmount(() => {
   font-size: var(--ui-font-small);
   line-height: var(--ui-line-body);
   color: #475569;
-  /* The saved announcement text can be long: keep the cards the same height. */
+  /* Clamp long announcement text so cards stay the same height. */
   display: -webkit-box;
   -webkit-line-clamp: 4;
   line-clamp: 4;
@@ -513,8 +475,6 @@ onBeforeUnmount(() => {
   padding: 10px 16px;
 }
 
-/* An upcoming call cannot be applied to yet: the button is visibly unavailable and
-   the line under it says when applications open. */
 .call-select:disabled {
   background: #e2e8f0;
   color: #94a3b8;
@@ -536,7 +496,6 @@ onBeforeUnmount(() => {
   font-weight: var(--ui-weight-semibold);
 }
 
-/* An upcoming card keeps the same shape, with a quieter border. */
 .call-card--scheduled {
   border-color: #fed7aa;
 }
@@ -552,7 +511,6 @@ onBeforeUnmount(() => {
   font-weight: var(--ui-weight-medium);
 }
 
-/* ===== LOADING / ERROR / EMPTY STATES ===== */
 .state-card {
   display: flex;
   flex-direction: column;
@@ -593,7 +551,6 @@ onBeforeUnmount(() => {
   }
 }
 
-/* ===== FOOTER ===== */
 .modal-footer {
   display: flex;
   justify-content: flex-end;
@@ -626,9 +583,6 @@ onBeforeUnmount(() => {
   transition: all 0.15s;
 }
 
-/* ===== SMALL SCREENS =====
-   The step indicator wraps, the cards become a single column and the actions keep
-   the modal width (no horizontal overflow). */
 @media (max-width: 760px) {
   .modal-backdrop {
     padding: 12px;
@@ -659,16 +613,8 @@ onBeforeUnmount(() => {
   }
 }
 
-/* ===========================================================================
-   Dark theme
-   ---------------------------------------------------------------------------
-   base.css repaints broad surfaces with !important, but an <article> (the call
-   card) is not in that list: it keeps its white sheet while the forced light
-   body text turns nearly invisible. The card surfaces are restated here from
-   the shared tokens, and the few colours base.css never reaches (definition
-   values, deadline notices, disabled actions) are set explicitly. Geometry and
-   the status badge tones (assets/status.css) are untouched.
-   =========================================================================== */
+/* Dark theme: base.css repaints broad surfaces with !important but not <article>,
+   so card surfaces and unreached colours are restated from shared tokens. */
 @media (prefers-color-scheme: dark) {
   .call-title,
   .call-card-title {

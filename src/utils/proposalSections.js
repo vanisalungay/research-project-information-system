@@ -1,11 +1,6 @@
 /**
- * proposalSections.js
- * Central definition of the numbered proposal sections.
- *
- * The same numbering and titles are used by the proposal form
- * (ProponentSubmitProp.vue), the Revision Page (ProponentSubmitRev.vue) and the
- * backend ProposalSectionCatalog, so a reviewer's remark always refers to the
- * same part of the proposal on every screen.
+ * Numbered proposal sections shared with ProponentSubmitProp.vue, ProponentSubmitRev.vue
+ * and the backend ProposalSectionCatalog, so remarks refer to the same section everywhere.
  */
 
 export const PROPOSAL_SECTIONS = [
@@ -55,8 +50,7 @@ export function normalizeSectionKey(key) {
 
 /**
  * Flattens a `GET /api/proposals/{id}/section-remarks` response into
- * `{ '12': [remark, ...] }` for the currently active revision round, so each
- * remark can be rendered beside its own section.
+ * `{ '12': [remark, ...] }` for the active revision round.
  */
 export function activeRemarksBySection(response) {
   const map = {}
@@ -80,10 +74,7 @@ export function previousRounds(response) {
   return (response?.rounds || []).filter((round) => !round.active)
 }
 
-/**
- * Converts the editor's `{ '12': 'remark' }` map into the API payload shape
- * (`[{ sectionKey, sectionLabel, remark }]`), dropping empty entries.
- */
+/** Converts `{ '12': 'remark' }` into `[{ sectionKey, sectionLabel, remark }]`, dropping empty entries. */
 export function toSectionRemarkPayload(map) {
   return Object.entries(map || {})
     .map(([key, value]) => ({

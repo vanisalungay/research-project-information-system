@@ -1,23 +1,9 @@
 /**
- * proponentQuarterlyReportEntry.test.js
- * ---------------------------------------------------------------------------
- * Guards for the placement, destination and eligibility of the "Create
- * Quarterly Report" action.
- *
- * The action belongs to exactly two places in the proponent interface:
- *   - Project Details, beside Download;
- *   - Proposal Monitoring, beside View Details.
- * It must not appear on the My Projects dashboard. Both places open the existing
- * Quarterly Progress Reports overview through one shared launcher, which reads
- * the one eligibility rule (utils/quarterlyReport.js): approved for
- * implementation AND an issued Special Order. The overview page resolves the
- * next required stage itself; only its Start Quarterly Report button opens the
- * report form. The backend validates the same rule again.
- *
- * The pages are validated at the source level, the technique the other guard
- * tests use, because they import Vite `?inline` assets Node cannot resolve.
- *
- * Run with: npm test
+ * Guards placement, destination and eligibility of "Create Quarterly Report": Project
+ * Details and Proposal Monitoring via one shared launcher, never My Projects. The launcher
+ * reads the shared eligibility rule (approved for implementation + issued Special Order);
+ * the overview resolves the next stage and the backend revalidates. Scanned at source level
+ * because pages import Vite `?inline` assets Node cannot resolve.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -29,43 +29,32 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * The three dynamically managed templates: each Dean's endorsement letter template,
- * the institutional Line-Item Budget form, and the institutional Special Order form.
+ * The three dynamically managed templates: each Dean's endorsement letter template, the
+ * institutional Line-Item Budget form, and the institutional Special Order form.
  *
- * <h2>Scope and authorization</h2>
- * A template's identity is {@code template_type + owner_key}. The LIB and Special Order
- * templates are institutional ({@code INSTITUTIONAL}); the endorsement template is
- * per-Dean ({@code USER:<id>}), so one Dean replacing theirs never touches another's.
- * The role checks live here and not only in the frontend: a Dean can only manage their
- * own endorsement template, the RPS Administrator alone the LIB, the Chancellor's Office
- * alone the Special Order. Viewing is the same as managing for the endorsement and SO
- * templates; the LIB form is readable by any authenticated account because every
- * Proponent has to download it.
+ * <p>Identity is {@code template_type + owner_key}: LIB and Special Order are
+ * {@code INSTITUTIONAL}; endorsement is per-Dean ({@code USER:<id>}). Role checks live
+ * here, not only in the frontend: a Dean manages only their own endorsement template, the
+ * RPS Administrator alone the LIB, the Chancellor's Office alone the Special Order; the
+ * LIB is readable by any authenticated account because every Proponent downloads it.
  *
- * <h2>Versioning</h2>
- * A replacement deactivates the current row and inserts the next version in one locked
- * transaction, so a scope never has two active versions and the superseded file is
- * never deleted or overwritten. Previously issued documents do not reference this table
- * at all: issued endorsement letters keep their own stored files and versions, completed
- * LIB uploads hang off the proposal, and issued Special Orders keep their own
- * {@code soFilePath}. Replacing a template therefore cannot change any of them.
+ * <p>A replacement deactivates the current row and inserts the next version in one locked
+ * transaction, so a scope never has two active versions and superseded files are never
+ * deleted or overwritten. Issued documents do not reference this table (endorsement
+ * letters keep their own files/versions, LIB uploads hang off the proposal, Special Orders
+ * keep their own {@code soFilePath}), so replacing a template cannot change them.
  *
- * <h2>Initial upload</h2>
- * A scope starts empty: nothing is seeded on read. The authorized user uploads the
- * initial PDF, which becomes version 1 and the active template. The active template is
- * only reported when its stored file is actually accessible, so a row whose file has
- * disappeared is treated as "no active template" (the manager can upload a new one)
- * instead of surfacing an opaque preview failure.
+ * <p>A scope starts empty (nothing seeded on read); the upload becomes version 1. A row
+ * whose stored file has disappeared is treated as "no active template" so the manager can
+ * upload a replacement instead of hitting an opaque preview failure.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class DocumentTemplateService {
 
-    /** The upload ceiling shared by all three templates. */
     public static final long MAX_FILE_SIZE_BYTES = 10L * 1024 * 1024;
 
-    /** The scope key of the two institutional templates. */
     public static final String INSTITUTIONAL = "INSTITUTIONAL";
 
     private static final String PDF = "application/pdf";
@@ -77,9 +66,6 @@ public class DocumentTemplateService {
     private final UserRepository userRepository;
     private final TransactionTemplate transactionTemplate;
 
-    // ==================== READ ====================
-
-    /** Every template the caller may see. */
     public List<DocumentTemplateResponse> listVisible() {
         Long userId = currentUser.requireUserId();
         String role = currentUser.getRole();
@@ -100,7 +86,6 @@ public class DocumentTemplateService {
         return responses;
     }
 
-    /** One template scope with its version history. */
     public DocumentTemplateResponse get(DocumentTemplateType type) {
         return get(type, currentUser.requireUserId());
     }
@@ -112,9 +97,8 @@ public class DocumentTemplateService {
                 .findByTemplateTypeAndOwnerKeyOrderByVersionNumberDesc(type, scope.ownerKey());
         DocumentTemplateResponse response = DocumentTemplateResponse.of(type, scope.ownerKey(),
                 active, all.size(), canManage(type, currentUser.getRole()));
-        // A scope with an active version whose stored PDF is gone is not an empty scope:
-        // it is reported as a retrieval problem, so the screen shows the error and (for a
-        // manager) the replacement action instead of pretending no template exists.
+        // A missing active file is a retrieval problem, not an empty scope, so the screen
+        // shows the error (and a manager's replacement action).
         if (active != null && !uploadStorage.exists(active.getStoredPath())) {
             log.warn("The active template {} version {} points at a missing file {}.", type,
                     active.getVersionNumber(), active.getStoredPath());
@@ -124,7 +108,6 @@ public class DocumentTemplateService {
         return response;
     }
 
-    /** The active file, for preview ({@code download=false}) and download. */
     public StoredTemplate openActive(DocumentTemplateType type) {
         Scope scope = scopeForView(type, currentUser.requireUserId());
         DocumentTemplateVersion active = activeRow(type, scope.ownerKey());
@@ -133,8 +116,7 @@ public class DocumentTemplateService {
                     "No active " + type.getLabel() + " template has been uploaded yet.");
         }
         if (!uploadStorage.exists(active.getStoredPath())) {
-            // Situation C: the record exists but the file does not. Say so - never let it
-            // read as "nothing uploaded yet", and never invent an empty state.
+            // The record exists but the file does not: say so, never report an empty scope.
             log.warn("The active template {} version {} points at a missing file {}.", type,
                     active.getVersionNumber(), active.getStoredPath());
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, missingFileMessage(type));
@@ -148,7 +130,6 @@ public class DocumentTemplateService {
                 + " and contact the system administrator if it persists.";
     }
 
-    /** A preserved older version, still readable after many replacements. */
     public StoredTemplate openVersion(DocumentTemplateType type, Integer versionNumber) {
         Scope scope = scopeForView(type, currentUser.requireUserId());
         DocumentTemplateVersion version = repository
@@ -159,16 +140,11 @@ public class DocumentTemplateService {
         return open(version);
     }
 
-    // ==================== REPLACE ====================
-
     /**
-     * Replaces the active template of a scope with a new, validated PDF.
-     *
-     * <p>The file is validated before anything is stored or changed: a missing or
-     * non-PDF upload, one over 10 MB, an unreadable, encrypted or multi-page file, or -
-     * for the endorsement template - a page that is not a single upright A4 sheet is
-     * refused with an explanation and no change is made. The previous version stays on
-     * disk and in the history, marked inactive.</p>
+     * Replaces the active template of a scope with a validated PDF. Validation runs before
+     * any change: missing/non-PDF, over 10 MB, unreadable, encrypted, multi-page, or (for
+     * endorsement) not a single upright A4 page is refused. The prior version remains on
+     * disk and in history, marked inactive.
      */
     public DocumentTemplateResponse replace(DocumentTemplateType type, MultipartFile file) {
         Scope scope = scopeForManage(type, currentUser.requireUserId());
@@ -233,16 +209,10 @@ public class DocumentTemplateService {
         return get(type, uploaderId);
     }
 
-    // ==================== ISSUANCE ====================
-
     /**
-     * The bytes of the Dean's active custom endorsement template, or {@code null} when
-     * they have none (or still have the system default), in which case the built-in
-     * layout is used exactly as before.
-     *
-     * <p>This is a read-only path used while issuing an endorsement letter: it never
-     * seeds a row, and a storage or database problem falls back to the built-in layout
-     * with a warning rather than blocking the endorsement.</p>
+     * The bytes of the Dean's active custom endorsement template, or {@code null} for none
+     * or the system default (built-in layout). Read-only while issuing: never seeds a row;
+     * storage/database problems fall back to the built-in layout with a warning.
      */
     public byte[] activeDeanTemplate(Long deanId) {
         if (deanId == null) {
@@ -263,8 +233,6 @@ public class DocumentTemplateService {
             return null;
         }
     }
-
-    // ==================== SCOPES AND ROLES ====================
 
     private record Scope(String ownerKey, Long userId) {
     }
@@ -324,12 +292,9 @@ public class DocumentTemplateService {
         return new ResponseStatusException(HttpStatus.FORBIDDEN, message);
     }
 
-    // ==================== ACTIVE TEMPLATE ====================
-
     /**
-     * The active row of the scope, whatever the state of its file. Callers decide how to
-     * report a row whose stored file is missing: an empty scope and an orphaned active
-     * version are different situations and must not share the empty-state message.
+     * The active row regardless of file state; callers must distinguish an empty scope
+     * from an orphaned active version.
      */
     private DocumentTemplateVersion activeRow(DocumentTemplateType type, String ownerKey) {
         return repository
@@ -337,8 +302,6 @@ public class DocumentTemplateService {
                         ownerKey)
                 .orElse(null);
     }
-
-    // ==================== VALIDATION ====================
 
     /** Checks the upload and returns its bytes; every failure is a readable 400. */
     private byte[] validate(MultipartFile file, DocumentTemplateType type) {
@@ -448,8 +411,6 @@ public class DocumentTemplateService {
         cleaned = cleaned.substring(cleaned.lastIndexOf('/') + 1).trim();
         return cleaned.isEmpty() ? "template.pdf" : cleaned;
     }
-
-    // ==================== FILE ACCESS ====================
 
     public record StoredTemplate(String storedLocation, String downloadName, String contentType,
             UploadStorage.StoredUpload stored) {

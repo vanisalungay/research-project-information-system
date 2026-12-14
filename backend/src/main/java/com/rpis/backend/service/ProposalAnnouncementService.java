@@ -40,22 +40,13 @@ public class ProposalAnnouncementService {
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("MMMM d, yyyy");
 
-    /**
-     * Statuses proponents actually see (mirrors {@code src/utils/announcementStatus.js}
-     * through {@link AnnouncementStatus}): a stored ACTIVE announcement is
-     * <em>Scheduled</em> until its start date arrives, <em>Open</em> while today is
-     * inside its window, and <em>Closed</em> once the window has passed. Only OPEN and
-     * CLOSED are eligible for the "announcement updated" notification.
-     */
+    // Stored ACTIVE maps to Scheduled/Open/Closed via AnnouncementStatus (mirrors
+    // src/utils/announcementStatus.js); only OPEN and CLOSED are update-notification eligible.
     private static final String DISPLAY_SCHEDULED = AnnouncementStatus.DISPLAY_SCHEDULED;
     private static final String DISPLAY_OPEN = AnnouncementStatus.DISPLAY_OPEN;
     private static final String DISPLAY_CLOSED = AnnouncementStatus.DISPLAY_CLOSED;
 
-    // ==================== READ ====================
-
     public List<ProposalAnnouncement> getAllAnnouncements() {
-        // Newest first: Start Date descending, then creation order (most recently
-        // created first) so announcements sharing a start date stay predictable.
         List<ProposalAnnouncement> announcements =
                 announcementRepository.findAllByOrderByStartDateDescCreatedAtDescIdDesc();
 
@@ -76,10 +67,8 @@ public class ProposalAnnouncementService {
     }
 
     /**
-     * Read-only Call for Proposals details for the Proponent view that a notification
-     * opens. Draft announcements are still being prepared by RPS/OVCRIGE and are never
-     * visible to proponents anywhere else in RPIS, so they are reported as not found
-     * rather than exposed.
+     * Read-only Proponent view of a Call for Proposals. Drafts are never visible to
+     * proponents and are reported as not found.
      *
      * @throws NoSuchElementException when the announcement does not exist or is a draft
      */
@@ -88,17 +77,15 @@ public class ProposalAnnouncementService {
         if (ProposalAnnouncement.STATUS_DRAFT.equals(announcement.getStatus())) {
             throw new NoSuchElementException("Proposal announcement not found: " + id);
         }
-        // The read-only Proponent view also carries the recorded history of the
-        // significant published changes (oldest first), so a deadline extension never
-        // hides the original deadline and every earlier announcement stays reviewable.
+        // Carries recorded change history oldest-first so earlier deadlines stay reviewable.
         announcement.setUpdates(
                 announcementUpdateRepository.findByAnnouncementIdOrderByCreatedAtAscIdAsc(id));
         return announcement;
     }
 
     /**
-     * Authoritative gatekeeper check: the announcement currently accepting submissions is
-     * the one with status ACTIVE whose [startDate, endDate] range contains today.
+     * Authoritative gatekeeper check: ACTIVE announcement whose [startDate, endDate]
+     * contains today.
      *
      * @throws NoSuchElementException when no announcement is currently active
      */
@@ -119,11 +106,6 @@ public class ProposalAnnouncementService {
                 .isPresent();
     }
 
-    /**
-     * Returns the announcement currently accepting submissions, or {@code null} when
-     * there is no active announcement. Used by the proposal save flow so the proposal
-     * can be associated with the active submission window.
-     */
     public ProposalAnnouncement getActiveAnnouncementOrNull() {
         LocalDate today = LocalDate.now();
         return announcementRepository
@@ -133,13 +115,9 @@ public class ProposalAnnouncementService {
     }
 
     /**
-     * Every Call for Proposal a proponent can currently respond to: status ACTIVE and
-     * today inside [startDate, endDate], newest window first. This is the same rule the
-     * submission gatekeeper applies ({@link #getActiveAnnouncementOrNull()}), returned
-     * as a list because more than one call may be open at the same time.
-     * <p>
-     * Drafts, scheduled (start date still ahead), closed and past-deadline calls are
-     * never part of the result, so the proponent can only pick a genuinely open call.
+     * Every ACTIVE call with today inside [startDate, endDate], newest window first.
+     * Uses the same rule as {@link #getActiveAnnouncementOrNull()}, returned as a list
+     * because multiple calls may be open simultaneously.
      */
     public List<ProposalAnnouncement> getOpenAnnouncements() {
         LocalDate today = LocalDate.now();
@@ -149,16 +127,9 @@ public class ProposalAnnouncementService {
     }
 
     /**
-     * The Calls for Proposal the first step of the Create Proposal workflow shows: the
-     * ones that are open for submissions right now and the published ones that open
-     * later (scheduled). Both are real saved records - the page never invents a call.
-     * <p>
-     * Only status ACTIVE counts (an administrator's DRAFT or CLOSED call stays hidden
-     * even when its dates would allow submissions), and a call whose deadline has
-     * passed is never returned. Order: the open calls first (newest submission window
-     * first, exactly as {@link #getOpenAnnouncements()} returns them), then the
-     * upcoming calls by their opening date, earliest first - so the call a proponent
-     * can apply to right now is always at the top.
+     * Calls shown by the Create Proposal first step: open now first (newest window
+     * first), then scheduled calls by opening date. Only ACTIVE calls count; expired
+     * and draft/closed calls are excluded.
      */
     public List<ProposalAnnouncement> getAvailableAnnouncements() {
         LocalDate today = LocalDate.now();
@@ -169,8 +140,6 @@ public class ProposalAnnouncementService {
         List<ProposalAnnouncement> open = new ArrayList<>();
         List<ProposalAnnouncement> scheduled = new ArrayList<>();
         for (ProposalAnnouncement announcement : published) {
-            // "Open" is exactly the rule the submission gatekeeper uses; anything that
-            // has not started yet is upcoming.
             if (DISPLAY_OPEN.equals(displayStatus(announcement, today))) {
                 open.add(announcement);
             } else if (DISPLAY_SCHEDULED.equals(displayStatus(announcement, today))) {
@@ -190,11 +159,8 @@ public class ProposalAnnouncementService {
     }
 
     /**
-     * Every published Call for Proposal a Proponent may view on the full listing page:
-     * open, scheduled and closed. Only ACTIVE (published) calls are returned; drafts and
-     * cancelled calls remain hidden. The order is the one the page shows: calls open now
-     * first (newest window first), then scheduled calls by opening date, then closed
-     * calls with the most recently closed first.
+     * Every ACTIVE call for the Proponent listing: open now (newest first), then
+     * scheduled by opening date, then closed with most recently closed first.
      */
     public List<ProposalAnnouncement> getProponentCalls() {
         LocalDate today = LocalDate.now();
@@ -231,10 +197,8 @@ public class ProposalAnnouncementService {
     }
 
     /**
-     * The Call for Proposal the proponent selected in the Create Proposal workflow. It
-     * must still be open for submissions - the exact rule the UI shows and the
-     * submission gatekeeper enforces - so a proposal can never be created or submitted
-     * against a call that closed (or has not opened) in the meantime.
+     * The Call for Proposal selected in Create Proposal, which must still be open (same
+     * rule as the submission gatekeeper).
      *
      * @throws IllegalArgumentException when the call does not exist
      * @throws IllegalStateException    when the call is not open for submissions
@@ -250,19 +214,11 @@ public class ProposalAnnouncementService {
         return announcement;
     }
 
-    // ==================== CREATE ====================
-
     @Transactional
     public ProposalAnnouncement createAnnouncement(ProposalAnnouncementRequest request) {
         return createAnnouncement(request, null);
     }
 
-    /**
-     * Creates a Call for Proposal on behalf of the given administrator. The actor is
-     * only used to attribute the recorded update-history entry when the call is created
-     * already published (ACTIVE); pass {@code null} when there is no authenticated
-     * actor (for example background/backfill work).
-     */
     @Transactional
     public ProposalAnnouncement createAnnouncement(ProposalAnnouncementRequest request, Long actorId) {
         validateRequest(request);
@@ -277,22 +233,16 @@ public class ProposalAnnouncementService {
         announcement.setName(name);
         announcement.setStartDate(request.getStartDate());
         announcement.setEndDate(request.getEndDate());
-        // Newly created announcements default to ACTIVE so RPS Staff do not need to
-        // manually select Active when opening a new submission window.
+        // Defaults to ACTIVE when status is omitted.
         String status = (request.getStatus() == null || request.getStatus().trim().isEmpty())
                 ? ProposalAnnouncement.STATUS_ACTIVE
                 : normalizeStatus(request.getStatus());
         announcement.setStatus(status);
 
-        // Priority agendas are optional: an announcement may be created with none
-        // selected, and only the keys of the currently active Priority Agenda items are
-        // persisted. The allowed keys come from the master data (section 05), so a
-        // framework an administrator configures is selectable here without a code change.
+        // Only active master-data agenda keys are persisted; none is allowed.
         announcement.setPriorityAgendas(ProposalAnnouncementCatalog.normalizeProgramKeys(
                 request.getPriorityAgendas(), new ArrayList<>(priorityAgendaService.activeAgendaKeys())));
-        // A brand-new announcement starts from the standard reminder set; when the
-        // client sends an explicit selection (including an empty one) that selection
-        // is stored exactly as sent.
+        // Missing reminderIds use defaults; an explicit selection (even empty) is kept.
         announcement.setReminderIds(ProposalAnnouncementCatalog.normalizeReminderIds(
                 request.getReminderIds() == null
                         ? ProposalAnnouncementCatalog.defaultReminderIds()
@@ -303,12 +253,9 @@ public class ProposalAnnouncementService {
 
         ProposalAnnouncement saved = announcementRepository.save(announcement);
 
-        // Notify all proponents when an announcement is created directly as ACTIVE.
         if (ProposalAnnouncement.STATUS_ACTIVE.equals(saved.getStatus())) {
             notifyAllProponents(saved);
-            // A published call records its publication (with the original submission
-            // window) so a later deadline extension can be reviewed against it. A draft
-            // is not published yet and records nothing.
+            // Published calls record publication so later deadline changes are reviewable.
             recordUpdate(saved, ProposalAnnouncementUpdate.TYPE_PUBLISHED,
                     null, null, null, null, actorId);
         }
@@ -322,22 +269,15 @@ public class ProposalAnnouncementService {
         return saved;
     }
 
-    // ==================== UPDATE ====================
-
     @Transactional
     public ProposalAnnouncement updateAnnouncement(Long id, ProposalAnnouncementUpdateRequest request) {
         return updateAnnouncement(id, request, null);
     }
 
     /**
-     * Updates an existing Call for Proposal on behalf of the given administrator.
-     *
-     * <p>Only the submission window (start and end date) and the status are applied. The
-     * announcement name, its RIIDE priority agenda, its announcement reminders and its
-     * additional announcement are part of the published call and keep their stored values:
-     * they are not even declared in {@link ProposalAnnouncementUpdateRequest}, so a client
-     * that sends them cannot reach them. The actor is only used to attribute the recorded
-     * update-history entry; pass {@code null} when there is no authenticated actor.</p>
+     * Updates only the submission window, status and funding program (restricted fields
+     * are not declared in {@link ProposalAnnouncementUpdateRequest}). actorId attributes
+     * the update-history entry; may be {@code null}.
      */
     @Transactional
     public ProposalAnnouncement updateAnnouncement(Long id, ProposalAnnouncementUpdateRequest request, Long actorId) {
@@ -347,20 +287,14 @@ public class ProposalAnnouncementService {
             throw new IllegalArgumentException("Request body is required.");
         }
 
-        // Snapshot the persisted state before the edit. Eligibility for the
-        // "announcement updated" notification depends on the status proponents saw
-        // BEFORE the change (a Scheduled call is never eligible, even when the saved
-        // status becomes ACTIVE or CLOSED), and on whether anything actually changed.
+        // Snapshot before edit: update-notification eligibility depends on the status
+        // proponents saw before the change and on whether anything significant changed.
         LocalDate today = LocalDate.now();
         String previousStatus = announcement.getStatus();
         String previousDisplayStatus = displayStatus(announcement, today);
         LocalDate previousStartDate = announcement.getStartDate();
         LocalDate previousEndDate = announcement.getEndDate();
 
-        // A field the update does not carry keeps the value already stored, so a client can
-        // send only the part it changes (for example only the new deadline, or only the
-        // status) without repeating the whole announcement. The resulting submission window
-        // is validated as a whole with the same date rule the creation form uses.
         LocalDate newStartDate = request.getStartDate() != null
                 ? request.getStartDate()
                 : previousStartDate;
@@ -369,18 +303,13 @@ public class ProposalAnnouncementService {
                 : previousEndDate;
         validateWindow(newStartDate, newEndDate);
 
-        // An update that carries no status keeps the stored one; it never falls back to the
-        // create-time default.
         String requestedStatus = request.getStatus();
         String newStatus = (requestedStatus == null || requestedStatus.isBlank())
                 ? announcement.getStatus()
                 : normalizeStatus(requestedStatus);
 
-        // Only the permitted fields are written. Every restricted field keeps the value it
-        // was saved with. The funding program is part of the allow-list because a call can
-        // be created with the wrong program and an administrator must be able to correct
-        // it; correcting it only changes which official endorsement letter the call may
-        // use, never the stored submission window.
+        // Funding program is editable to fix a wrong call type; it affects only which
+        // endorsement letter the call may use.
         announcement.setStartDate(newStartDate);
         announcement.setEndDate(newEndDate);
         announcement.setStatus(newStatus);
@@ -396,10 +325,7 @@ public class ProposalAnnouncementService {
         boolean statusChanged = !Objects.equals(previousStatus, saved.getStatus());
         boolean significantChange = deadlineChanged || openingChanged || statusChanged;
 
-        // Record the significant published change (if any) so the Proponent Side keeps the
-        // previous values next to the new ones (for example the deadline an extension
-        // replaced). Only published calls record history: editing a draft is not visible to
-        // proponents yet, and its publication is recorded when it becomes ACTIVE.
+        // Only published calls record history; draft edits stay hidden until publication.
         boolean wasPublished = !ProposalAnnouncement.STATUS_DRAFT.equals(previousStatus);
         boolean isPublished = !ProposalAnnouncement.STATUS_DRAFT.equals(saved.getStatus());
         boolean publishedNow = !wasPublished && isPublished;
@@ -411,18 +337,14 @@ public class ProposalAnnouncementService {
                     null, actorId);
         }
 
-        // Notify all proponents only on the transition into ACTIVE so re-saving an
-        // already-active announcement never sends duplicate notifications.
+        // Notify only on transition into ACTIVE to avoid duplicate notifications.
         if (ProposalAnnouncement.STATUS_ACTIVE.equals(newStatus)
                 && !ProposalAnnouncement.STATUS_ACTIVE.equals(previousStatus)) {
             notifyAllProponents(saved);
         }
 
-        // Existing Open / Closed calls: one notification per eligible proponent when the
-        // edit actually changed something (the submission window or the status). A
-        // Scheduled call that has just opened is notified with the specific "now open"
-        // message. This runs after the save inside the same transaction, so a rejected or
-        // rolled-back update never notifies anyone.
+        // Notify Open/Closed calls on significant change, and Scheduled calls that just
+        // opened. Runs after save in the same transaction so rollbacks notify no one.
         boolean scheduledToOpen = DISPLAY_SCHEDULED.equals(previousDisplayStatus)
                 && DISPLAY_OPEN.equals(newDisplayStatus);
         if ((isOpenOrClosed(previousDisplayStatus) && significantChange) || scheduledToOpen) {
@@ -447,10 +369,6 @@ public class ProposalAnnouncementService {
         return activateAnnouncement(id, null);
     }
 
-    /**
-     * Explicit activation on behalf of the given administrator: sets the announcement to
-     * ACTIVE, records the publication and notifies all proponents.
-     */
     @Transactional
     public ProposalAnnouncement activateAnnouncement(Long id, Long actorId) {
         ProposalAnnouncement announcement = getAnnouncementById(id);
@@ -469,8 +387,6 @@ public class ProposalAnnouncementService {
         announcement.setStatus(ProposalAnnouncement.STATUS_ACTIVE);
         ProposalAnnouncement saved = announcementRepository.save(announcement);
 
-        // The call is published now: record it (with its original submission window) so
-        // later deadline changes can be reviewed against it.
         recordUpdate(saved, ProposalAnnouncementUpdate.TYPE_PUBLISHED,
                 previousStatus, saved.getStartDate(), saved.getEndDate(), null, actorId);
 
@@ -481,8 +397,6 @@ public class ProposalAnnouncementService {
                         + saved.getStartDate() + " to " + saved.getEndDate() + ").");
         return saved;
     }
-
-    // ==================== DELETE ====================
 
     @Transactional
     public void deleteAnnouncement(Long id) {
@@ -511,8 +425,6 @@ public class ProposalAnnouncementService {
         return proposalRepository.findAnnouncementIdsWithSubmittedProposals().contains(announcementId);
     }
 
-    // ==================== VALIDATION ====================
-
     private void validateRequest(ProposalAnnouncementRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("Request body is required.");
@@ -528,11 +440,6 @@ public class ProposalAnnouncementService {
         }
     }
 
-    /**
-     * The date rule of the submission window, applied to the values an update will store:
-     * both dates must be present (a stored value is reused for anything the update does not
-     * carry) and the deadline can never be earlier than the opening date.
-     */
     private void validateWindow(LocalDate startDate, LocalDate endDate) {
         if (startDate == null || endDate == null) {
             throw new IllegalArgumentException("Start date and end date are required.");
@@ -543,13 +450,9 @@ public class ProposalAnnouncementService {
     }
 
     /**
-     * Normalizes the funding program (call type) of a Call for Proposal. A missing or
-     * blank value means the default Internally Funded Project (IFP) program, so a
-     * client that does not send the field keeps working. Only a plain program key is
-     * accepted; the set of programs that actually have an official endorsement letter
-     * is defined by {@link EndorsementLetterTemplates}, and a program without one is
-     * refused at endorsement time rather than at call creation (an administrator may
-     * legitimately open a call whose letter is still pending).
+     * Missing/blank defaults to IFP. Only a plain program key is accepted; whether a
+     * program has an official letter is checked at endorsement time
+     * ({@link EndorsementLetterTemplates}), not at call creation.
      */
     private String normalizeFundingProgram(String fundingProgram) {
         if (fundingProgram == null || fundingProgram.isBlank()) {
@@ -578,11 +481,6 @@ public class ProposalAnnouncementService {
         return normalized;
     }
 
-    /**
-     * Optional announcement text: leading/trailing whitespace is trimmed (inner
-     * line breaks are preserved) and blank input is stored as {@code null} instead
-     * of an empty string.
-     */
     private String normalizeAdditionalAnnouncement(String text) {
         if (text == null) {
             return null;
@@ -591,29 +489,14 @@ public class ProposalAnnouncementService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    // ==================== STATUS HELPERS ====================
-
-    /**
-     * The status proponents actually see for an announcement: DRAFT, SCHEDULED, OPEN or
-     * CLOSED. Delegates to {@link AnnouncementStatus}, the single shared rule that
-     * mirrors {@code src/utils/announcementStatus.js}, so the notification rules agree
-     * with the status shown in the UI.
-     */
     private static String displayStatus(ProposalAnnouncement announcement, LocalDate today) {
         return AnnouncementStatus.displayStatus(announcement, today);
     }
 
-    /** True only for the statuses that make an announcement eligible for an update notification. */
     private static boolean isOpenOrClosed(String displayStatus) {
         return AnnouncementStatus.isOpenOrClosed(displayStatus);
     }
 
-    // ==================== NOTIFICATIONS ====================
-
-    /**
-     * Fan-out an in-app notification to all approved proponents announcing that a
-     * new proposal announcement is open for submissions.
-     */
     private void notifyAllProponents(ProposalAnnouncement announcement) {
         String title = "New Proposal Announcement Open";
         String message = String.format(
@@ -625,13 +508,6 @@ public class ProposalAnnouncementService {
         fanOutToProponents(announcement, title, message);
     }
 
-    /**
-     * Fan-out an in-app notification to all approved proponents telling them that an
-     * existing Call for Proposals was updated. One notification per proponent, using the
-     * most specific message that applies to the detected change. The messages carry the
-     * real saved values (the call name and, for a deadline change, the previous and new
-     * deadlines) - nothing is hardcoded.
-     */
     private void notifyProponentsOfUpdate(ProposalAnnouncement announcement,
             String previousDisplayStatus, String newDisplayStatus,
             LocalDate previousEndDate, LocalDate newEndDate) {
@@ -675,33 +551,16 @@ public class ProposalAnnouncementService {
         fanOutToProponents(announcement, title, message);
     }
 
-    /**
-     * The established recipient group for Call for Proposals notifications: every
-     * approved Proponent account, exactly one notification each. Each notification
-     * carries the announcement it was raised for so the Proponent notification list can
-     * open that exact Call for Proposals.
-     */
     private void fanOutToProponents(ProposalAnnouncement announcement, String title, String message) {
         List<User> proponents = userRepository
                 .findByAssignedRoleAndStatusOrderByNameAsc("PROPONENT", "APPROVED");
 
-        // proposalId stays null, exactly like the existing "new announcement"
-        // notification: the field references a proposal, while the announcement itself
-        // is carried by proposalAnnouncementId. One row per account is guaranteed by the
-        // service even if the role query ever returns a duplicate.
+        // proposalId is null: announcement is carried by proposalAnnouncementId.
         notificationService.notifyUsers(proponents, message, title,
                 NotificationTypes.PROPOSAL_ANNOUNCEMENT, null, announcement.getId(), null,
                 "PROPONENT");
     }
 
-    // ==================== UPDATE HISTORY ====================
-
-    /**
-     * Appends one history entry for a significant, public-facing change. The previous
-     * values are stored next to the new ones (never overwritten), together with the
-     * effective/announcement date, the optional public explanation and the responsible
-     * administrator.
-     */
     private void recordUpdate(ProposalAnnouncement announcement, String updateType,
             String previousStatus, LocalDate previousStartDate, LocalDate previousEndDate,
             String explanation, Long actorId) {
@@ -720,11 +579,6 @@ public class ProposalAnnouncementService {
         announcementUpdateRepository.save(update);
     }
 
-    /**
-     * The type of a recorded change: an extension (a later deadline) is distinguished from
-     * any other deadline move, then a status change, and finally any other significant
-     * detail change.
-     */
     private static String classifyUpdate(LocalDate previousEndDate, LocalDate newEndDate,
             boolean statusChanged) {
         if (previousEndDate != null && newEndDate != null && newEndDate.isAfter(previousEndDate)) {
@@ -739,11 +593,7 @@ public class ProposalAnnouncementService {
         return ProposalAnnouncementUpdate.TYPE_DETAILS_UPDATED;
     }
 
-    /**
-     * Attributes the change to the administrator who made it, when one is known. The name
-     * and role are captured at write time so the history stays readable even if the
-     * account is later renamed or removed.
-     */
+    // Name/role are captured at write time so history survives account rename/removal.
     private void applyActor(ProposalAnnouncementUpdate update, Long actorId) {
         if (actorId == null) {
             return;
@@ -755,7 +605,6 @@ public class ProposalAnnouncementService {
         });
     }
 
-    /** Optional public explanation: trimmed, with blank input stored as {@code null}. */
     private String normalizeExplanation(String explanation) {
         if (explanation == null) {
             return null;

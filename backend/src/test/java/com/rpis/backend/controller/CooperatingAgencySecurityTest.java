@@ -28,14 +28,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Authorization of the cooperating agency directory, exercised through the real
- * Spring Security filter chain: an anonymous caller can neither read nor change the
- * directory, an authenticated user (here a Faculty Proponent, the role the Create
- * Proposal form is used with) can read it but can never add an agency, and an
- * administrator (RPS_ADMIN / RPS_STAFF) can still manage the list. A proponent can
- * only read the saved selection of their own proposal.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * Directory authorization through the real Spring Security filter chain: anonymous callers are
+ * refused, Proponents may read but not add agencies, and RPS_ADMIN/RPS_STAFF manage the list.
+ * Proponents may read only their own proposal's saved selection. Runs against {@code rpis_test}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -80,7 +75,6 @@ class CooperatingAgencySecurityTest {
         return userRepository.saveAndFlush(user);
     }
 
-    /** An administrator: one of the RPS roles that manage the agency directory. */
     private User administrator(String role) {
         User user = new User();
         user.setName(role + " Administrator");
@@ -138,7 +132,6 @@ class CooperatingAgencySecurityTest {
                         .content(body("{\"name\":\"Bureau of Fisheries and Aquatic Resources (BFAR)\"}")))
                 .andExpect(status().isForbidden());
 
-        // The directory is administrator-managed: nothing was stored for the proponent.
         assertEquals(before, cooperatingAgencyRepository.findAll().size());
     }
 
@@ -156,7 +149,6 @@ class CooperatingAgencySecurityTest {
                     .andExpect(jsonPath("$.id").isNumber())
                     .andExpect(jsonPath("$.name").value(agency));
 
-            // Adding the same agency again in another case is a conflict, not a new row.
             mockMvc.perform(post("/api/cooperating-agencies")
                             .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                             .contentType(MediaType.APPLICATION_JSON)

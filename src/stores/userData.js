@@ -3,7 +3,6 @@ import { defineStore } from 'pinia'
 import api from '@/utils/api'
 import { normalizeEmailInput } from '@/utils/institutionalEmail'
 
-//
 export const UserRole = {
   PROPONENT: 'PROPONENT',
   RPS_ADMIN: 'RPS_ADMIN',
@@ -21,15 +20,9 @@ export const UserRole = {
 
 const STORAGE_KEY = 'user_data'
 
-/**
- * Extracts the readable reason from an axios failure.
- *
- * The backend answers a refused login with a plain string (for example
- * "Account is pending approval.") and other failures with an object carrying
- * `message` or `error`. Passing the raw value to `new Error(...)` would show
- * "[object Object]" to the user, so the reason is picked out explicitly. The
- * previous behaviour for a string body is unchanged.
- */
+/* Extracts the readable reason from an axios failure: the backend sends a plain
+   string for refused logins and an object with `message` or `error` otherwise.
+   Passing the raw object to `new Error(...)` would show "[object Object]". */
 function loginErrorMessage(error, fallback) {
   const body = error?.response?.data
   if (typeof body === 'string' && body.trim() !== '') return body
@@ -41,15 +34,12 @@ function loginErrorMessage(error, fallback) {
 }
 
 export const useUserDataStore = defineStore('userData', () => {
-  // state
   const user = ref(null)
   const isLoading = ref(false)
 
-  // getters
   const isLoggedIn = computed(() => !!user.value)
   const displayName = computed(() => user.value?.name ?? 'Guest')
 
-  // helpers
   function persist(payload) {
     if (payload) {
       localStorage.setItem(STORAGE_KEY, btoa(JSON.stringify(payload)))
@@ -58,7 +48,6 @@ export const useUserDataStore = defineStore('userData', () => {
     }
   }
 
-  // actions
   function hydrate() {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored) {
@@ -76,20 +65,11 @@ export const useUserDataStore = defineStore('userData', () => {
     persist(null)
   }
 
-  /**
-   * Authenticates against the backend.
-   *
-   * This is the only way in. The store previously fell back to a hardcoded table
-   * of accounts (with their passwords) and to a `offline_users` list kept in
-   * localStorage whenever the API could not be reached, so a wrong or unavailable
-   * backend still produced a "successful" login into a fabricated identity that
-   * never existed in the database. Those paths are gone: every account now comes
-   * from the backend, and an unreachable server is reported as such.
-   *
-   * @returns {Promise<boolean>} true when the backend accepted the credentials
-   * @throws {Error} with the reason the backend refused, or with the fact that the
-   *                 server could not be reached
-   */
+  /* Authenticates against the backend, the only way in. There is deliberately no
+     local/offline fallback account: every account comes from the backend, and an
+     unreachable server is reported as such.
+     @returns {Promise<boolean>} true when the backend accepted the credentials
+     @throws {Error} backend refusal reason or unreachable-server error */
   async function login(email, password, role) {
     isLoading.value = true
     try {
@@ -148,18 +128,12 @@ export const useUserDataStore = defineStore('userData', () => {
     }
   }
 
-  /**
-   * Signs out.
-   *
-   * The local session is discarded immediately, so the UI signs out without waiting
-   * for the network. The token is captured first and sent explicitly to the server,
-   * which increments the account's token version and invalidates it everywhere -
-   * deleting it from localStorage alone would leave a copy that still authenticated
-   * until it expired. A failed revocation is logged and ignored: the local sign-out
-   * has already happened, and the server-side token expires on its own.
-   *
-   * @returns {Promise<void>} resolves when the revocation attempt has settled
-   */
+  /* Discards the local session immediately so the UI signs out without waiting for
+     the network. The captured token is sent explicitly so the server increments the
+     account's token version and invalidates it everywhere; clearing localStorage
+     alone would leave a copy that still authenticated until it expired. A failed
+     revocation is logged and ignored.
+     @returns {Promise<void>} resolves when the revocation attempt has settled */
   function logout() {
     const token = user.value?.token
     clearUser()

@@ -1,7 +1,6 @@
 /**
- * notificationDestination.test.js
- * Every notification type resolves to the page the signed-in role owns - or to null,
- * never to the Dashboard.
+ * Every notification type resolves to the signed-in role's page - or null, never
+ * the Dashboard.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

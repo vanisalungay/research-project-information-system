@@ -21,14 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Database-backed tests for password handling.
- *
- * <p>Covers the paths that used to store or compare plain text: registration, staff
- * creation, the Dean account created by an administrator, the profile password change,
- * login, and the two migration paths for accounts that predate hashing.
- *
- * <p>Runs against the isolated {@code rpis_test} database only, and every test is
- * transactional so the rows it creates are rolled back.
+ * Database-backed password handling: registration, staff/Dean creation, profile password
+ * change, login, and migration of accounts predating hashing. Runs against the isolated
+ * {@code rpis_test} database; every test is transactional.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -88,8 +83,6 @@ class PasswordSecurityPostgresTest {
         return jdbcTemplate.queryForObject(
                 "SELECT password FROM users WHERE id = ?", String.class, userId);
     }
-
-    // ------------------------------------------------------------------ writes
 
     @Test
     void registrationStoresAHashAndNeverThePlainPassword() throws Exception {
@@ -173,8 +166,6 @@ class PasswordSecurityPostgresTest {
                 "an update that does not carry a password must not re-hash it");
     }
 
-    // ------------------------------------------------------------------- login
-
     @Test
     void loginSucceedsWithTheRightPasswordAndFailsWithAWrongOne() throws Exception {
         requireTestDatabase();
@@ -244,8 +235,6 @@ class PasswordSecurityPostgresTest {
         assertEquals(UserService.LoginStatus.INVALID_CREDENTIALS,
                 userService.login(rejectedEmail, "wrong", "PROPONENT").status());
     }
-
-    // --------------------------------------------------------------- migration
 
     @Test
     void aLegacyPlainTextAccountIsUpgradedOnItsNextSuccessfulLogin() throws Exception {
@@ -340,5 +329,3 @@ class PasswordSecurityPostgresTest {
         assertEquals(0, plainText, "the sign-in must have replaced the plain-text value");
     }
 }
-
-

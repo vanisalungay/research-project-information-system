@@ -3,12 +3,10 @@ package com.rpis.backend.util;
 import java.util.Set;
 
 /**
- * What a notification represents for preference purposes.
- *
- * <p>A governed event is optional and is filtered by the account's saved preferences.
- * An ungoverned event ({@link #NONE}) is outside the two preference groups and is always
- * delivered. The notification type still decides whether an event is mandatory: core
- * workflow alerts bypass the optional checkboxes even when their event is governed.
+ * What a notification represents for preference purposes: governed events are filtered
+ * by the account's preferences; ungoverned events ({@link #NONE}) are always delivered.
+ * The notification type still decides mandatory status, so core workflow alerts bypass
+ * optional checkboxes even when governed.
  */
 public record NotificationEvent(
         String name,
@@ -46,7 +44,6 @@ public record NotificationEvent(
             Set.of(NotificationPreferenceKeys.PROPOSAL_ATTACHMENT_UPLOADED),
             Set.of(), false, null);
 
-    /** The SO draft event carries the keys corresponding to the changes that occurred. */
     public static NotificationEvent soDraftChanged(boolean statusChanged, boolean attachmentChanged) {
         Set<String> keys = new java.util.LinkedHashSet<>();
         if (statusChanged) {
@@ -70,7 +67,6 @@ public record NotificationEvent(
             Set.of(NotificationPreferenceKeys.DEADLINE_EVALUATION),
             true, null);
 
-    /** Same event with an idempotency key used by generated notifications. */
     public NotificationEvent withDedupeKey(String key) {
         return new NotificationEvent(name, governed, proposalKeys, deadlineKeys,
                 deadlineOptIn, key);

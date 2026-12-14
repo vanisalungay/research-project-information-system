@@ -35,13 +35,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * The "Submitted By" signature upload of the Certification &amp; Endorsement step.
- *
- * <p>The form offers an account signature or an upload for this proposal only, and accepts
- * images and PDFs. The service decides the format from the real bytes (a mislabelled file is
- * refused), keeps the proponent's own file name for display, stores the bytes under a
- * generated name in the proposal's own folder, and on replacement deletes only the previous
- * submitted-signature file - the endorsement PDF and every other attachment are untouched.</p>
+ * "Submitted By" signature upload of the Certification &amp; Endorsement step: accepts
+ * images and PDFs detected from the real bytes (a mislabelled file is refused), keeps the
+ * proponent's display file name, stores under a generated name in the proposal's own
+ * folder, and on replacement deletes only the previous submitted-signature file - the
+ * endorsement PDF and every other attachment are untouched.
  */
 class ProposalSubmittedBySignatureServiceTest {
 
@@ -114,8 +112,6 @@ class ProposalSubmittedBySignatureServiceTest {
         return new MockMultipartFile("file", fileName, contentType, bytes);
     }
 
-    // ===================== accepted formats =====================
-
     @Test
     void aPngSignatureIsStoredWithItsDisplayName() throws Exception {
         Proposal saved = service.attachSubmittedBySignature(PROPOSAL_ID,
@@ -152,8 +148,6 @@ class ProposalSubmittedBySignatureServiceTest {
         rememberStoredFile();
     }
 
-    // ===================== refused uploads =====================
-
     @Test
     void aFileThatIsNotAnImageOrPdfIsRefused() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
@@ -186,8 +180,6 @@ class ProposalSubmittedBySignatureServiceTest {
                         upload("signature.png", "image/png", tooBig)));
         assertEquals(ProposalService.SUBMITTED_BY_SIGNATURE_SIZE_MESSAGE, size.getMessage());
     }
-
-    // ===================== replacement =====================
 
     @Test
     void replacingTheSignatureDeletesOnlyThePreviousSignatureFile() throws Exception {

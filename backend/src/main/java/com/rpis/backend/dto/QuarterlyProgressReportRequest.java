@@ -15,8 +15,8 @@ public class QuarterlyProgressReportRequest {
     private String period; // Q1, Q2, Q3, Q4, TERMINAL
     private Integer year;
     private String status; // DRAFT or SUBMITTED
-    // QUARTERLY_PROGRESS (stages 1-3) or TERMINAL_REPORT (final stage). Optional:
-    // the backend derives/validates the required next stage when omitted.
+    // QUARTERLY_PROGRESS (stages 1-3) or TERMINAL_REPORT (final stage). Optional: the
+    // backend derives/validates the required next stage when omitted.
     private String reportType;
 
     private String projectTitle;
@@ -35,19 +35,16 @@ public class QuarterlyProgressReportRequest {
     private List<QuarterlyObjective> objectives;
     private List<QuarterlyOutput> outputs;
 
-    // Structured Project Workplan (reporting stages 1-3). Optional: omitted for
-    // the terminal stage, which has no workplan.
+    // Optional; omitted for the terminal stage.
     private WorkplanData workplan;
 
-    // Structured Terminal Report content (reporting stage 4). Optional: omitted for
-    // stages 1-3, and for a terminal submission that only carries a legacy uploaded
-    // file.
+    // Optional; omitted for stages 1-3 and for a terminal submission that only carries
+    // a legacy uploaded file.
     private TerminalReportData terminalReport;
 
     /**
-     * The report the proponent chose as the starting point of this one ("Create a Copy").
-     * Optional and only honoured when a brand-new record is created: the service stores it
-     * for traceability and only when it is a report of the same project.
+     * "Create a Copy" source report. Only honoured for a brand-new record, and only
+     * when it belongs to the same project (stored for traceability).
      */
     private Long copiedFromReportId;
 }

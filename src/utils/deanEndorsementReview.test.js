@@ -1,17 +1,7 @@
 /**
- * deanEndorsementReview.test.js
- * ---------------------------------------------------------------------------
- * Guards the Dean's endorsement review screen (src/views/Dean/DeanEndorsementReview.vue).
- *
- * The page is a Vue component, so nothing type-checks the mistake that made "Approve and
- * Issue Endorsement" do nothing at all: the page awaited showConfirm() but never rendered
- * the <ConfirmDialog> that resolves it, so the confirmation promise stayed pending for
- * ever and approve() (and reject(), and reissue()) were never called - no request was
- * sent, no error was shown, no loading state appeared. The file is read as text here - the
- * technique proponentDashboard.test.js uses - and each check states the mistake it
- * prevents.
- *
- * Run with: npm test
+ * Reads DeanEndorsementReview.vue as source text to guard the bug where awaiting
+ * showConfirm() without rendering its <ConfirmDialog> left approve/reject/reissue
+ * silently pending.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

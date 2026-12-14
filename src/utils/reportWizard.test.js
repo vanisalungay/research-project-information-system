@@ -1,13 +1,8 @@
 /**
- * reportWizard.test.js
- * Verifies the navigation and validation rules of the proponent's 3-step
- * Quarterly Progress Report wizard: page numbers never leave 1-3, the progress
- * indicator reports the correct state, a forward move is blocked by the first
- * page that fails validation while a backward move is always allowed, and only
- * the rules the existing workflow already has are enforced (Project Workplan
- * required, project dates in order) - no new mandatory field is introduced.
- *
- * Run with: npm test
+ * Navigation and validation rules of the 3-step Quarterly Progress Report wizard:
+ * page numbers stay in 1-3, forward moves stop at the first invalid page, backward
+ * moves are free, and only the workflow's existing rules are enforced (Project
+ * Workplan required, project dates in order) - no new mandatory field.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -22,7 +17,6 @@ import {
   validateReportStep,
 } from './reportWizard.js'
 
-// 1. The wizard has the three pages of the report, with descriptive labels.
 test('the wizard has the three report pages in order', () => {
   assert.equal(REPORT_WIZARD_STEPS, 3)
   assert.deepEqual(
@@ -33,7 +27,6 @@ test('the wizard has the three report pages in order', () => {
   assert.equal(REPORT_WIZARD_PAGES[2].title, 'Workplan')
 })
 
-// 2. Page numbers stay inside the wizard.
 test('page numbers are clamped to the 1-3 range', () => {
   assert.equal(clampStep(0), 1)
   assert.equal(clampStep(1), 1)
@@ -50,7 +43,6 @@ test('a missing or unusable page number falls back to page 1', () => {
   assert.equal(clampStep('2'), 2)
 })
 
-// 3. Progress indicator states.
 test('the progress indicator marks earlier pages done, the visible page current and later pages upcoming', () => {
   assert.equal(stepState(1, 1), 'current')
   assert.equal(stepState(2, 1), 'upcoming')
@@ -65,7 +57,6 @@ test('the progress indicator marks earlier pages done, the visible page current 
   assert.equal(stepState(3, 3), 'current')
 })
 
-// 4. Page 1 - the project dates printed in the report header must be in order.
 test('page 1 rejects an end date that is earlier than the start date', () => {
   const context = { payload: { projectStartDate: '2026-01-01', projectEndDate: '2025-12-31' } }
   const result = validateReportStep(1, context)
@@ -94,15 +85,13 @@ test('page 1 accepts ordered, partial or empty dates', () => {
   }
 })
 
-// 5. Page 2 - the continuation of the report has no required field in the
-//    existing report specification, so it never blocks navigation.
+// Page 2 has no required field in the existing report specification.
 test('page 2 has no required field and is always valid', () => {
   assert.deepEqual(validateReportStep(2).errors, {})
   assert.equal(validateReportStep(2, { payload: {} }).summary, '')
   assert.equal(isReportStepValid(2, { payload: { projectTitle: '' } }), true)
 })
 
-// 6. Page 3 - the Project Workplan rule the workflow already enforces.
 test('page 3 requires the Project Workplan with at least one objective', () => {
   const result = validateReportStep(3, { hasWorkplan: false })
 
@@ -111,7 +100,6 @@ test('page 3 requires the Project Workplan with at least one objective', () => {
   assert.equal(isReportStepValid(3, { hasWorkplan: true }), true)
 })
 
-// 7. Navigation: forward moves are validated, backward moves are free.
 test('moving forward is allowed when every page passed through is valid', () => {
   const context = { payload: {}, hasWorkplan: false }
 
@@ -142,7 +130,6 @@ test('navigation never leaves the 1-3 range', () => {
   assert.equal(resolveReportStep(4, 3, {}), 3)
 })
 
-// 8. Each page can be validated against its own part of the current form state.
 test('the validation context can be resolved per page', () => {
   const byStep = (step) =>
     step === 1

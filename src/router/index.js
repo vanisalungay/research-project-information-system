@@ -10,7 +10,6 @@ import NoNavLayout from '../layouts/NoNavLayout.vue'
 import Dashboard from '../views/Dashboard/Index.vue'
 import NotificationPage from '../views/Notifications/NotificationPage.vue'
 
-/* Auth */
 import Login from '../views/Auth/Login.vue'
 import ForgotPassword from '../views/Auth/ForgotPassword.vue'
 import CreateAccount from '../views/Auth/CreateAccount.vue'
@@ -18,26 +17,22 @@ import ProponentLogin from '../views/Auth/ProponentLogin.vue'
 import ProponentRegister from '../views/Auth/ProponentRegister.vue'
 import ProponentForgotPassword from '../views/Auth/ProponentForgotPassword.vue'
 
-/* Shared */
 import About from '../views/Shared/About.vue'
 import BackendTest from '../views/Shared/BackendTest.vue'
 import FundViewProp from '../views/Shared/FundViewProp.vue'
 import ProfileSettings from '../views/Shared/ProfileSettings.vue'
 import ProfileInformation from '../views/Shared/ProfileInformation.vue'
 
-/* Admin */
 import UserAccounts from '@/views/Admin/UserAccounts.vue'
 import CreateUserModal from '@/views/Admin/CreateUserModal.vue'
 import ProposalAnnouncements from '@/views/Admin/ProposalAnnouncements.vue'
 import PriorityAgendas from '@/views/Admin/PriorityAgendas.vue'
 
-/* OVCRIGE */
 import OvcReviewProposal from '../views/Ovc/OvcReviewProposal.vue'
 import OvcSubmittedProposal from '../views/Ovc/OvcSubmittedProposal.vue'
 import OvcAssignReviewer from '../views/Ovc/OvcAssignReviewer.vue'
 import OvcReturn4Revision from '../views/Ovc/OvcReturn4Revision.vue'
 
-/* RPS */
 import RpsAdminDashboard from '@/views/Dashboard/RpsAdminDashboard.vue'
 import RpsStaffDashboard from '@/views/Dashboard/RpsStaffDashboard.vue'
 import RpsAdminVerification from '@/views/Rps/RpsAdminVerification.vue'
@@ -55,20 +50,17 @@ import RpsProposalMonitoring from '@/views/Rps/RpsProposalMonitoring.vue'
 import RpsRevisionRequests from '@/views/Rps/RpsRevisionRequests.vue'
 import RpsForwardRevision from '@/views/Rps/RpsForwardRevision.vue'
 
-/* OVCAF */
 import OvcafDashboard from '../views/Dashboard/OvcafDashboard.vue'
 import OvcafProposalInbox from '../views/Ovcaf/OvcafProposalInbox.vue'
 import OvcafQuarterlyReports from '../views/Ovcaf/OvcafQuarterlyReports.vue'
 import OvcafProposalDetails from '../views/Ovcaf/OvcafProposalDetails.vue'
 import OvcafFinancialValidation from '../views/Ovcaf/OvcafFinancialValidation.vue'
 
-/* OC */
 import OCDashboard from '../views/Dashboard/OCDashboard.vue'
 import OCFinalApproval from '../views/Oc/OCFinalApproval.vue'
 import OcProposalList from '../views/Oc/OcProposalList.vue'
 import OcDetailedProposal from '../views/Oc/OcDetailedProposal.vue'
 
-/* REC */
 import RecDashboard from '../views/Dashboard/RecDashboard.vue'
 import RecAssignedProposal from '../views/Rec/RecAssignedProposal.vue'
 import RecReviewForm from '../views/Rec/RecReviewForm.vue'
@@ -77,7 +69,6 @@ import RecRejectProposal from '../views/Rec/RecRejectProposal.vue'
 import RecReturn4Revision from '../views/Rec/RecReturn4Revision.vue'
 import RecDetailedProp from '../views/Rec/RecDetailedProp.vue'
 
-/* PROPONENT */
 import ProponentDashboard from '../views/Dashboard/ProponentDashboard.vue'
 import ProponentCalls from '../views/Proponent/ProponentCalls.vue'
 import ProponentRevision from '@/views/Proponent/ProponentRevision.vue'
@@ -97,7 +88,6 @@ import ProponentEndorsements from '@/views/Proponent/ProponentEndorsements.vue'
 import ProponentEndorsementDetails from '@/views/Proponent/ProponentEndorsementDetails.vue'
 import QuarterlyReportsMaster from '@/components/QuarterlyReportsMaster.vue'
 
-/* DEAN / DEPARTMENT CHAIR */
 import DeanDashboard from '../views/Dashboard/DeanDashboard.vue'
 import DeanEndorsementRequests from '@/views/Dean/DeanEndorsementRequests.vue'
 import DeanEndorsementReview from '@/views/Dean/DeanEndorsementReview.vue'
@@ -124,7 +114,6 @@ const routes = [
       { path: '/priority-agendas', name: 'PriorityAgendas', component: PriorityAgendas },
       { path: '/activity-log', name: 'ActivityLog', component: ActivityLog },
 
-      // ================= RPS =================
       { path: 'proposal/:id', name: 'ProposalDetails', component: RpsProposalDetails },
       { path: 'notification/:id', name: 'NotificationDetails', component: RpsNotificationDetails },
       { path: 'proposal/:id/review', name: 'ProposalReview', component: RpsProposalReview },
@@ -160,7 +149,6 @@ const routes = [
 
       { path: 'fundviewprop', component: FundViewProp },
 
-      // ================= OVCAF =================
       { path: 'ovcaf-dash', component: OvcafDashboard },
       { path: 'ovcaf/validate/:id?', name: 'OvcafValidate', component: OvcafFinancialValidation },
       { path: 'ovcaf-notification', component: NotificationPage },
@@ -172,7 +160,6 @@ const routes = [
       { path: '/ovcaf/reports', redirect: '/ovcaf/quarterly-reports' },
       { path: 'ovcaf-validate', redirect: '/ovcaf/proposals' },
 
-      // ================= OVCRIGE =================
       { path: 'review-prop', component: OvcReviewProposal },
       { path: 'review-prop/:id', name: 'OvcReviewProposal', component: OvcReviewProposal },
       { path: 'submit-proposals', component: OvcSubmittedProposal },
@@ -186,7 +173,6 @@ const routes = [
       { path: 'return4-revision', component: OvcReturn4Revision },
       { path: 'return4-revision/:id', name: 'OvcReturn4Revision', component: OvcReturn4Revision },
 
-      // ================= REC =================
       { path: 'rec-dash', component: RecDashboard },
       { path: 'assigned-proposals', component: RecAssignedProposal },
       { path: 'review-form', component: RecReviewForm },
@@ -199,9 +185,6 @@ const routes = [
       { path: 'return-proposals/:id', name: 'RecReturn4RevisionWithId', component: RecReturn4Revision },
       { path: 'rec-notif', component: NotificationPage },
       { path: 'rec-prop', component: RecDetailedProp },
-      // ================= PROPONENT =================
-
-      // ================= PROPONENT =================
       { path: 'proponent-dashboard', component: ProponentDashboard },
       {
         path: 'proponent-calls',
@@ -274,7 +257,6 @@ const routes = [
         component: ProponentQuarterlyReportForm
       },
 
-      // ================= CHANCELLOR =================
       { path: 'oc-dashboard', component: OCDashboard },
       { path: 'oc-notification', component: NotificationPage },
       { path: 'oc-detailed', component: OcDetailedProposal },
@@ -296,7 +278,6 @@ const routes = [
       { path: 'oc/proposals/budget-forwarded', redirect: (to) => ({ path: '/oc/proposals/approved', query: to.query }) },
       { path: 'oc/final-approval/:id', name: 'OCFinalApproval', component: OCFinalApproval },
 
-      // ================= DEAN / DEPARTMENT CHAIR =================
       { path: 'dean-dashboard', name: 'DeanDashboard', component: DeanDashboard },
       { path: 'dean-requests', name: 'DeanEndorsementRequests', component: DeanEndorsementRequests },
       {

@@ -66,14 +66,11 @@ const props = defineProps({
   id: { type: String, default: 'password-requirements' },
   /** The password being typed. Shown by reference only; never emitted or logged. */
   password: { type: String, default: '' },
-  /**
-   * The confirmation field, when the form has one. Leave null for a form that
-   * does not confirm the password (none of the RPIS forms do today).
-   */
+  /** Confirmation field; leave null when the form does not confirm the password. */
   confirm: { type: String, default: null },
-  /** 2 lays the five checks out in two balanced columns where the form is wide enough. */
+  /** 2 lays the checks out in two columns. */
   columns: { type: Number, default: 1 },
-  /** Show the "x of y requirements met." count visually (screen readers always get it). */
+  /** Show the progress count visually (screen readers always get it). */
   showProgress: { type: Boolean, default: false },
 })
 
@@ -123,7 +120,6 @@ const status = computed(() => {
   gap: 4px;
 }
 
-/* A wide registration column can carry the five checks in two balanced columns. */
 .pw-req--two-col .pw-req__list {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 18px;

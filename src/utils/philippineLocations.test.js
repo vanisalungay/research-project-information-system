@@ -1,14 +1,8 @@
 /**
- * philippineLocations.test.js
- * ---------------------------------------------------------------------------
- * Covers the pure half of the cascading-address module used by the Create
- * Proposal form: parent changes clearing dependent selections, the PSGC
- * filtering rules (region -> province -> district -> city -> barangay), option
- * labels, the combined legacy "Address / Contact" text and the required-field
- * rules - including the NCR case, where a region has no provinces but does have
- * districts.
- *
- * Run with: npm test
+ * Tests the pure cascading-address module: parent changes clear dependents, PSGC
+ * filtering (region -> province -> district -> city -> barangay), option labels, the
+ * legacy combined "Address / Contact" text, and required-field rules including NCR's
+ * districts without provinces.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

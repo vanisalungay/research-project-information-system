@@ -16,15 +16,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Guards the database allow-list of {@code notifications.type} against drift.
  *
- * <p>{@code migration-01-db-audit-integrity.sql} created {@code chk_notifications_type}
- * with the values that existed then. A {@code NOT VALID} CHECK is still enforced for
- * every new row, so a type added to {@link NotificationTypes} but not to the CHECK
- * makes its workflow fail at insert time and roll back - which is exactly how the RPS
- * endorsement to OVCRIGE ({@code PROPOSAL_ENDORSED}) answered 409 Conflict.</p>
- *
- * <p>{@code migration-widen-notification-type-check.sql} carries the full list.
- * Asserting the two agree means the next type added to the Java vocabulary cannot
- * silently miss the database.</p>
+ * <p>A {@code NOT VALID} CHECK is still enforced for new rows, so a type added to
+ * {@link NotificationTypes} but not to the CHECK fails at insert and rolls back its
+ * workflow. This test ensures every type is listed in
+ * {@code migration-widen-notification-type-check.sql}.</p>
  */
 class NotificationTypeConstraintCoverageTest {
 

@@ -1,12 +1,6 @@
 /**
- * rpsRejectedProposals.test.js
- * ---------------------------------------------------------------------------
- * The ORPS Submitted Proposals page has a Rejected Proposals category. It must use the
- * same table as the Submitted list, fetch the real RETURNED_TO_RPS rows, and keep only
- * the proposals OVCRIGE returned. Revision Requests must exclude those rows so the two
- * categories never overlap.
- *
- * Run with: npm test
+ * ORPS Rejected Proposals reuses the submitted panel and fetches the real rejection queue;
+ * Revision Requests must exclude those rows so the two categories never overlap.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -1,13 +1,9 @@
--- Migration: rename application_cycles -> proposal_announcements
--- ---------------------------------------------------------------------------
--- Renames the existing "application_cycles" table, its indexes, and its
--- constraints to "proposal_announcements" so existing data is preserved after
--- the entity/table were renamed in code (the ProposalAnnouncement model maps to
--- table "proposal_announcements").
---
--- IMPORTANT: run this BEFORE restarting the backend with the renamed entity.
--- With spring.jpa.hibernate.ddl-auto=update, Hibernate would otherwise create a
--- brand-new, empty "proposal_announcements" table and leave this one orphaned.
+-- Migration: rename application_cycles -> proposal_announcements.
+-- Renames the table, indexes and constraints to match the renamed
+-- ProposalAnnouncement entity, preserving existing data.
+-- IMPORTANT: run this BEFORE restarting the backend with the renamed entity;
+-- with ddl-auto=update Hibernate would otherwise create a new empty
+-- proposal_announcements table and orphan application_cycles.
 
 ALTER TABLE IF EXISTS application_cycles RENAME TO proposal_announcements;
 

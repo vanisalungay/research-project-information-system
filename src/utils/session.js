@@ -1,10 +1,7 @@
 /**
- * Session helpers.
- *
- * The authenticated user is persisted (btoa-encoded JSON) under `user_data` by the
- * Pinia user store. These helpers let data-fetching pages verify which account a
- * response belongs to so a previous account's records can never linger on screen
- * after switching users.
+ * Session helpers. The authenticated user is persisted (btoa-encoded JSON) under
+ * `user_data` by the Pinia user store, so pages can verify response ownership and a
+ * previous account's records never linger after switching users.
  */
 
 /** Id of the currently authenticated user, or null when not logged in. */

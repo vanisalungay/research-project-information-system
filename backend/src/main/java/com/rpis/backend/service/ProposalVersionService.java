@@ -21,9 +21,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Maintains the immutable submission & revision history of every proposal.
- * Each submission appends a new version row; previous versions are never
- * deleted or overwritten.
+ * Immutable submission and revision history: each submission appends a version row;
+ * previous versions are never deleted or overwritten.
  */
 @Service
 @RequiredArgsConstructor
@@ -33,7 +32,6 @@ public class ProposalVersionService {
     private final ProposalRepository proposalRepository;
     private final ObjectMapper objectMapper;
 
-    /** Statuses that indicate the proposal was returned and is being resubmitted. */
     public boolean isRevisionStatus(String status) {
         return "RPS_RETURNED".equals(status)
                 || "REC_REVISION".equals(status)
@@ -65,11 +63,7 @@ public class ProposalVersionService {
         return response;
     }
 
-    /**
-     * Append a new version snapshot for a just-completed submission (original or
-     * revision). The new version is marked as the current one; any previous current
-     * version is demoted.
-     */
+    /** Appends the current snapshot for a submission and demotes any previous current version. */
     @Transactional
     public void recordSubmission(Proposal proposal, boolean isRevision, String revisionRemarks) {
         int versionNumber = (proposal.getRevisionNumber() != null ? proposal.getRevisionNumber() : 0) + 1;
@@ -98,10 +92,8 @@ public class ProposalVersionService {
     }
 
     /**
-     * Backfill a baseline "previous submission" snapshot for proposals that were
-     * already mid-lifecycle before this feature existed. Runs only when no version
-     * rows exist yet, and is called before the live row is overwritten so the
-     * prior content is preserved.
+     * Creates a baseline snapshot only when no versions exist; call before overwriting
+     * the live row so prior content is preserved.
      */
     @Transactional
     public void ensureBaseline(Proposal proposal) {
@@ -119,9 +111,7 @@ public class ProposalVersionService {
         version.setSubmittedBy(proposal.getProponent());
         version.setSubmittedByName(submitterName(proposal));
         version.setSubmissionDate(proposal.getCreatedAt() != null ? proposal.getCreatedAt() : LocalDateTime.now());
-        // If this proposal was already revised (in-place) before the history feature
-        // existed, the snapshot we are preserving is itself a revision — record an
-        // approximate revision date so it is labelled consistently (e.g. "Revised on").
+        // A proposal revised in-place before this feature existed has no exact revision date.
         boolean alreadyRevised = proposal.getRevisionNumber() != null && proposal.getRevisionNumber() > 0;
         version.setRevisionDate(alreadyRevised
                 ? (proposal.getUpdatedAt() != null ? proposal.getUpdatedAt() : LocalDateTime.now())
@@ -134,12 +124,9 @@ public class ProposalVersionService {
     }
 
     /**
-     * One-time backfill for proposals that were submitted before this feature
-     * existed. Creates a "Version 1 – Original Submission" snapshot for any
-     * proposal that has already passed submission (status != DRAFT) but has no
-     * version rows yet. Idempotent: proposals that already have history are
-     * skipped, as are proposals that have already been revised in-place (their
-     * original content is no longer recoverable).
+     * One-time idempotent backfill of Version 1 for past submissions (status != DRAFT)
+     * with no history; skips proposals already revised in-place, whose original content
+     * is no longer recoverable.
      */
     @Transactional
     public void backfillExistingSubmissions() {
@@ -158,7 +145,6 @@ public class ProposalVersionService {
             return;
         }
 
-        // Skip proposals that were already revised in-place before this feature.
         if (proposal.getRevisionNumber() != null && proposal.getRevisionNumber() > 0) {
             return;
         }
@@ -180,11 +166,8 @@ public class ProposalVersionService {
     }
 
     /**
-     * Reconciles the history of every submitted proposal so the version sequence is
-     * complete and chronological (Version 1 .. Version revisionNumber+1). Any version
-     * that was never recorded (e.g. a proposal first submitted before the history
-     * feature existed) is filled in with a placeholder, so no original submission or
-     * earlier revision ever appears to be missing. Idempotent.
+     * Fills missing version numbers with placeholders so the sequence is complete and
+     * chronological. Idempotent.
      */
     @Transactional
     public void reconcileVersionGaps() {
@@ -215,12 +198,10 @@ public class ProposalVersionService {
             }
 
             if (existing.isEmpty() && v == expectedMax) {
-                // Nothing was ever recorded and this is the latest version: snapshot the
-                // current state so the current version is a real, complete record.
+                // Unrecorded latest version: snapshot the current state.
                 insertSnapshot(proposal, v, true);
             } else {
-                // A historical version predates the feature: insert a placeholder so the
-                // sequence remains complete and chronological.
+                // Historical versions predate the feature: placeholders keep the sequence complete.
                 insertPlaceholder(proposal, v, false);
             }
         }
@@ -315,10 +296,7 @@ public class ProposalVersionService {
         return proposal.getProjectLeader();
     }
 
-    /**
-     * Builds a complete snapshot of the proposal at this point in time: every scalar
-     * field, the uploaded file names, and all child collections.
-     */
+    /** Complete snapshot of every scalar field, file name and child collection at this version. */
     private Map<String, Object> buildDetailsSnapshot(Proposal p) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("proposalCode", p.getProposalCode());
@@ -352,14 +330,12 @@ public class ProposalVersionService {
         m.put("sustainability", p.getSustainability());
         m.put("gadScore", p.getGadScore());
         m.put("risks", p.getRisks());
-        // Section 21: the structured Risk Management Plan (identified risks, likelihood,
-        // impact and mitigation measure of every entry) as it stood in this version.
+        // Section 21 Risk Management Plan as it stood in this version.
         m.put("riskManagement", p.getRiskManagement());
         m.put("limitationsText", p.getLimitationsText());
         m.put("referencesText", p.getReferencesText());
         m.put("otherProjectsNumber", p.getOtherProjectsNumber());
 
-        // Uploaded / attached files (file names preserved per version).
         m.put("reviewFileName", p.getReviewFileName());
         m.put("roadmapFileName", p.getRoadmapFileName());
         m.put("roadmapFilePath", p.getRoadmapFilePath());
@@ -368,15 +344,13 @@ public class ProposalVersionService {
         m.put("referencesText", p.getReferencesText());
         m.put("referencesJson", p.getReferencesJson());
         m.put("gadFileName", p.getGadFileName());
-        // Section 19: the interactive checklist as it stood in this version, so a reviewer
-        // reading an older revision sees the same responses, comments and derived total.
+        // Section 19 checklist as it stood in this version.
         m.put("gadChecklist", p.getGadChecklist());
         m.put("endorsementFileName", p.getEndorsementFileName());
         m.put("endorsementFilePath", p.getEndorsementFilePath());
         m.put("submittedByFileName", p.getSubmittedByFileName());
         m.put("submittedByFilePath", p.getSubmittedByFilePath());
 
-        // Certification & Endorsement metadata ("Submitted By" / "Endorsed By").
         m.put("submittedByName", p.getSubmittedByName());
         m.put("submittedByDesignation", p.getSubmittedByDesignation());
         m.put("submittedByDate", p.getSubmittedByDate());
@@ -384,7 +358,7 @@ public class ProposalVersionService {
         m.put("endorsedByDesignation", p.getEndorsedByDesignation());
         m.put("endorsedByDate", p.getEndorsedByDate());
 
-        // Child collections (their `proposal` back-reference is @JsonIgnore).
+        // Child collections (`proposal` back-reference is @JsonIgnore).
         m.put("sites", p.getSites());
         m.put("logFrames", p.getLogFrames());
         m.put("personnel", p.getPersonnel());

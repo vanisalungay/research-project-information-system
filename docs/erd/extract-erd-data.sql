@@ -1,17 +1,8 @@
--- =============================================================================
--- RPIS business ERD - catalog snapshot (READ-ONLY)
--- =============================================================================
--- Writes docs/erd/rpis-business-erd.json containing:
---   * the 30 business tables in public (everything except the NORM-04
---     rollback registry, which is migration infrastructure)
---   * every column, its exact type, nullability, default, PK and FK membership
---   * every foreign key, its child/parent tables and columns, and actions
---
+-- RPIS business ERD catalog snapshot (READ-ONLY, no DDL/DML).
+-- Writes docs/erd/rpis-business-erd.json with the 30 public business tables
+-- (excluding the migration rollback registry), columns, and foreign keys.
 -- Run:
 --   psql -h localhost -U postgres -d rpis_db -v ON_ERROR_STOP=1 -f extract-erd-data.sql
---
--- This script performs no DDL or DML.
--- =============================================================================
 \set ON_ERROR_STOP on
 BEGIN TRANSACTION READ ONLY;
 \pset pager off

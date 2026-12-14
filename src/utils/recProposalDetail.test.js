@@ -1,18 +1,8 @@
 /**
- * recProposalDetail.test.js
- * ---------------------------------------------------------------------------
- * Guards the REC proposal detail pages against the defect that made them blank.
- *
- * `ref < any > ({...})` is a TypeScript generic left in a plain-JavaScript script setup.
- * JavaScript reads it as the comparison `(ref < any) > ({...})`, so the type name is
- * dereferenced while the component is being set up and a ReferenceError is thrown - the page
- * then renders nothing at all (header and sidebar only) on every navigation, refresh and
- * direct link. The production build does not catch it, because the code is syntactically
- * valid JavaScript.
- *
- * These assertions read the files as text, so they need no browser and no build.
- *
- * Run with: npm test
+ * Guards the REC proposal detail pages against the blank-page defect: `ref < any >({...})`
+ * is a TypeScript generic in plain JavaScript, read as the comparison `(ref < any) > ...`
+ * whose type name throws a ReferenceError during setup, leaving the page blank; the
+ * production build does not catch it. Assertions read the files as text.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

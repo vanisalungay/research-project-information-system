@@ -10,25 +10,15 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The last line of defence around the usability seeder and cleanup.
- *
- * <p>Three independent conditions must hold before either routine touches a row:</p>
- * <ol>
- *   <li>the {@code usability} Spring profile is active (these beans do not even exist
- *       under any other profile, but the check is repeated defensively);</li>
- *   <li>the connected database is named exactly {@code rpis_usability};</li>
- *   <li>the JDBC URL points at the local machine, so a misconfigured remote host can
- *       never receive synthetic usability data.</li>
- * </ol>
- *
- * <p>{@code rpis_db}, {@code rpis_test} and anything with {@code prod} in its URL are
- * refused explicitly rather than by omission.</p>
+ * Guards the usability seeder and cleanup. Requires the {@code usability} profile, the
+ * database named exactly {@code rpis_usability}, and a local JDBC host so a misconfigured
+ * remote host never receives synthetic data; {@code rpis_test} and URLs containing
+ * {@code prod} are refused explicitly.
  */
 @Component
 @Profile("usability")
 public class UsabilitySeedSafety {
 
-    /** The only database the seeder and cleanup are permitted to operate on. */
     public static final String DATABASE_NAME = "rpis_usability";
 
     private static final List<String> LOCAL_HOST_MARKERS =
@@ -84,7 +74,6 @@ public class UsabilitySeedSafety {
         return name;
     }
 
-    /** Describes the verified target for logs and the seed report. */
     public String describeTarget() {
         return DatabaseSafetyGuard.describe(dataSource);
     }

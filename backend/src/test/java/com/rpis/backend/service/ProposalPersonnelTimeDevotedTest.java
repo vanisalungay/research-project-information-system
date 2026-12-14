@@ -26,13 +26,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Section 24 (Personnel Requirement) - the "% Time Devoted" column.
- *
- * <p>The column holds a percentage: the form only accepts a number and shows the % symbol,
- * and the backend normalizes every value before it is written, so a legacy "50 %" becomes
- * "50" (the symbol can never be stored twice) and a value outside 0-100 is capped. A value
- * that is not a number at all is refused with the row number while the proposal is being
- * submitted, and kept as it is on a draft, so saving an older draft can never fail.</p>
+ * Section 24 (Personnel Requirement), "% Time Devoted": stored values are normalized
+ * (stripping "%" and capping to 0-100); non-numeric input is refused on submission
+ * with its row number but kept on a draft so older drafts still save.
  */
 class ProposalPersonnelTimeDevotedTest {
 
@@ -96,8 +92,6 @@ class ProposalPersonnelTimeDevotedTest {
         return request;
     }
 
-    // ===================== the normalization itself =====================
-
     @Test
     void aPlainNumberIsStoredWithoutThePercentageSymbol() {
         assertEquals("25", ProposalService.normalizeTimeDevoted("25", 1, true));
@@ -153,8 +147,6 @@ class ProposalPersonnelTimeDevotedTest {
     void aValueThatIsNotANumberIsKeptOnADraftSoAnOldRecordStillSaves() {
         assertEquals("fifty", ProposalService.normalizeTimeDevoted("fifty", 2, false));
     }
-
-    // ===================== the write path =====================
 
     @Test
     void theSavedPersonnelRowCarriesTheNormalizedNumber() {

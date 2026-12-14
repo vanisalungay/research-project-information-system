@@ -1,10 +1,6 @@
 /**
- * recAssignedProposal.test.js
- * ---------------------------------------------------------------------------
- * Guards the REC Assigned Proposals worklist UI while the pinned action contract
- * (REVIEW/VIEW labels, handlers and destinations) stays exactly as it was.
- *
- * Run with: npm test
+ * Guards the REC Assigned Proposals worklist UI and its pinned action contract
+ * (REVIEW/VIEW labels, handlers and destinations).
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

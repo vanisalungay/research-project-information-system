@@ -1,8 +1,6 @@
--- Migration: Proposal Announcements table
--- A Proposal Announcement defines the date window (start date to end date) during
--- which proponents are allowed to submit new proposals.
--- Note: with spring.jpa.hibernate.ddl-auto=update Hibernate will also create
--- this table automatically; this script documents/keeps the DDL explicit.
+-- Migration: Proposal Announcements table.
+-- Defines the date window during which proponents may submit new proposals.
+-- Hibernate also creates this table in dev; this script keeps the DDL explicit.
 
 CREATE TABLE IF NOT EXISTS proposal_announcements (
     id BIGSERIAL PRIMARY KEY,

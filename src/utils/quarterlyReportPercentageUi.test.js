@@ -1,19 +1,7 @@
 /**
- * quarterlyReportPercentageUi.test.js
- * ---------------------------------------------------------------------------
- * Source-level guards for the presentation rules of the proposal-populated
- * Quarterly Progress Report form:
- *   - the six project identification fields are displayed from the saved
- *     proposal and are never editable;
- *   - the Major Accomplishments percentage columns and the Project Workplan
- *     month cells use the shared numeric PercentageInput;
- *   - the Project Workplan's AVERAGE TOTAL is labelled automatic, read-only and
- *     derived from the month cells instead of being typed in.
- *
- * The components import Vite-only assets, so they are checked at the source
- * level, the technique the other guard tests use.
- *
- * Run with: npm test
+ * Source-level guards for the Quarterly Progress Report form: proposal fields stay
+ * read-only, percentage/workplan cells use PercentageInput, and the workplan average
+ * total is automatic. Components import Vite-only assets, so they are scanned as source.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -101,8 +89,6 @@ test('TARGET and ACTUAL remain free-text fields without percentage headings', ()
   assert.ok(!QPR.includes('ACTUAL (%)'), 'ACTUAL heading does not carry a percentage sign')
   assert.match(QPR, /v-model="row\.target"[\s\S]{0,300}<\/textarea>/)
   assert.match(QPR, /v-model="row\.actual"[\s\S]{0,300}<\/textarea>/)
-  // The block containing each free-text field is a plain textarea. Only the
-  // FOR THE PERIOD / CUMULATIVE cells use the shared PercentageInput.
   const targetBlock = QPR.slice(QPR.indexOf('v-model="row.target"') - 300, QPR.indexOf('v-model="row.target"') + 120)
   const actualBlock = QPR.slice(QPR.indexOf('v-model="row.actual"') - 300, QPR.indexOf('v-model="row.actual"') + 120)
   assert.ok(!targetBlock.includes('PercentageInput'), 'TARGET is not a PercentageInput')

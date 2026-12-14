@@ -1,15 +1,7 @@
 /**
- * notificationGroups.js
- * ---------------------------------------------------------------------------
- * How the notification list is split for display.
- *
- * The page shows every notification it receives, but the proposal review/processing updates
- * (by far the busiest kind, especially for the reviewing offices) are gathered under their
- * own "Proposal Updates" group so the page is not one long flat list. Nothing is dropped:
- * the two lists together always hold exactly the records that were passed in, in the same
- * order.
- *
- * The kind comes from the saved `type` field, never from the message text.
+ * Splits the notification list for display: proposal review/processing updates go into
+ * their own "Proposal Updates" group, everything else stays flat. Nothing is dropped
+ * and order is preserved. The kind comes from the saved `type` field, not message text.
  */
 
 /** The kind of a proposal review/processing update (the group's contents). */
@@ -22,13 +14,11 @@ const ENDORSEMENT_REQUEST_ROLES = ['DEAN', 'PROPONENT']
 const ADMINISTRATIVE_TYPES = ['DEAN_ASSIGNMENT']
 
 /**
- * The kind of a notification, from its saved `type` field.
- *
- * `ENDORSEMENT` is role-dependent for backward compatibility: rows written before the
- * dedicated `PROPOSAL_ENDORSED` type carry it even when they were a proposal forwarded
- * to OVCRIGE/OVCAF. For those roles the row belongs with the proposal updates; a Dean
- * or a Proponent really is looking at an endorsement request. Without a role the
- * historical meaning (endorsement) is kept so older callers do not change behaviour.
+ * The kind of a notification from its saved `type` field. `ENDORSEMENT` is
+ * role-dependent for backward compatibility: rows written before `PROPOSAL_ENDORSED`
+ * carry it even for proposals forwarded to OVCRIGE/OVCAF, so for roles other than
+ * DEAN/PROPONENT it belongs with proposal updates. Without a role the historical
+ * endorsement meaning is kept.
  */
 export function notificationKind(notification, role = null) {
   const type = String(notification?.type || '').toUpperCase()
@@ -43,9 +33,8 @@ export function notificationKind(notification, role = null) {
 }
 
 /**
- * Splits a notification list into the proposal updates and everything else, preserving the
- * order it was given (the API returns newest first). A missing or invalid list yields two
- * empty lists rather than failing.
+ * Splits a notification list into proposal updates and others, preserving order (newest
+ * first). Invalid input yields two empty lists.
  */
 export function groupNotifications(notifications, role = null) {
   const list = Array.isArray(notifications) ? notifications : []

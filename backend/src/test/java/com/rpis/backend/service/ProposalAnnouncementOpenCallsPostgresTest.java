@@ -17,16 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PostgreSQL-backed tests for the Calls for Proposal a proponent may respond to
- * (step 1 of the Create Proposal workflow).
- * <p>
- * The rule is the one the rest of RPIS already uses: a call is open when its stored
- * status is ACTIVE and today falls inside [startDate, endDate] (inclusive). Drafts,
- * scheduled calls (start date still ahead), CLOSED calls and calls whose deadline
- * has passed are never offered, and a call that is not open cannot be selected for a
- * proposal.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * Calls for Proposal offered to proponents (step 1 of Create Proposal) against
+ * {@code rpis_test}: a call is open when ACTIVE and today falls inside
+ * [startDate, endDate] (inclusive); drafts, scheduled, CLOSED and expired calls are
+ * excluded and cannot be selected for a proposal.
  */
 @SpringBootTest
 @ActiveProfiles("test")

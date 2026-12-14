@@ -2,27 +2,22 @@
   <Teleport to="body">
     <div class="dialog-overlay" @click.self="handleOverlayClick">
       <div class="dialog-modal" :class="[`dialog-${type}`, `dialog-${variant}`]">
-        <!-- Icon -->
         <div class="dialog-icon-wrapper">
           <div class="dialog-icon" :class="`icon-${type}`">
-            <!-- Check / Success -->
             <svg v-if="type === 'success'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round"/>
               <polyline points="22 4 12 14.01 9 11.01" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <!-- Warning / Triangle -->
             <svg v-else-if="type === 'warning'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke-linecap="round" stroke-linejoin="round"/>
               <line x1="12" y1="9" x2="12" y2="13" stroke-linecap="round" stroke-linejoin="round"/>
               <line x1="12" y1="17" x2="12.01" y2="17" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <!-- Error / X circle -->
             <svg v-else-if="type === 'error' || type === 'danger'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10" stroke-linecap="round" stroke-linejoin="round"/>
               <line x1="15" y1="9" x2="9" y2="15" stroke-linecap="round" stroke-linejoin="round"/>
               <line x1="9" y1="9" x2="15" y2="15" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <!-- Info / default -->
             <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10" stroke-linecap="round" stroke-linejoin="round"/>
               <line x1="12" y1="16" x2="12" y2="12" stroke-linecap="round" stroke-linejoin="round"/>
@@ -31,13 +26,10 @@
           </div>
         </div>
 
-        <!-- Title -->
         <h3 class="dialog-title">{{ title }}</h3>
 
-        <!-- Message -->
         <p class="dialog-message" v-if="message">{{ message }}</p>
 
-        <!-- Buttons -->
         <div class="dialog-buttons">
           <button
             v-if="variant === 'confirm'"
@@ -68,15 +60,10 @@ const props = defineProps({
   type: { type: String, default: 'info' },
   /** Dialog variant: 'alert' (OK only) | 'confirm' (Cancel + OK) */
   variant: { type: String, default: 'alert' },
-  /** Dialog title */
   title: { type: String, default: 'Notice' },
-  /** Dialog message body */
   message: { type: String, default: '' },
-  /** Text for the confirm/action button */
   confirmText: { type: String, default: 'OK' },
-  /** Text for the cancel button (confirm variant only) */
   cancelText: { type: String, default: 'Cancel' },
-  /** Text shown on action button while loading */
   loadingText: { type: String, default: 'Processing...' },
   /** Whether an action is in progress (disables buttons, shows spinner) */
   loading: { type: Boolean, default: false },
@@ -133,7 +120,6 @@ const handleOverlayClick = () => {
   animation: dialogSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Icon */
 .dialog-icon-wrapper {
   display: flex;
   justify-content: center;
@@ -173,7 +159,6 @@ const handleOverlayClick = () => {
   color: #dc2626;
 }
 
-/* Dark mode icon backgrounds */
 @media (prefers-color-scheme: dark) {
   .icon-info {
     background: rgba(37, 99, 235, 0.15);
@@ -194,7 +179,6 @@ const handleOverlayClick = () => {
   }
 }
 
-/* Title */
 .dialog-title {
   font-size: var(--ui-font-card-title);
   font-weight: var(--ui-weight-semibold);
@@ -203,7 +187,6 @@ const handleOverlayClick = () => {
   line-height: var(--ui-line-tight);
 }
 
-/* Message */
 .dialog-message {
   font-size: var(--ui-font-body);
   color: var(--color-text-soft, #64748b);
@@ -214,7 +197,6 @@ const handleOverlayClick = () => {
   margin-right: auto;
 }
 
-/* Buttons */
 .dialog-buttons {
   display: flex;
   justify-content: center;
@@ -247,7 +229,6 @@ const handleOverlayClick = () => {
    .btn-warning / .btn-error / .btn-danger are the semantic action tones. Only the dialog's
    own shape (padding, min-width, row) stays here. */
 
-/* Spinner */
 .dialog-spinner {
   width: 14px;
   height: 14px;

@@ -1,11 +1,8 @@
 <template>
   <div class="app-layout">
-    <!-- The header spans the whole viewport, including the area above the sidebar. -->
     <HeaderLogo class="app-header" :collapsed="sidebarCollapsed" @toggle-sidebar="toggleSidebar" />
 
     <div class="app-body">
-      <!-- The sidebar starts directly below the header and fills the remaining height;
-           its own content scrolls when it is taller than the viewport. -->
       <aside class="app-sidebar" :class="{ 'is-collapsed': sidebarCollapsed }">
         <NavMenu :collapsed="sidebarCollapsed" />
       </aside>
@@ -32,10 +29,8 @@ const userStore = useUserDataStore()
 const notificationStore = useNotificationStore()
 const deanAttentionStore = useDeanAttentionStore()
 
-/**
- * The sidebar is expanded on a desktop and a narrow icon rail on a smaller screen; the
- * hamburger in the header toggles it in both cases, so there is only ever one state.
- */
+/** Sidebar is expanded on desktop and a narrow rail on small screens; the header hamburger
+ * toggles the same single state in both cases. */
 const COMPACT_LAYOUT = '(max-width: 1024px)'
 const sidebarCollapsed = ref(false)
 

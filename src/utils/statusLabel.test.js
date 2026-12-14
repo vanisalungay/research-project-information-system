@@ -1,16 +1,6 @@
 /**
- * statusLabel.test.js
- * ---------------------------------------------------------------------------
- * Verifies the generic fallback formatter.
- *
- * Category labels now live in statusCatalog.js and every screen that knows its
- * category must use that category's helper. This formatter is only the title-case
- * fallback for a code with no category entry (and the translation used inside the
- * category helpers). These tests pin the acronyms that must stay uppercase, the
- * minor-word rule, the fallback, and the rule that no proposal status can render
- * with an underscore or in ALL CAPS.
- *
- * Run with: npm test
+ * Title-case fallback formatter (category labels live in statusCatalog.js): pins
+ * uppercase acronyms, minor words, fallback safety, and no underscores/ALL CAPS output.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

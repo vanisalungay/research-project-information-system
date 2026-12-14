@@ -23,11 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PostgreSQL-backed round trip of the draft content the create-proposal workflow stores:
- * the GAD Checklist 2 JSON, the Certification &amp; Endorsement fields, the personnel rows
- * with their own "% Time Devoted" values, and the Logical Framework rows.
- *
- * <p>Runs against the isolated {@code rpis_test} database only.</p>
+ * PostgreSQL round trip of draft content (GAD checklist JSON, certification fields,
+ * personnel time devoted, logical framework rows) against the isolated {@code rpis_test}
+ * database only.
  */
 @SpringBootTest
 @ActiveProfiles("test")

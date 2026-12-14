@@ -16,32 +16,20 @@ import java.util.UUID;
 /**
  * Filesystem implementation of {@link UploadStorage}.
  *
- * <h2>The root is absolute and configured</h2>
- * {@code rpis.storage.upload-dir} (environment variable {@code RPIS_UPLOAD_DIR}) is
- * resolved to an absolute path once, at start-up. The previous relative
- * {@code "uploads"} made the location depend on the process working directory, which is
- * how this repository came to contain two different upload directories and why two
- * instances could not see each other's files. The default keeps the old location
- * relative to the working directory, so an existing single-instance setup keeps working
- * unchanged.
+ * <p>The root ({@code rpis.storage.upload-dir} / {@code RPIS_UPLOAD_DIR}) is resolved
+ * to an absolute path once at start-up; the default {@code uploads} keeps historic
+ * single-instance setups working.
  *
- * <h2>One traversal guard</h2>
- * {@link #resolve} is the only place a stored value is turned into a path, and the only
- * place that checks the result is still inside the root. A value that escapes - via
- * {@code ..}, an absolute path or a Windows drive letter - resolves to nothing, so every
- * caller fails closed without needing its own guard.
- *
- * <h2>Both historic path shapes</h2>
- * Rows written before this class existed may store either
- * {@code technology-maps/x.png} or {@code uploads/technology-maps/x.png}. Both are
- * accepted, so no database value has to be rewritten.
+ * <p>{@link #resolve} is the single traversal guard: values escaping via {@code ..},
+ * an absolute path or a drive letter resolve to nothing. Both historic row shapes
+ * ({@code technology-maps/x.png} and {@code uploads/technology-maps/x.png}) are
+ * accepted without a data migration.
  */
 @Slf4j
 @Component
 @ConditionalOnProperty(name = "rpis.storage.type", havingValue = "local", matchIfMissing = true)
 public class LocalUploadStorage implements UploadStorage {
 
-    /** Prefix some historic rows carry; stripped before resolving. */
     private static final String LEGACY_PREFIX = "uploads/";
 
     private final Path root;
@@ -132,14 +120,13 @@ public class LocalUploadStorage implements UploadStorage {
         return "local:" + root;
     }
 
-    /** The configured root, for tests and diagnostics. */
     public Path root() {
         return root;
     }
 
     /**
-     * Turns a stored value into an absolute path, or {@code null} when it is blank or
-     * escapes the root. This is the only traversal guard in the application.
+     * Turns a stored value into an absolute path, or {@code null} when blank or
+     * outside the root.
      */
     private Path resolve(String storedPath) {
         if (storedPath == null || storedPath.isBlank()) {
@@ -165,7 +152,6 @@ public class LocalUploadStorage implements UploadStorage {
         return resolved.startsWith(root) ? resolved : null;
     }
 
-    /** A single safe folder name; anything path-like is reduced to its last segment. */
     private String normalizeSubdirectory(String subdirectory) {
         if (subdirectory == null || subdirectory.isBlank()) {
             return "";
@@ -184,7 +170,6 @@ public class LocalUploadStorage implements UploadStorage {
         return cleaned.replace("..", "");
     }
 
-    /** The lower-case extension of a client name, or an empty string. */
     private String extensionOf(String originalName) {
         String name = originalName == null ? "" : originalName.replace('\\', '/');
         int dot = name.lastIndexOf('.');
@@ -196,7 +181,6 @@ public class LocalUploadStorage implements UploadStorage {
         return extension.matches("[a-z0-9]{1,10}") ? "." + extension : "";
     }
 
-    /** The client name reduced to a harmless file-name fragment, for readability. */
     private String safeBaseName(String originalName) {
         String name = originalName == null ? "" : originalName.replace('\\', '/');
         name = name.substring(name.lastIndexOf('/') + 1);
@@ -211,7 +195,6 @@ public class LocalUploadStorage implements UploadStorage {
         return name.isBlank() ? "file" : name;
     }
 
-    /** The path of {@code target} relative to the root, with {@code /} separators. */
     private String relative(Path target) {
         return root.relativize(target).toString().replace('\\', '/');
     }

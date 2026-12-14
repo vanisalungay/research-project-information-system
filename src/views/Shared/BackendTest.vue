@@ -51,7 +51,7 @@ const testHealth = async () => {
   try {
     const response = await api.get('/api/health');
     healthStatus.value = 'Connected!';
-    healthMessage.value = response.data; // Should say "RPIS backend is running"
+    healthMessage.value = response.data;
   } catch (error) {
     healthStatus.value = 'Error';
     healthMessage.value = `Failed to connect. Make sure your Spring Boot application is running on ${API_BASE_URL}.`;

@@ -14,32 +14,26 @@ import java.util.Optional;
 @Repository
 public interface EndorsementRequestRepository extends JpaRepository<EndorsementRequest, Long> {
 
-    /** The authenticated Proponent's own requests, newest first. */
     List<EndorsementRequest> findByProponentIdOrderByCreatedAtDesc(Long proponentId);
 
-    /** The requests routed to one Dean, newest first. */
     List<EndorsementRequest> findByAssignedDeanIdOrderByCreatedAtDesc(Long deanId);
 
-    /** One Dean's requests in one status - the pending ones transferred on a succession. */
+    /** Used on dean succession to transfer pending requests. */
     List<EndorsementRequest> findByAssignedDeanIdAndStatus(Long deanId, String status);
 
-    /** Requests that have no Dean configured yet (unassigned college). */
     List<EndorsementRequest> findByAssignedDeanIdIsNullOrderByCreatedAtDesc();
 
     /**
-     * Loads one request with a row-level write lock so two simultaneous approvals
-     * (or an approval racing a rejection) are serialized: the second transaction
-     * waits, then sees the status the first one committed and is refused. Same
-     * pattern as {@code ProposalRepository.findByIdForUpdate}.
+     * Loads a request under a row-level write lock so concurrent approvals or rejection
+     * races are serialized: the second transaction sees the committed status and is
+     * refused. Same pattern as {@code ProposalRepository.findByIdForUpdate}.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from EndorsementRequest r where r.id = :id")
     Optional<EndorsementRequest> findByIdForUpdate(@Param("id") Long id);
 
-    /** The endorsement the given proposal was submitted under, if any. */
     Optional<EndorsementRequest> findByProposalId(Long proposalId);
 
-    /** True when the endorsement is already backing a proposal. */
     boolean existsByProposalId(Long proposalId);
 
     List<EndorsementRequest> findByProposalAnnouncementId(Long proposalAnnouncementId);

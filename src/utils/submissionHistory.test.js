@@ -1,10 +1,6 @@
 /**
- * submissionHistory.test.js
- * ---------------------------------------------------------------------------
- * The Submission & Revision History is a UI layer over the existing versions API. The
- * redesign must not lose a field, a version, the snapshot loader or the details toggle.
- *
- * Run with: npm test
+ * Submission & Revision History is a UI layer over the existing versions API; it must
+ * not lose a field, a version, the snapshot loader or the details toggle.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

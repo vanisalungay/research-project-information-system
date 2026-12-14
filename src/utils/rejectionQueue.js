@@ -1,15 +1,7 @@
 /**
- * rejectionQueue.js
- * ---------------------------------------------------------------------------
- * The read model of the ORPS Rejected Proposals queue.
- *
- * A rejection reaches ORPS in one of two shapes:
- *  - a reviewing office handed it over: status RETURNED_TO_RPS with
- *    return_kind = 'REJECTION';
- *  - it is already finalized: status REJECTED (ORPS forwarded it, or ORPS itself
- *    made the decision).
- *
- * The rejecting office is displayed but never used to classify the row: an ordinary
+ * Read model of the ORPS Rejected Proposals queue. A rejection arrives either as a
+ * pending hand-off (RETURNED_TO_RPS + return_kind 'REJECTION') or finalized (REJECTED).
+ * The rejecting office is displayed but never used to classify a row: an ordinary
  * revision return also carries returnedByOffice.
  */
 
@@ -30,11 +22,8 @@ export function isRejectedProposal(proposal) {
 }
 
 /**
- * The Rejected Proposals status filter, matched against the stored workflow record:
- *  - ALL      any rejection (pending hand-off or finalized);
- *  - RETURNED exactly the pending hand-off (RETURNED_TO_RPS + return_kind REJECTION);
- *  - REJECTED exactly the finalized status.
- * An unknown/empty value behaves like ALL.
+ * Matches the Rejected Proposals status filter: ALL (any rejection), RETURNED (pending
+ * hand-off only) or REJECTED (finalized only). Unknown/empty behaves like ALL.
  */
 export function matchesRejectionStatus(proposal, filter) {
   const value = String(filter || 'ALL').toUpperCase()

@@ -10,7 +10,6 @@
     <div v-if="loading" class="state">Loading projects...</div>
     <div v-else-if="error" class="state error">{{ error }}</div>
 
-    <!-- Selected project: report history -->
     <template v-else-if="selectedProject">
       <div class="sub-header">
         <BackButton label="All Projects" :navigate="false" @click="selectedProject = null" />
@@ -65,7 +64,6 @@
       />
     </template>
 
-    <!-- Master list of eligible projects -->
     <template v-else>
       <div v-if="projects.length === 0" class="state">
         No approved projects with an issued Special Order yet.
@@ -105,8 +103,6 @@
       </template>
     </template>
 
-    <!-- Read-only quarterly progress report modal: the same three page viewer the
-         proponent sees, with its own Previous Page / Next Page navigation. -->
     <div v-if="viewing" class="modal-overlay" @click.self="viewing = null">
       <div class="modal modal--viewer">
         <div class="modal-header">
@@ -119,8 +115,6 @@
       </div>
     </div>
 
-    <!-- Terminal Report document viewer: a Terminal Report completed in RPIS is read as
-         a document (same component the proponent side uses), read only. -->
     <div v-if="terminalDoc" class="modal-overlay" @click.self="terminalDoc = null">
       <div class="modal modal--viewer modal--terminal-doc">
         <div class="modal-header">
@@ -151,10 +145,7 @@
       </div>
     </div>
 
-    <!-- Terminal Report preview modal (shared component): shows the actual
-         uploaded file, read only, with its own Download action. Used for legacy
-         reports that only hold a file, and for the file attached to a structured
-         report. -->
+    <!-- Shared file preview for legacy uploads and structured-report attachments. -->
     <TerminalReportPreviewModal
       v-if="terminalModal"
       :report-id="terminalModal.reportId"
@@ -197,7 +188,6 @@ const selectedReports = ref([])
 const reportsLoading = ref(false)
 const viewing = ref(null)
 const terminalModal = ref(null)
-// A Terminal Report completed in RPIS, opened as a document.
 const terminalDoc = ref(null)
 const terminalDocRef = ref(null)
 
@@ -263,11 +253,7 @@ async function openProject(p) {
   }
 }
 
-// One "View" action per row, dispatching on the report type the row holds:
-// terminal reports open the report document (a Terminal Report completed in RPIS)
-// or, for a legacy report that only holds a file, the document preview modal;
-// every quarterly progress report opens the read-only three page report modal.
-// Both are read only - the report id of the clicked row is the record they load.
+// All viewers are read-only; the clicked row's report id is the record they load.
 function viewReport(r) {
   if (isTerminalReport(r)) {
     if (hasStructuredTerminal(r)) {
@@ -286,15 +272,13 @@ function viewReport(r) {
 
 /**
  * True when the report holds a Terminal Report completed in RPIS (the structured
- * document). Those reports are read as a document; a legacy report that only holds an
- * uploaded file keeps the existing file preview. A submitted structured report always
- * satisfies the core content rule the backend enforces at submission.
+ * document); legacy file-only reports use the file preview. A submitted structured
+ * report always satisfies the core content rule the backend enforces at submission.
  */
 function hasStructuredTerminal(r) {
   return hasTerminalReportContent(r?.terminalReport)
 }
 
-/** Prints the open Terminal Report document, or saves it as PDF. */
 function printTerminalDocument() {
   const element = terminalDocRef.value?.$el || terminalDocRef.value
   return printTerminalReport({
@@ -475,9 +459,7 @@ onMounted(fetchProjects)
   padding: 0; /* the viewer owns its own padding */
 }
 
-/* ---------- Terminal Report document viewer ----------
-   A Terminal Report completed in RPIS is read as a document: the modal keeps its
-   header (title, print action, close) in place while the document scrolls. */
+/* The modal header (title, print, close) stays in place while the document scrolls. */
 .modal.modal--terminal-doc {
   max-width: 1180px;
 }

@@ -19,12 +19,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * PostgreSQL-backed test for the Create Proposal form's "Address *" and
- * "Contact *" sections: the structured parts and the selected contact must be
- * persisted in their own columns and read back unchanged, and a proposal saved
- * before the split must keep its combined address text.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * Persistence of the split Address/Contact sections against {@code rpis_test}: structured
+ * parts and contact are stored in their own columns, and a proposal saved before the split
+ * keeps its combined address text.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -95,7 +92,6 @@ class ProposalAddressContactPostgresTest {
                 "Balintad, Naawan, Misamis Oriental, Region X \u2013 Northern Mindanao, Philippines / juan@example.com",
                 row.get("address"));
 
-        // And it reads back through the entity exactly as it was written.
         Proposal reloaded = proposalRepository.findById(saved.getId()).orElseThrow();
         assertEquals("Balintad", reloaded.getAddressBarangay());
         assertEquals("Naawan", reloaded.getAddressMunicipality());
@@ -105,7 +101,6 @@ class ProposalAddressContactPostgresTest {
 
     @Test
     void aProposalSavedBeforeTheSplitKeepsItsCombinedAddress() {
-        // A row written by the old single "Address / Contact" field.
         jdbcTemplate.update(
                 "INSERT INTO proposals (proponent_id, project_title, status, address) VALUES (?, ?, ?, ?)",
                 proponent.getId(), "Legacy address", "DRAFT", "San Miguel, Naawan / 0917 000 0000");

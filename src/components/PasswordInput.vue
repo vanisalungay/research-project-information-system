@@ -35,17 +35,11 @@
 import { ref } from 'vue'
 
 /**
- * The one password input of RPIS.
- *
- * It is a normal input (id, class, placeholder, autocomplete, required and any other
- * attribute pass straight through) with a show/hide eye button inside its right edge.
- * The password is always hidden when the field is first rendered. Each instance owns
- * its own visibility state, so a password and its confirmation reveal independently.
- *
- * Toggling only changes the input's `type`: the bound value is untouched, validation
- * still reads the same value, and submitting the surrounding form sends it unchanged.
- * A mouse click returns focus to the input so typing can continue immediately; keyboard
- * activation keeps focus on the toggle so its state can still be announced.
+ * The shared password input: a normal input (attrs pass through) with a show/hide eye
+ * button. Visibility starts hidden and is per instance, so confirmation reveals
+ * independently. Toggling only changes `type`; the bound value and validation are
+ * untouched. Mouse clicks refocus the input; keyboard activation keeps focus on the toggle
+ * so its state can be announced.
  */
 defineOptions({ inheritAttrs: false })
 

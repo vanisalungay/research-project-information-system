@@ -23,14 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PostgreSQL-backed test of the Priority Agenda master data (section 05 of the Create
- * Proposal form): the framework the form used to hard-code is seeded and active, an
- * administrator can configure a new framework and coverage period without a code
- * change, exactly one framework is ever active, an agenda item can be deactivated
- * without deleting it, and a historical key still resolves after that.
- * <p>
- * Runs against the isolated {@code rpis_test} database only. Every test is
- * transactional, so the created rows are rolled back.
+ * Priority Agenda master data against PostgreSQL: seeded framework, configuring a new
+ * framework/period, exactly one active set, deactivation without deletion, and historical
+ * key lookup. Runs against {@code rpis_test}; every test is transactional.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -64,8 +59,6 @@ class PriorityAgendaServicePostgresTest {
                 .orElseThrow(() -> new AssertionError("no active framework"));
     }
 
-    // ===== SEED =====
-
     @Test
     void theFormersFrameworkIsSeededAndActiveWithItsOriginalAgendas() {
         ActivePriorityAgendaResponse active = priorityAgendaService.getActiveConfiguration();
@@ -85,8 +78,6 @@ class PriorityAgendaServicePostgresTest {
         Set<String> keys = priorityAgendaService.activeAgendaKeys();
         assertEquals(Set.of("dagat", "punla", "kalikasan", "negosyo", "tanglaw"), keys);
     }
-
-    // ===== VALIDATION =====
 
     @Test
     void anInvalidCoveragePeriodIsRejected() {
@@ -109,8 +100,6 @@ class PriorityAgendaServicePostgresTest {
         PriorityAgendaSetRequest duplicate = setRequest("msun riide", 2025, 2028);
         assertThrows(IllegalStateException.class, () -> priorityAgendaService.createSet(duplicate));
     }
-
-    // ===== CONFIGURE A NEW FRAMEWORK =====
 
     @Test
     void aNewFrameworkAndCoveragePeriodCanBeConfigured() {
@@ -148,8 +137,6 @@ class PriorityAgendaServicePostgresTest {
         assertFalse(reloaded.getActive());
         assertEquals(5, reloaded.getAgendas().size());
     }
-
-    // ===== AGENDA ITEMS =====
 
     @Test
     void aNewAgendaBecomesAvailableOnceItIsAdded() {
@@ -209,8 +196,6 @@ class PriorityAgendaServicePostgresTest {
         // An unknown key is simply absent (never invented).
         assertTrue(priorityAgendaService.lookup(List.of("not-a-real-agenda")).isEmpty());
     }
-
-    // ===== SUBMISSION VALIDATION SUPPORT =====
 
     @Test
     void theAllowedProposalKeysAreTheActiveOnesPlusWhatTheProposalStores() {

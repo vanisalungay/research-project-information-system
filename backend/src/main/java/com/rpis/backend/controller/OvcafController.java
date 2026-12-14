@@ -22,17 +22,11 @@ public class OvcafController {
 
     private final OvcafService ovcafService;
 
-    /**
-     * Get all proposals for OVCAF review
-     */
     @GetMapping("/proposals")
     public ResponseEntity<List<OvcafProposalResponse>> getProposalsForOvcaf() {
         return ResponseEntity.ok(ovcafService.getProposalsForOvcaf());
     }
 
-    /**
-     * Get proposals pending validation only
-     */
     @GetMapping("/proposals/pending")
     public ResponseEntity<List<OvcafProposalResponse>> getPendingValidationProposals() {
         return ResponseEntity.ok(ovcafService.getPendingValidationProposals());
@@ -56,9 +50,6 @@ public class OvcafController {
                 search, status, college, program, sortBy, sortDir, page, size));
     }
 
-    /**
-     * Get complete proposal details for OVCAF review
-     */
     @GetMapping("/proposals/{id}")
     public ResponseEntity<OvcafProposalResponse> getProposalDetails(@PathVariable Long id) {
         try {
@@ -69,9 +60,6 @@ public class OvcafController {
         }
     }
 
-    /**
-     * Submit validation decision for a proposal
-     */
     @PostMapping("/proposals/{id}/validate")
     public ResponseEntity<?> submitValidation(
             @PathVariable Long id,
@@ -110,9 +98,6 @@ public class OvcafController {
         }
     }
 
-    /**
-     * Authorize budget release
-     */
     @PutMapping("/proposals/{id}/authorize")
     public ResponseEntity<?> authorizeBudget(
             @PathVariable Long id,
@@ -128,9 +113,6 @@ public class OvcafController {
         }
     }
 
-    /**
-     * Release project funds
-     */
     @PutMapping("/proposals/{id}/release")
     public ResponseEntity<?> releaseFunds(
             @PathVariable Long id,
@@ -146,17 +128,11 @@ public class OvcafController {
         }
     }
 
-    /**
-     * Get reports summary for OVCAF dashboard
-     */
     @GetMapping("/reports/summary")
     public ResponseEntity<OvcafReportsSummaryResponse> getReportsSummary() {
         return ResponseEntity.ok(ovcafService.getReportsSummary());
     }
 
-    /**
-     * Get validation history for a proposal
-     */
     @GetMapping("/proposals/{id}/validations")
     public ResponseEntity<List<OvcafValidation>> getValidationHistory(@PathVariable Long id) {
         try {

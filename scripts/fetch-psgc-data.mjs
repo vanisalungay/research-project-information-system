@@ -1,44 +1,13 @@
 /**
- * scripts/fetch-psgc-data.mjs
- * ---------------------------------------------------------------------------
- * Regenerates the bundled Philippine administrative location dataset used by
- * the Create Proposal form's cascading address dropdowns
- * (src/utils/philippineLocations.js -> /locations/ph/*).
- *
- * Source of the data
- *   Philippine Standard Geographic Code (PSGC), the official list of regions,
- *   provinces, districts, cities/municipalities and barangays maintained by the
- *   Philippine Statistics Authority (PSA). It is consumed here through the
- *   public, read-only static JSON mirror at https://psgc.gitlab.io/api, which
- *   republishes the PSGC release unchanged (no third-party invention of
- *   administrative units).
- *
- * Why a script instead of fetching at runtime
- *   The RPIS is deployed on campus and must keep working without internet
- *   access, so the hierarchy is downloaded once, trimmed to the fields the form
- *   actually needs (which keeps the repository copy small) and committed under
- *   public/locations/ph/. Re-run this script to refresh it:
- *
- *       node scripts/fetch-psgc-data.mjs
- *
- * Output (all values are real PSGC codes/names - nothing is generated)
- *   public/locations/ph/regions.json                 [{ code, name, regionName }]
- *   public/locations/ph/provinces.json               [{ code, name, regionCode }]
- *   public/locations/ph/districts.json               [{ code, name, regionCode }]
- *   public/locations/ph/cities-municipalities.json   [{ code, name, regionCode,
- *                                                       provinceCode, districtCode,
- *                                                       isCity, isMunicipality }]
- *   public/locations/ph/barangays/<regionCode>.json  [{ code, name, city }]
- *   public/locations/ph/meta.json                    source + counts + fetchedAt
- *
- * `city` on a barangay is the PSGC code of its city or municipality (the PSGC
- * records either cityCode or municipalityCode for every barangay; the script
- * fails loudly if that is ever not the case).
- *
- * After refreshing the bundle, regenerate the backend's copy of the hierarchy
- * (used to validate the address parts of a submitted proposal) as well:
- *
- *       node scripts/build-backend-location-catalog.mjs
+ * Regenerates public/locations/ph/* for the Create Proposal address dropdowns.
+ * Data comes from the official PSGC (Philippine Statistics Authority) via the
+ * static mirror at https://psgc.gitlab.io/api. The hierarchy is committed so the
+ * campus deployment works offline; re-run to refresh:
+ *   node scripts/fetch-psgc-data.mjs
+ * Outputs regions, provinces, districts, cities-municipalities and per-region
+ * barangays (barangay `city` is its city/municipality PSGC code) plus meta.json.
+ * Then regenerate the backend catalogue with:
+ *   node scripts/build-backend-location-catalog.mjs
  */
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'

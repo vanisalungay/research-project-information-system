@@ -26,12 +26,10 @@
       </button>
     </div>
 
-    <!-- Loading -->
     <div v-if="loading" class="loading-state">
       <p>Loading budget records...</p>
     </div>
 
-    <!-- Error -->
     <div v-else-if="error" class="loading-state">
       <p class="error-text">{{ error }}</p>
       <button class="retry-btn btn-secondary" @click="fetchProposals">Retry</button>

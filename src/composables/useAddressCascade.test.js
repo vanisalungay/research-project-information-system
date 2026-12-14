@@ -1,24 +1,6 @@
 /**
- * useAddressCascade.test.js
- * ---------------------------------------------------------------------------
- * Guards the cascading Address section of the Create Proposal form.
- *
- * The composable is loaded through Vite (the same pipeline the app uses) so its
- * `@/utils/...` imports resolve, and the bundled PSGC files are served from disk,
- * so the real dataset is exercised. Two invariants are covered:
- *
- *   1. every property the form's template reads is a plain value, not a ref. The
- *      template uses `addressCascade.manual`, `addressCascade.regionOptions`, ...
- *      directly; a ref object is always truthy, which silently replaced the five
- *      dropdowns with their free-text fallback inputs.
- *   2. the cascade itself against the real PSGC extract: Region -> Province ->
- *      City -> Barangay, clearing the levels below a changed parent, the districted
- *      region (NCR) and an independent city.
- *   3. the Philippine-only rule: the country is never asked for, so an address
- *      without one cascades like any other Philippine address, while a stored
- *      foreign country keeps its manually typed parts.
- *
- * Run with: npm test
+ * Guards the cascading Address section of the Create Proposal form, loaded through Vite
+ * so its `@/utils/...` imports resolve against the bundled PSGC dataset.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -94,8 +76,7 @@ test('the cascade exposes plain values, not refs, for the template to read', asy
     assert.equal(cascade.regionEnabled, true)
     assert.ok(Array.isArray(cascade.regionOptions))
 
-    // Nothing is reported as a problem while the data loads and afterwards - the
-    // placeholders and the notice are the visible loading / empty / error states.
+    // Placeholders and the notice are the visible loading / empty / error states.
     assert.equal(cascade.notice, '')
     assert.equal(cascade.retryable, false)
 
@@ -120,7 +101,6 @@ test('the whole cascade works against the bundled PSGC dataset', async () => {
     const cascade = useAddressCascade(details)
     await waitFor(() => cascade.regionOptions.length > 0)
 
-    // Region -> province -> city -> barangay.
     cascade.select('region', 'Northern Mindanao')
     await waitFor(() => cascade.provinceOptions.length > 0)
     assert.deepEqual(
@@ -147,7 +127,6 @@ test('the whole cascade works against the bundled PSGC dataset', async () => {
       barangay,
     })
 
-    // Changing a parent clears every dependent level.
     cascade.select('region', 'NCR')
     assert.deepEqual(details.value, {
       country: 'Philippines',

@@ -9,6 +9,5 @@ import java.util.List;
 @Repository
 public interface EndorsementRequestEventRepository extends JpaRepository<EndorsementRequestEvent, Long> {
 
-    /** The audit trail of one request, oldest first. */
     List<EndorsementRequestEvent> findByEndorsementRequestIdOrderByCreatedAtAsc(Long endorsementRequestId);
 }

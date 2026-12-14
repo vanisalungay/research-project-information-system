@@ -15,7 +15,6 @@
 
     <h3 class="form-section-title">1. Priority Agenda</h3>
 
-    <!-- Which framework new proposals currently select from -->
     <div v-if="activeSet" class="banner banner-open">
       <strong>Active framework:</strong>&nbsp;{{ activeSet.frameworkName }} ({{
         activeSet.coverageStartYear
@@ -29,18 +28,15 @@
       until a framework is activated.
     </div>
 
-    <!-- Loading -->
     <div v-if="loading" class="loading-state">
       <p>Loading priority agendas...</p>
     </div>
 
-    <!-- Error -->
     <div v-else-if="error" class="loading-state">
       <p class="error-text">{{ error }}</p>
       <button class="retry-btn btn-secondary" @click="loadSets">Retry</button>
     </div>
 
-    <!-- Framework list -->
     <template v-else>
       <p v-if="!sets.length" class="empty">
         No framework is configured yet. Create one to start offering priority agendas to proponents.
@@ -112,7 +108,6 @@
       </div>
     </template>
 
-    <!-- ================= Create / Edit framework ================= -->
     <div
       v-if="showFrameworkModal"
       class="modal-overlay"
@@ -217,7 +212,6 @@
             </div>
           </section>
 
-          <!-- The existing active-framework flag, presented as a switch. -->
           <section class="fw-toggle-card">
             <div class="fw-toggle-text">
               <span class="fw-toggle-title">Make this the active framework</span>
@@ -271,7 +265,6 @@
       </div>
     </div>
 
-    <!-- ================= Create / Edit agenda item ================= -->
     <div v-if="showItemModal" class="modal-overlay" @click.self="closeModals">
       <div
         class="modal-box"
@@ -391,7 +384,6 @@
       </div>
     </div>
 
-    <!-- ============ SECTION 2: LIB TEMPLATE ============ -->
     <section class="form-section" aria-labelledby="lib-template-heading">
       <h3 id="lib-template-heading" class="form-section-title">2. Line-Item Budget Template</h3>
       <p class="section-hint">
@@ -548,18 +540,10 @@ import { statusTone } from '@/utils/statusTone.js'
 import { priorityAgendaStatusLabel } from '@/utils/statusCatalog.js'
 
 /**
- * Administrator management of the Priority Agenda master data (section 05 of the
- * Create Proposal form).
- *
- * The Proponent form reads its framework heading and its agenda checkboxes from
- * `GET /api/priority-agendas/active`, so everything configured here is reflected
- * without a source change or redeployment. Activating a framework deactivates the
- * previous one; nothing is ever deleted, so proposals submitted under an older
- * framework keep their historical selection.
- *
- * Every operation is re-authorized by the backend (SecurityConfig restricts the
- * management endpoints to the RPS roles), so this page is a convenience, never the
- * guard.
+ * Administrator management of Priority Agenda master data. The Proponent form reads
+ * `GET /api/priority-agendas/active`, so configuration needs no redeploy. Activating a
+ * framework deactivates the previous one; nothing is deleted, so proposals keep their
+ * historical selection. Backend SecurityConfig restricts management endpoints to RPS roles.
  */
 
 const { dialogState, showAlert, showConfirm } = useDialog()
@@ -615,7 +599,6 @@ function isValidYear(value) {
   return Number.isInteger(year) && year >= 1900 && year <= 3000
 }
 
-/** Shown under the year inputs when an entered range is impossible. */
 const yearRangeError = computed(() => {
   const start = frameworkForm.value.coverageStartYear
   const end = frameworkForm.value.coverageEndYear
@@ -659,8 +642,6 @@ function extractErrorMessage(err, fallback) {
   return fallback
 }
 
-// ===== LOAD =====
-
 async function loadSets() {
   loading.value = true
   error.value = null
@@ -681,7 +662,6 @@ onMounted(() => {
   loadLibTemplate()
 })
 
-// ===== SECTION 2: LINE-ITEM BUDGET TEMPLATE =====
 // The active file is whatever the backend reports; nothing here references a file in
 // public/ or in the application jar. Replacing it uploads a new version, which the
 // service activates while keeping the previous versions downloadable.
@@ -778,7 +758,7 @@ async function onLibFileChosen(event) {
   }
 }
 
-/** The modal replaced the template; refresh the card from the response it returned. */
+/** Refresh the card from the modal's response instead of re-fetching. */
 async function onLibReplaced(data) {
   const wasEmpty = !libActive.value
   if (data?.activeVersion) {
@@ -790,8 +770,6 @@ async function onLibReplaced(data) {
     ? TEMPLATE_UPLOAD_SUCCESS[DOCUMENT_TEMPLATE_TYPE.LIB]
     : TEMPLATE_REPLACE_SUCCESS[DOCUMENT_TEMPLATE_TYPE.LIB]
 }
-
-// ===== MODAL STATE =====
 
 function closeModals() {
   showFrameworkModal.value = false
@@ -843,8 +821,6 @@ function openEditItem(set, item) {
   formError.value = null
   showItemModal.value = true
 }
-// ===== SAVE =====
-
 async function saveFramework() {
   const name = (frameworkForm.value.frameworkName || '').trim()
   const start = frameworkForm.value.coverageStartYear
@@ -933,8 +909,6 @@ async function saveItem() {
     saving.value = false
   }
 }
-
-// ===== ACTIVATE / DEACTIVATE =====
 
 async function activateSet(set) {
   const confirmed = await showConfirm(
@@ -1031,15 +1005,12 @@ async function toggleItem(set, item) {
   }
 }
 
-// ===== REUSE AN EXISTING AGENDA =====
-
-/** The dropdown options: every agenda already saved, from every framework. */
+/** Every agenda already saved, from every framework. */
 const agendaOptions = computed(() => agendaCatalogue(sets.value))
 
 /** Explains what the last selection filled in, or why the key was left blank. */
 const pickerHint = ref('')
 
-/** Copies a selected existing agenda into the form. Nothing is saved here. */
 function applyAgendaRecord(record) {
   const prefill = agendaPrefill(record, {
     existingKeys: frameworkKeys(sets.value, itemForm.value.setId),
@@ -1055,7 +1026,6 @@ function applyAgendaRecord(record) {
     : 'Reused "' + prefill.name + '". Adjust anything before saving.'
 }
 
-/** "Create new agenda" from the dropdown: the typed name becomes the new agenda. */
 function useTypedAgendaName(name) {
   itemForm.value.name = name
   pickerHint.value = ''
@@ -1090,7 +1060,6 @@ function useTypedAgendaName(name) {
   line-height: var(--ui-line-body);
 }
 
-/* ===== SECTION HEADINGS ===== */
 .form-section-title {
   margin: 28px 0 10px;
   font-size: var(--ui-font-body-lg);
@@ -1116,7 +1085,6 @@ function useTypedAgendaName(name) {
   position: relative;
 }
 
-/* ===== LIB TEMPLATE CARD ===== */
 .lib-card {
   display: flex;
   justify-content: space-between;
@@ -1436,8 +1404,6 @@ function useTypedAgendaName(name) {
   font-weight: var(--ui-weight-semibold);
 }
 
-/* ===== Modals ===== */
-
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -1577,10 +1543,7 @@ function useTypedAgendaName(name) {
   font-weight: var(--ui-weight-semibold);
 }
 
-/* ===== Create / Edit framework dialog =====================================
-   A compact, centred form dialog: icon header, full-width name, a two-column
-   year row, the live "New Proposal" preview, the active switch and a
-   two-button footer. The Add Agenda modal above keeps its own layout. */
+/* Compact centred framework dialog; the Add Agenda modal keeps its own layout. */
 .fw-modal {
   display: flex;
   flex-direction: column;
@@ -1758,7 +1721,6 @@ function useTypedAgendaName(name) {
   font-weight: var(--ui-weight-semibold);
 }
 
-/* Preview card */
 .fw-preview {
   display: flex;
   flex-direction: column;
@@ -1808,7 +1770,6 @@ function useTypedAgendaName(name) {
   overflow-wrap: anywhere;
 }
 
-/* Active framework switch card */
 .fw-toggle-card {
   display: flex;
   align-items: center;

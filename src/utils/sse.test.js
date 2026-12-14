@@ -1,7 +1,6 @@
 /**
- * sse.test.js
- * The notification stream is read with fetch, so the frame parser has to survive
- * arbitrary chunk boundaries, CRLF and the comments/heartbeats the server sends.
+ * Fetch-based SSE parser must survive arbitrary chunk boundaries, CRLF, and server
+ * comments/heartbeats.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

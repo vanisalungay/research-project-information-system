@@ -1,21 +1,17 @@
 <template>
   <nav class="sidebar-nav" :class="{ 'is-collapsed': collapsed }">
-    <!-- Section label -->
     <p class="menu-label">Menu</p>
 
-    <!-- Main Navigation Items -->
     <ul class="nav-list">
       <li v-for="item in mainNavItems" :key="item.path" :class="{ active: isSelected(item.path) }">
         <router-link :to="item.path" class="nav-link" :title="collapsed ? item.text : null">
           <span class="nav-icon" v-html="getIcon(item.iconKey)"></span>
           <span class="nav-text">{{ item.text }}</span>
-          <!-- The unread count is real data (same source as the notifications page). -->
           <span v-if="badgeFor(item)" class="nav-badge">{{ badgeFor(item) }}</span>
         </router-link>
       </li>
     </ul>
 
-    <!-- Bottom Section: help card, divider, Profile Settings -->
     <div class="nav-bottom">
       <!-- The help card describes the proponent workflow, so only proponents see it. -->
       <div v-if="showHelpCard" class="help-card">
@@ -33,7 +29,6 @@
             <span class="nav-text">{{ item.text }}</span>
           </router-link>
         </li>
-        <!-- Sign Out sits below Profile Settings, at the bottom of every role's sidebar. -->
         <li class="profile-item signout-item">
           <button
             type="button"
@@ -48,7 +43,7 @@
       </ul>
     </div>
 
-    <!-- The one shared confirmation dialog: signing out happens only after Confirm. -->
+    <!-- Signing out only happens after Confirm in the shared dialog. -->
     <ConfirmDialog
       v-if="dialogState.show"
       v-bind="dialogState"
@@ -81,7 +76,6 @@ const userStore = useUserDataStore()
 const notificationStore = useNotificationStore()
 const deanAttentionStore = useDeanAttentionStore()
 
-// SVG icon definitions
 const icons = {
   dashboard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
   notification: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>`,
@@ -103,7 +97,6 @@ const icons = {
 const getIcon = (key) => icons[key] || icons.dashboard
 
 const allNavItems = [
-  // Shared: Dashboard
   {
     iconKey: 'dashboard',
     text: 'Dashboard',
@@ -120,7 +113,6 @@ const allNavItems = [
     section: 'main',
   },
 
-  // RPS ADMIN
   {
     iconKey: 'users',
     text: 'User Accounts',
@@ -171,7 +163,6 @@ const allNavItems = [
     section: 'main',
   },
 
-  // RPS STAFF
   {
     iconKey: 'notification',
     text: 'Notifications',
@@ -217,7 +208,6 @@ const allNavItems = [
     section: 'main',
   },
 
-  // PROPONENT
   {
     iconKey: 'proposals',
     text: 'My Projects',
@@ -251,7 +241,6 @@ const allNavItems = [
     section: 'main',
   },
 
-  // OVCRIGE
   {
     iconKey: 'endorse',
     text: 'Endorsed Proposals',
@@ -274,7 +263,6 @@ const allNavItems = [
     section: 'main',
   },
 
-  // OVCAF
   {
     iconKey: 'notification',
     text: 'Notifications',
@@ -298,7 +286,6 @@ const allNavItems = [
     section: 'main',
   },
 
-  // REC
   {
     iconKey: 'proposals',
     text: 'Assigned Proposals',
@@ -314,7 +301,6 @@ const allNavItems = [
     section: 'main',
   },
 
-  // OC
   {
     iconKey: 'notification',
     text: 'Notifications',
@@ -343,35 +329,20 @@ const filteredItems = computed(() => {
 const mainNavItems = computed(() => filteredItems.value.filter(item => item.section === 'main'))
 const bottomNavItems = computed(() => filteredItems.value.filter(item => item.section === 'bottom'))
 
-/**
- * Roles that see the help card. Its text is about the proponent workflow ("check your
- * proposal status"), so it is limited to proponents - the same role identifier the
- * navigation items and the store use. Everyone else simply does not render it, so no
- * empty card or gap is left behind; the divider and Profile Settings stay in place.
- */
+/** Its text describes the proponent workflow, so only proponents see the help card. */
 const HELP_CARD_ROLES = [UserRole.PROPONENT]
 
 const showHelpCard = computed(
   () => !props.collapsed && HELP_CARD_ROLES.includes(userStore.user?.role),
 )
 
-/**
- * True when the item is the page the user is on. A nested route counts as its parent,
- * so /dean-requests/7 keeps "Endorsement Requests" highlighted (and /proposals/7 keeps
- * "Proposals"): the item the user actually navigated from stays marked while they are
- * inside it.
- */
+/** Nested routes count as their parent so the item navigated from stays highlighted. */
 const isSelected = (path) => route.path === path || route.path.startsWith(`${path}/`)
 
 /**
- * The unread count badge. Every role keeps it on the Notifications link and it comes from
- * the shared notification store, so it matches the header bell and the notifications page.
- *
- * The Dean also has the Dashboard item, which is the page that holds the endorsement
- * requests of the Dean's own college alongside a notification preview, so its Dashboard
- * item carries the waiting-items count: the pending requests plus the Dean's unread
- * notifications (the endorsement notification of a pending request is not counted twice).
- * Nothing is hardcoded and nothing is shown when the count is zero.
+ * Unread count from the shared notification store. The Dean's Dashboard item also carries
+ * the waiting-items count: pending endorsement requests plus unread notifications,
+ * without double-counting a pending request's notification. Hidden when zero.
  */
 const isNotificationsItem = (item) => item.text === 'Notifications'
 
@@ -391,10 +362,8 @@ const { dialogState, showConfirm } = useDialog()
 const signingOut = ref(false)
 
 /**
- * The one logout path. The account and the notification session are cleared only after
- * the user confirms in the shared dialog; Cancel, Escape, the close button and clicking
- * the overlay all resolve to false and leave the session untouched. A second click while
- * the dialog is open (or while the redirect is running) is ignored.
+ * The one logout path: clears the account and notification session only after confirmation
+ * in the shared dialog. Any dismissal leaves the session untouched; repeat clicks are ignored.
  */
 const signOut = async () => {
   if (signingOut.value || dialogState.show) return
@@ -416,9 +385,8 @@ const signOut = async () => {
 </script>
 
 <style scoped>
-/* ===== Sidebar container =====
-   The shell paints the panel background; the nav fills it and keeps the main links at
-   the top while the help card and Profile Settings stay at the bottom. */
+/* The shell paints the panel background; main links stay at the top while the help card
+   and Profile Settings stay at the bottom. */
 .sidebar-nav {
   display: flex;
   flex-direction: column;
@@ -427,7 +395,6 @@ const signOut = async () => {
   background: var(--rpis-sidebar-bg);
 }
 
-/* Section label */
 .menu-label {
   margin: 0 0 18px;
   padding: 0 24px;
@@ -451,7 +418,6 @@ const signOut = async () => {
   flex-direction: column;
 }
 
-/* ===== Nav items ===== */
 li {
   position: relative;
   background: transparent;
@@ -507,7 +473,6 @@ li.active .nav-link {
   outline-offset: -2px;
 }
 
-/* Icons */
 .nav-icon {
   width: 18px;
   height: 18px;
@@ -524,7 +489,6 @@ li.active .nav-link {
   stroke-width: 1.6;
 }
 
-/* Text */
 .nav-text {
   flex: 1;
   min-width: 0;
@@ -533,7 +497,7 @@ li.active .nav-link {
   text-overflow: ellipsis;
 }
 
-/* ===== Unread count badge (real count, capped at 99+) ===== */
+/* Unread count badge, capped at 99+. */
 .nav-badge {
   flex-shrink: 0;
   min-width: 22px;
@@ -552,7 +516,6 @@ li.active .nav-link {
 }
 
 
-/* ===== Help card ===== */
 .help-card {
   margin: 0 16px 0 13px;
   padding: 16px;
@@ -576,14 +539,13 @@ li.active .nav-link {
   color: var(--rpis-on-dark-soft);
 }
 
-/* ===== Divider ===== */
 .nav-divider {
   height: 1px;
   margin: 13px 12px;
   background: var(--rpis-divider);
 }
 
-/* ===== Profile Settings (the one yellow control of the sidebar) ===== */
+/* The one yellow control of the sidebar. */
 .profile-item {
   margin: 0 14px 0 11px;
   border-radius: 14px;
@@ -621,7 +583,6 @@ li.active .nav-link {
   outline-offset: -3px;
 }
 
-/* Sign Out: the secondary bottom action below the yellow Profile Settings control. */
 .signout-item,
 .signout-item:hover {
   margin-top: 6px;
@@ -676,9 +637,7 @@ li.active .nav-link {
   stroke-width: 1.7;
 }
 
-/* ===== Collapsed rail =====
-   Only the icons remain; the label, the row text and the help card step aside and the
-   title attribute keeps every link identifiable. */
+/* Only icons remain; title attributes keep links identifiable. */
 .sidebar-nav.is-collapsed .menu-label,
 .sidebar-nav.is-collapsed .nav-text,
 .sidebar-nav.is-collapsed .help-card {

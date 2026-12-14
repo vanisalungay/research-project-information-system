@@ -33,10 +33,9 @@ public interface OvcafValidationRepository extends JpaRepository<OvcafValidation
     long countByDecision(@Param("decision") String decision);
 
     /**
-     * True when OVCAF recorded the given decision as an endorsement of the budget for
-     * this proposal. Used by the quarterly-reporting eligibility rule to require the
-     * actual OVCAF record - not merely an APPROVED-looking status - whenever the
-     * Chancellor routed the proposal through budget evaluation.
+     * True when OVCAF recorded the given decision as a budget endorsement for this
+     * proposal. Quarterly-reporting eligibility requires the actual OVCAF record, not merely
+     * an APPROVED-looking status, whenever the Chancellor routed it through budget evaluation.
      */
     boolean existsByProposalIdAndDecisionAndBudgetEndorsedTrue(Long proposalId, String decision);
 

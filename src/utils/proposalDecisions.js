@@ -1,20 +1,9 @@
 /**
- * proposalDecisions.js
- * ---------------------------------------------------------------------------
- * Turns the real workflow records of a proposal into one newest-first list of
- * office decisions for the Detailed Proposal page.
- *
- * The only sources are:
- *   - `proposal_status_history` rows written by the office that acted. Each row
- *     already carries the acting role, the acting user's name, the remarks and the
- *     time of the change, so the office is never guessed from the status text.
- *   - the endorsement request record, which is the only place a Dean rejection is
- *     stored (rejecting an endorsement does not write a proposal status row).
- *
- * Rows with `source = BASELINE_SEED` were derived by a migration from an arbitrary
- * `updated_at`; they are not events and are dropped, exactly as the Monitoring
- * timeline drops them. Nothing here invents a decision: with no records the list is
- * empty.
+ * Newest-first office decisions of a proposal for the Detailed Proposal page, from
+ * `proposal_status_history` rows (which already carry role, actor, remarks and time)
+ * and the endorsement record (the only place a Dean rejection is stored).
+ * `BASELINE_SEED` rows were derived by a migration, not events, and are dropped.
+ * With no records the list is empty.
  */
 import { proposalStatusLabel } from './proposalStatus.js'
 
@@ -134,8 +123,7 @@ export function buildProposalDecisions(history = [], { endorsement } = {}) {
     kind: 'history',
   }))
 
-  // A rejected endorsement exists only on the endorsement record; the proposal's
-  // status never changed, so no history row can carry it.
+  // A rejected endorsement exists only on the endorsement record; status never changed.
   if (normalizeStatus(endorsement?.status) === 'REJECTED') {
     decisions.push({
       key: `endorsement-${endorsement.id ?? 'rejected'}`,

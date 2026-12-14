@@ -17,22 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Proves that the database-side plain-text count agrees with the Java definition it
- * replaced.
- *
- * <p>{@code UserRepository.countPlainTextPasswords()} states the "is this already a
- * BCrypt hash?" rule in SQL, while {@code PasswordMigrationService} applies the same rule
- * in Java through {@link PasswordService#isHashed}. Two statements of one rule will drift
- * apart unless something checks them against each other, and if they drift the operator
- * verification step in the deployment runbook becomes a lie: it could report zero
- * plain-text passwords while the migration still has rows to convert, or the reverse.
- *
- * <p>Assertions are written as deltas rather than absolute counts. The test database is
- * shared with the rest of the suite, so what is already in the table is not this test
- * business - only how the count reacts to the rows this test adds.
- *
- * <p>Runs against the isolated {@code rpis_test} database only, and every test is
- * transactional so the rows it creates are rolled back.
+ * The SQL plain-text count ({@code UserRepository.countPlainTextPasswords()}) must agree
+ * with the Java rule in {@link PasswordService#isHashed}: a drift would make the operator
+ * verification query lie about whether migration still has rows to convert. Assertions use
+ * deltas because the test database is shared; every test is transactional.
  */
 @SpringBootTest
 @ActiveProfiles("test")

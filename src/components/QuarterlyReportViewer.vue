@@ -50,7 +50,6 @@
         <QuarterlyReportForm :report="report" readonly :page="currentStep" />
       </div>
 
-      <!-- Page 3: the submitted Project Workplan. -->
       <div v-show="currentStep === TOTAL_STEPS" class="wizard-panel">
         <ProjectWorkplanForm
           v-if="workplan"
@@ -64,13 +63,9 @@
       </div>
     </div>
 
-    <!-- Fixed modal footer: the page navigation, placed outside the scrollable
-         report content. Previous Page only exists from page 2 on and the last page
-         offers Close instead of Next Page. There is no Save, Update or Submit
-         action anywhere in this viewer. "Create a Copy" is offered only when the
-         host page says the proponent may start the next reporting period: it hands
-         the report being viewed back to that page, which opens the existing Create
-         Quarterly Report workflow. Nothing is copied or saved from here. -->
+    <!-- Fixed footer outside the scroll area. "Create a Copy" only hands the viewed
+         report to the host page, which opens the Create Quarterly Report workflow;
+         nothing is copied or saved here. -->
     <footer class="viewer-footer">
       <div class="viewer-footer-left">
         <button v-if="currentStep > 1" class="btn-secondary" @click="goToStep(currentStep - 1)">
@@ -112,14 +107,10 @@ import {
 } from '@/utils/reportWizard'
 
 /**
- * Read-only, three page viewer of a submitted Quarterly Progress Report.
- *
- * It mirrors the proponent's submission wizard instead of introducing a new
- * design: the same page definitions (src/utils/reportWizard.js - Page 1 and 2 the
- * Quarterly Progress Report, Page 3 the Project Workplan), the same progress
- * indicator and page navigation, and the same report components
- * (QuarterlyReportForm for pages 1-2, ProjectWorkplanForm for page 3) rendered in
- * their read-only form. Nothing here edits, saves or submits anything.
+ * Read-only, three-page viewer of a submitted Quarterly Progress Report. Mirrors the
+ * submission wizard's page definitions, progress indicator and navigation, rendering
+ * QuarterlyReportForm (pages 1-2) and ProjectWorkplanForm (page 3) read-only. Nothing
+ * here edits, saves or submits.
  */
 const props = defineProps({
   // The submitted report exactly as returned by the existing API
@@ -177,7 +168,6 @@ function goToStep(target) {
   scrollToTop()
 }
 
-// Opening the viewer for another submitted report always starts on page 1.
 watch(
   () => props.report,
   () => {
@@ -190,13 +180,8 @@ onMounted(scrollToTop)
 </script>
 
 <style scoped>
-/* ============================================================
-   Read-only three page report viewer
-   The card, progress indicator, page badge and page navigation below mirror the
-   proponent's submission wizard (views/Proponent/ProponentQuarterlyReportForm.vue)
-   so viewing a submitted report looks exactly like filling it in - with no
-   editable control anywhere.
-   ============================================================ */
+/* Mirrors the proponent's submission wizard so a submitted report reads like the filled-in
+   form, but with no editable controls. */
 .qpr-viewer {
   /* Column layout inside the modal body: the report content scrolls while the
      modal header and the page navigation footer keep their place. */
@@ -215,7 +200,6 @@ onMounted(scrollToTop)
   padding: 16px 20px 24px;
 }
 
-/* ---------- Wizard card, header and progress indicator ---------- */
 .wizard-card {
   background: #fff;
   border: 1px solid #e2e8f0;
@@ -266,8 +250,6 @@ onMounted(scrollToTop)
   font-weight: var(--ui-weight-semibold);
   white-space: nowrap;
 }
-/* Progress indicator: descriptive labels, the current page highlighted and
-   completed pages ticked. */
 .wizard-progress {
   display: flex;
   flex-wrap: wrap;
@@ -332,7 +314,6 @@ onMounted(scrollToTop)
 .wizard-panel {
   margin-bottom: 4px;
 }
-/* Shown on page 3 when the reporting stage has no saved Project Workplan. */
 .viewer-notice {
   margin: 0;
   padding: 24px;
@@ -345,10 +326,7 @@ onMounted(scrollToTop)
   text-align: center;
 }
 
-/* ---------- Fixed modal footer: page navigation ----------
-   Styled after the existing modal footers (.modal-footer / .review-footer): one
-   top divider, the modal's side padding and the wizard's button sizing. It is a
-   sibling of .viewer-scroll, so it never scrolls with the report content. */
+/* Sibling of .viewer-scroll, so it never scrolls with the report content. */
 .viewer-footer {
   flex-shrink: 0;
   display: flex;
@@ -365,13 +343,11 @@ onMounted(scrollToTop)
   flex-wrap: wrap;
   gap: 12px;
 }
-/* Left group: the page navigation and the "Create a Copy" action. */
 .viewer-footer-left {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
 }
-/* Same comfortable button size as the submission wizard. */
 .viewer-footer .btn-submit,
 .viewer-footer .btn-secondary,
 .viewer-footer .btn-copy {
@@ -389,7 +365,6 @@ onMounted(scrollToTop)
 /* "Create a Copy" reuses the existing primary-action shape with the outline
    treatment of a secondary action, so it never competes with the page
    navigation. */
-/* Layout only; the action colours come from assets/actions.css. */
 .btn-copy {
   padding: 10px 22px;
   border-radius: 8px;
@@ -401,14 +376,10 @@ onMounted(scrollToTop)
   cursor: not-allowed;
 }
 
-/* ---------- On-screen reading scale for the report document ----------
-   The report sheets are authored for a printed A4 page (reportDocument.css sets
-   .doc-sheet { width: 210mm; min-height: 297mm; font-size: 10px }), which is far
-   too small - and far too tall - on a screen. Inside the viewer the submitted
-   report is presented at the same comfortable reading size as the submission
-   form, and min-height: 0 keeps the sheet content-driven so no empty A4 page is
-   left below the report. Scoped to @media screen, so the printed document keeps
-   its existing A4 styling. */
+/* The report sheets are authored for a printed A4 page (210mm wide, 297mm min-height, 10px
+   text), too small and too tall on screen. Scale them to the submission form's reading size
+   and set min-height: 0 so no empty A4 page is left below the content. Scoped to @media screen
+   so printed output keeps its A4 styling. */
 @media screen {
   .qpr-viewer :deep(.doc-sheet) {
     width: 100%;

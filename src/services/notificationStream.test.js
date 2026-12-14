@@ -1,8 +1,6 @@
 /**
- * notificationStream.test.js
  * The browser reads SSE with fetch because EventSource cannot send the Bearer header.
- * This test feeds a real ReadableStream through the client and checks that the frames
- * reach the store callbacks - the part the parser tests cannot prove on their own.
+ * Feeds a real ReadableStream through the client to verify frame delivery end to end.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

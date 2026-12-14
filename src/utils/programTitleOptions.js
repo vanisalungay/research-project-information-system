@@ -1,20 +1,7 @@
 /**
- * programTitleOptions.js
- * ---------------------------------------------------------------------------
- * The choices of the Program Title field of the Create Proposal form.
- *
- * The field is optional: the proponent may leave it empty, pick one of their own
- * previously used titles, or create a new one. The three kinds of choice are built
- * in one place so the control that renders them (components/ProgramTitleSelect.vue)
- * and the form that owns the value agree on their order and meaning:
- *
- *   1. the placeholder - no selection at all (the field stays empty),
- *   2. the "create a new program title" action, flagged with `create` so the control
- *      can give it the application's blue and white,
- *   3. the proponent's own previously used titles, alphabetically as they arrive.
- *
- * `selected` marks the option that matches the current value, so the control can show
- * it on the closed field and highlight it in the list.
+ * Choices of the optional Program Title field: placeholder (empty), create action
+ * (flagged `create`), then the proponent's previously used titles. `selected` marks
+ * the option matching the current value.
  */
 
 /** Value of the "create a new program title" choice (never a real title). */
@@ -33,12 +20,9 @@ export const CREATE_NEW_PROGRAM_TITLE_LABEL = 'Create New Program Title'
 export const MAX_PROGRAM_TITLE_LENGTH = 255
 
 /**
- * The distinct program titles a Proponent may reuse, taken from their own proposals:
- * trimmed, empty values dropped, duplicates removed and sorted alphabetically.
- *
- * The Create Proposal form and the Request for Endorsement form both read their Program
- * Title choices from here, so the two forms cannot drift apart and no second
- * implementation of "which titles may be reused" exists.
+ * Distinct program titles a Proponent may reuse from their own proposals: trimmed,
+ * non-empty, de-duplicated and sorted alphabetically. Shared by the Create Proposal and
+ * Request for Endorsement forms.
  */
 export function programTitlesFromProposals(proposals) {
   const titles = (Array.isArray(proposals) ? proposals : [])
@@ -46,7 +30,6 @@ export function programTitlesFromProposals(proposals) {
       proposal && typeof proposal.programTitle === 'string' ? proposal.programTitle.trim() : '',
     )
     .filter((title) => title !== '')
-  // De-duplicate the trimmed titles so each distinct value appears only once.
   return [...new Set(titles)].sort((a, b) => a.localeCompare(b))
 }
 

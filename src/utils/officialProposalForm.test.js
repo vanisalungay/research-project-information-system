@@ -1,16 +1,8 @@
 /**
- * officialProposalForm.test.js
- * ---------------------------------------------------------------------------
- * Section 25 of the official proposal form ("Line-Item Budget Requirement") used to render
- * the legacy amount table. The form now uploads a filled PDF/DOCX budget document instead,
- * so the generated draft must name the attached document - or say that none is attached -
- * and must never rebuild/fabricate an amount table from empty budget rows.
- *
- * The renderer is validated at the source level (it imports the seal with a Vite `?inline`
- * query, which Node cannot resolve); the document-name rule itself is imported and tested
- * directly.
- *
- * Run with: npm test
+ * Section 25 ("Line-Item Budget Requirement") uploads a filled PDF/DOCX budget document
+ * instead of the legacy amount table: the draft names the attached document or says none
+ * is attached, never fabricating amounts from empty budget rows. The renderer is scanned
+ * as source because its Vite `?inline` import cannot resolve in Node.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

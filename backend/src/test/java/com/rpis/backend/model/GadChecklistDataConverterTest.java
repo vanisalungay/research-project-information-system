@@ -10,9 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * The GAD Checklist 2 of a proposal survives the JSON round trip of the
- * {@code gad_checklist_json} column, and a missing column reads as "no checklist" (a proposal
- * that predates the checklist keeps its uploaded document untouched).
+ * GAD Checklist 2 JSON round trip; a missing column reads as no checklist so proposals
+ * that predate the checklist keep their uploaded document untouched.
  */
 class GadChecklistDataConverterTest {
 

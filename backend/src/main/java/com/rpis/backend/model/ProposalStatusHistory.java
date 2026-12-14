@@ -19,13 +19,9 @@ import lombok.ToString;
 import java.time.LocalDateTime;
 
 /**
- * One recorded status transition of a proposal: who changed it, from which status
- * to which, when and why.
- *
- * <p>The table is created by {@code backend/migration-03-db-audit-status-history.sql}
- * (and by Hibernate in the disposable test profile). That migration deliberately
- * created the table without reconstructing history; from then on every transition
- * made by the application must add a row here, transactionally with the status change.
+ * One recorded status transition of a proposal. The table was created by
+ * {@code backend/migration-03-db-audit-status-history.sql} without backfilling history;
+ * every transition must add a row here, in the same transaction as the status change.
  */
 @Entity
 @Table(name = "proposal_status_history")

@@ -8,11 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-/**
- * Verifies that the structured Project Workplan round-trips through the
- * {@code workplan_json} converter (the persistence mechanism for the
- * interactive workplan form).
- */
 class WorkplanDataConverterTest {
 
     private final WorkplanDataConverter converter = new WorkplanDataConverter();

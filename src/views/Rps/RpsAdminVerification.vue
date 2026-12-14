@@ -1,6 +1,5 @@
 <template>
   <div class="page">
-    <!-- Profile Card -->
     <section class="card">
       <div class="card-header">
         <div class="left">
@@ -13,7 +12,6 @@
           </div>
         </div>
 
-        <!-- STATUS -->
         <span class="status" :class="statusTone(status)">
           {{ accountStatusLabel(status) }}
         </span>
@@ -39,17 +37,10 @@
       </div>
     </section>
 
-    <!-- Documents -->
     <section class="card">
       <h3>Submitted Documents</h3>
 
-      <!--
-        The account record carries no attachments, so this list is genuinely
-        empty. It used to render three invented rows (a "Valid ID.pdf", an
-        "Employment Certificate.pdf" and a "Research Portfolio.pdf", with
-        fabricated file sizes) that appeared on every account and could not be
-        downloaded. Showing nothing is the accurate answer.
-      -->
+      <!-- The account record carries no attachments; show nothing rather than invented rows. -->
       <p v-if="documents.length === 0" class="empty-documents">
         No documents were submitted with this registration.
       </p>
@@ -63,13 +54,11 @@
       </div>
     </section>
 
-    <!-- Email Verification -->
     <section class="verification">
       <strong>Email Verification Status</strong>
       <p>{{ verificationLabel }}</p>
     </section>
 
-    <!-- Actions -->
     <section class="actions-card">
       <p class="actions-title">Account Actions</p>
 
@@ -80,13 +69,11 @@
       </div>
     </section>
 
-    <!-- Modal -->
     <div v-if="showModal" class="modal-overlay">
       <div class="modal">
         <h3>{{ modalTitle }}</h3>
         <p>{{ modalMessage }}</p>
 
-        <!-- Reject Reason -->
         <textarea
           v-if="modalType === 'reject'"
           v-model="rejectReason"
@@ -108,7 +95,6 @@
       </div>
     </div>
 
-    <!-- SUCCESS MODAL -->
     <div v-if="showSuccess" class="modal-overlay">
       <div class="modal">
         <h3>Success</h3>
@@ -159,10 +145,8 @@ const fetchUser = async () => {
       status.value = found.status
     }
   } catch (error) {
-    // There is no local fallback any more. It used to read the account out of an
-    // `offline_users` list in localStorage, so a backend that was down produced a
-    // page built from whatever that browser happened to remember instead of the
-    // real registration record.
+    // No localStorage fallback: an offline copy would show stale data instead of
+    // the real registration record.
     console.error('Could not load the account to verify:', error)
     await showAlert('The account could not be loaded. Please try again.', {
       type: 'error',
@@ -178,13 +162,7 @@ onMounted(() => {
 const showSuccess = ref(false)
 const successMessage = ref('')
 
-/**
- * Documents attached to a registration.
- *
- * Always empty: the account record has no attachments. This used to be a
- * hardcoded list of three invented documents with fabricated file sizes, which
- * rendered on every account and could never be downloaded.
- */
+/** Always empty: the account record has no attachments. */
 const documents = []
 
 /** Human-readable registration date, or "N/A" when the backend has none. */
@@ -263,10 +241,8 @@ const confirmAction = async () => {
     closeModal()
     showSuccess.value = true
   } catch (error) {
-    // The decision is reported as failed. It used to be written into the
-    // `offline_users` list in localStorage instead, so the administrator saw
-    // "Account has been successfully approved." while the real account stayed
-    // pending in the database - the opposite of what the screen claimed.
+    // Report failure: writing to localStorage hid the failed decision while the
+    // real account stayed pending.
     console.error('Could not update the account status:', error)
     closeModal()
     await showAlert(

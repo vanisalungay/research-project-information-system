@@ -1,11 +1,6 @@
 /**
- * rpsProposalLists.test.js
- * ---------------------------------------------------------------------------
- * Each RPS Staff proposal list is newest-first by the event date that listing actually
- * represents. The ordering is done by the server; the pages ask for the right field and
- * must not re-sort the result in the browser.
- *
- * Run with: npm test
+ * Each RPS Staff proposal list is server-sorted newest-first by its event date; pages must
+ * request the right sort field and not re-sort in the browser.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -1,31 +1,12 @@
--- Migration: Field-level revision remarks
--- ---------------------------------------------------------------------------
--- Extends the section-remark table so a reviewer can attach a remark to a
--- specific FIELD (or a specific repeated entry) of a proposal instead of only to
--- a whole section. A row with a NULL field_key keeps the original section-level
--- behaviour, so existing rows remain valid.
---
--- Field identity is a stable data path, never a display label, e.g.
---   projectTitle                 scalar field
---   personnel[1]                 a repeated entry (whole row)
---   personnel[1].time            a cell of a repeated entry
---   priorityAgenda.kalikasan.value   a keyed entry
---
--- The backend regenerates child row ids on every submission, so entry_id is only
--- a best-effort hint valid within the same revision cycle. entry_snapshot stores
--- the entry's identifying content and entry_index its position, which together
--- let the proponent UI resolve the remark after rows are added, removed or
--- reordered without ever silently attaching it to a different entry.
---
--- Also persists two fields the forms already collect but never stored:
---   * proposals.project_leader_sex  ("Sex" in Project Profile)
---   * proposals.limitations_text    (Limitations of the Project, section 20)
---
--- Idempotent and safe to run repeatedly. In development Hibernate also creates
--- the columns (spring.jpa.hibernate.ddl-auto=update). Running this script is
--- required when provisioning a database outside the running application.
+-- Migration: Field-level revision remarks.
+-- Adds field_key (stable data path, e.g. personnel[1].time; NULL = section-level),
+-- entry_snapshot and entry_index to re-align remarks after row edits/reordering,
+-- and entry_id as a best-effort hint (child ids are regenerated each submission).
+-- Also persists proposals.project_leader_sex and proposals.limitations_text.
+-- Idempotent; Hibernate also creates the columns in development, but this script
+-- is required when provisioning outside the application.
 
--- 1. Field-level remark columns -------------------------------------------------
+-- Field-level remark columns.
 ALTER TABLE proposal_section_remarks ADD COLUMN IF NOT EXISTS field_key VARCHAR(120);
 ALTER TABLE proposal_section_remarks ADD COLUMN IF NOT EXISTS field_label VARCHAR(255);
 ALTER TABLE proposal_section_remarks ADD COLUMN IF NOT EXISTS entry_index INT;
@@ -41,7 +22,7 @@ COMMENT ON COLUMN proposal_section_remarks.entry_snapshot IS
 CREATE INDEX IF NOT EXISTS idx_psr_proposal_field
     ON proposal_section_remarks(proposal_id, field_key);
 
--- 2. Persist the two previously dropped proposal fields -------------------------
+-- Persist two previously dropped proposal fields.
 ALTER TABLE proposals ADD COLUMN IF NOT EXISTS project_leader_sex VARCHAR(20);
 ALTER TABLE proposals ADD COLUMN IF NOT EXISTS limitations_text TEXT;
 

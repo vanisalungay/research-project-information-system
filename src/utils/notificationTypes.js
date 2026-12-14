@@ -1,10 +1,8 @@
 /**
- * Notification type values shared by the list, the destination resolver and the
- * grouping rules.
- *
- * `ENDORSEMENT` means a Dean endorsement request. A proposal the RPS endorsed onward
- * to OVCRIGE is `PROPOSAL_ENDORSED`; historical rows written before that type existed
- * still carry `ENDORSEMENT` and are resolved by the recipient role.
+ * Notification type values shared by the list, destination resolver and grouping rules.
+ * `ENDORSEMENT` means a Dean endorsement request; `PROPOSAL_ENDORSED` is a proposal
+ * endorsed onward to OVCRIGE. Historical rows still carry `ENDORSEMENT` and are
+ * resolved by recipient role.
  */
 export const NOTIFICATION_TYPES = Object.freeze({
   PROPOSAL_UPDATE: 'PROPOSAL_UPDATE',

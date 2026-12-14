@@ -1,12 +1,7 @@
 /**
  * RPIS login burst - 500 simultaneous logins (k6).
- * ---------------------------------------------------------------------------
- * The mixed 500-user test logs each virtual user in once, spread over the ramp.
- * This script isolates the authentication path: 500 VUs each perform exactly one
- * login at the same instant, which is the worst case for the login endpoint and
- * the only way to see whether the session/token path itself can take 500 users
- * arriving together.
- *
+ * Unlike the mixed test, 500 VUs each log in once at the same instant, isolating
+ * the login/token path under worst-case concurrency.
  * Usage:
  *   k6 run -e BASE_URL=http://localhost:8082 load-tests/k6/rpis-login-burst.js
  */
@@ -25,7 +20,6 @@ const logins = new Counter('rpis_logins')
 export const options = {
   // k6 only computes the percentiles it is asked for.
   summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
-  // Every VU logs in exactly once, all of them starting together.
   scenarios: {
     login_burst: {
       executor: 'shared-iterations',
@@ -81,7 +75,6 @@ export function handleSummary(data) {
   lines.push(`logins ok   : ${pick('rpis_logins', 'count')} of ${USERS}`)
   lines.push(`error rate  : ${((pick('http_req_failed', 'rate') || 0) * 100).toFixed(3)} %`)
   const metric = 'http_req_duration{name:login}'
-  // k6 calls the median `med`; there is no `p(50)`.
   const p = (field) => Math.round(pick(metric, field) || 0)
   lines.push(
     `latency (ms): p50 ${p('med')}  p95 ${p('p(95)')}  p99 ${p('p(99)')}  max ${p('max')}`,

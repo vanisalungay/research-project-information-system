@@ -1,15 +1,7 @@
 /**
- * ovcrigeDashboard.test.js
- * ---------------------------------------------------------------------------
- * Guards the OVCRIGE dashboard's structure (src/views/Dashboard/OvcrigeDashboard.vue).
- *
- * The page was restyled to match the Proponent, RPS and REC dashboards. A redesign is
- * exactly the moment a statistic can become a hardcoded number, a status can be reworded,
- * a button can lose its handler or a route can be mistyped, and nothing type-checks any of
- * it. The file is read as text here - the same technique proponentDashboard.test.js and
- * navigation.test.js use - and each check states the mistake it prevents.
- *
- * Run with: npm test
+ * OVCRIGE dashboard (OvcrigeDashboard.vue) source-text checks: data-bound statistics,
+ * shared design layer, status set, columns and routes. A restyle can quietly hardcode
+ * counts, reword statuses or lose handlers/routes, and nothing type-checks the view.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

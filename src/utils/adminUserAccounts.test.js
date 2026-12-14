@@ -1,34 +1,11 @@
 /**
- * adminUserAccounts.test.js
- * ---------------------------------------------------------------------------
- * Guards the administrator's account screens:
+ * Guards the administrator's account screens (UserAccounts.vue, CreateUserModal.vue,
+ * ManageDeanFlow.vue), read as text like navigation.test.js and loginRoleOptions.test.js.
  *
- *   src/views/Admin/UserAccounts.vue       the list, the search and the page header
- *   src/views/Admin/CreateUserModal.vue    the standard Create Account form
- *   src/views/Admin/ManageDeanFlow.vue     the shared Dean management flow
- *
- * Three things were wrong here, and each of them is checked below:
- *
- *   1. The page carried a separate "Dean Accounts" button beside "+ Create Account", so
- *      a Dean was created by a second, different workflow - and because the header had
- *      three children with `justify-content: space-between`, "+ Create Account" was
- *      pushed into the middle of the page. A Dean is now created by the standard form
- *      like every other role, and the Dean screen only manages the role of an account
- *      that already holds it.
- *   2. The Create Account form did not offer the Dean role at all: the backend refused it
- *      (UserService.createStaffAccount) and the only way to provision a Dean was that
- *      separate screen. The form now offers it, and the backend routes that one role to
- *      the existing Dean provisioning service.
- *   3. A Dean account is stored with the role `DEAN` - never `RPS_DEAN`, which the
- *      database, the bearer token and SecurityConfig all compare verbatim. The value the
- *      form sends is checked against the backend's canonical constant, because a wrong
- *      role is either refused by the backend or stored as an account that can never sign
- *      in.
- *
- * The files are read as text - the technique navigation.test.js and
- * loginRoleOptions.test.js already use - so none of this needs a browser or a build.
- *
- * Run with: npm test
+ * Regression: Dean accounts used to be created by a separate "Dean Accounts" button that
+ * also broke the page header; the standard form now offers DEAN and routes provisioning
+ * through the existing Dean service. A Dean is stored as `DEAN`, never `RPS_DEAN`, which
+ * the database, bearer token and SecurityConfig compare verbatim.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -64,8 +41,6 @@ function roleOptions() {
 }
 
 test('the User Role Authority field is a dropdown that starts unselected', () => {
-  // The same control, the same markup and the same styling as Assigned College: one
-  // field-group holding a required select bound to the form state.
   const roleSelect = CREATE_MODAL.match(/<select[^>]*\bid="role"[^>]*>/)
   assert.ok(roleSelect, 'the role field must be a select, not a list of options')
   assert.match(roleSelect[0], /v-model="user\.role"/, 'bound to the role the form sends')
@@ -143,8 +118,7 @@ test('every role the Create Account form offers exists in the role vocabulary', 
     )
   }
 
-  // Every role the backend can store is still offered, so no account type lost its way in
-  // while the Dean option was added.
+  // Every backend role stays offered so no account type is lost.
   for (const required of ['RPS_STAFF', 'RPS_ADMIN', 'DEAN', 'OVCAF', 'OVCRIGE', 'REC', 'OC']) {
     assert.ok(
       options.some((option) => option.value === required),
@@ -154,11 +128,9 @@ test('every role the Create Account form offers exists in the role vocabulary', 
 })
 
 test('the Dean fields are shown, validated and sent for the Dean role only', () => {
-  // Both fields exist and are bound to the form state.
   assert.match(CREATE_MODAL, /v-model="user\.designation"/, 'the designation field must exist')
   assert.match(CREATE_MODAL, /v-model="user\.assignedCollege"/, 'the assigned college must exist')
 
-  // They sit behind the Dean-only condition, so no other role sees them.
   assert.match(
     CREATE_MODAL,
     /<template v-if="isDean">[\s\S]*v-model="user\.designation"[\s\S]*v-model="user\.assignedCollege"[\s\S]*<\/template>/,
@@ -178,7 +150,6 @@ test('the Dean fields are shown, validated and sent for the Dean role only', () 
   )
   assert.match(CREATE_MODAL, /v-for="college in colleges"/, 'the college select must use that list')
 
-  // Both are validated before the request is sent.
   assert.match(
     CREATE_MODAL,
     /isDean\.value && !user\.value\.designation\.trim\(\)/,
@@ -243,9 +214,7 @@ test('the page header keeps the title left and the single action on the right', 
 })
 
 test('the Dean row keeps its account and its per-row actions, including the Dean role management', () => {
-  // The Dean role management is offered on the Dean's own row, and it reuses the same
-  // Dean screen the dedicated Dean Role Management page uses. The account itself stays an
-  // ordinary row of User Management with the actions every other account has.
+  // The Dean row keeps every ordinary account action and reuses the Manage Dean flow.
   assert.match(
     USER_ACCOUNTS,
     /@click="openDeanModal\(user\)"/,
@@ -263,24 +232,21 @@ test('the Dean row keeps its account and its per-row actions, including the Dean
     /@click="openResetModal\(user\)"[\s\S]*Reset Password/,
     'Reset Password stays available for every row, the Dean included',
   )
-  // The Dean is still listed and still labelled: it stays an official system account.
   assert.match(USER_ACCOUNTS, /'DEAN': 'Dean'/, 'the Dean role is still labelled in the table')
   assert.ok(
     !/role\s*!==\s*UserRole\.DEAN/.test(USER_ACCOUNTS),
     'and the Dean is not filtered out of the list',
   )
 
-  // Search still covers the name, the e-mail and the role, which is how a Dean is found
-  // in the list.
+  // Search still covers name, e-mail and role, which is how a Dean is found.
   assert.match(USER_ACCOUNTS, /u\.name \|\| ''\)\.toLowerCase\(\)\.includes\(keyword\)/)
   assert.match(USER_ACCOUNTS, /u\.email \|\| ''\)\.toLowerCase\(\)\.includes\(keyword\)/)
   assert.match(USER_ACCOUNTS, /rolesOf\(u\)\.join\(' '\)\.toLowerCase\(\)\.includes\(keyword\)/)
 })
 
 test('a multi-role account is shown with every role it holds', () => {
-  // A Proponent who was also appointed Dean keeps one account and both roles. The table
-  // renders the API's roles list rather than the single primary role, and the Dean action
-  // is offered because the account holds DEAN among its roles.
+  // A Proponent also appointed Dean keeps one account and both roles; the table renders
+  // the API's roles list and offers Manage Dean when any role is DEAN.
   assert.match(USER_ACCOUNTS, /const rolesOf = \(user\) =>/)
   assert.match(USER_ACCOUNTS, /v-for="role in rolesOf\(user\)"/)
   assert.match(USER_ACCOUNTS, /Array\.isArray\(user\?\.roles\)/)
@@ -307,7 +273,6 @@ test('a reused account is reported without inventing credentials', () => {
   assert.match(CREATE_MODAL, /created\.reused \? 'Existing account reused' : 'Account created'/)
   assert.match(CREATE_MODAL, /v-if="!created\.reused"/)
   assert.match(CREATE_MODAL, /reused: created\.value\.reused/)
-  // The preview says the account is reused, not that the address is numbered.
   assert.match(CREATE_MODAL, /that account is\s+reused/)
 })
 

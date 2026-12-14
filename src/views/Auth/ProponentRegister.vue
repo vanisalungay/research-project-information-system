@@ -1,8 +1,7 @@
 <template>
   <div class="register-wrapper">
-    <!-- LEFT PANEL -->
     <div class="left-panel">
-      <img src="@/assets/images/logo.png" class="school-logo" />
+      <img :src="rpsLogo" class="school-logo" alt="Research and Publication Services, Mindanao State University at Naawan logo" />
 
       <h1 class="title">
         Research <span>Project</span><br />
@@ -16,14 +15,12 @@
       </p>
     </div>
 
-    <!-- RIGHT PANEL -->
     <div class="right-panel">
       <h2 class="welcome">CREATE PROPONENT ACCOUNT</h2>
       <p class="subtitle">
         Register as a Proponent to access the Research Project Information System
       </p>
 
-      <!-- FORM -->
       <form class="register-form" @submit.prevent="handleRegister">
         <label>Full Name</label>
         <input
@@ -114,6 +111,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import rpsLogo from '@/assets/images/rps-logo.png'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import PasswordInput from '@/components/PasswordInput.vue'
 import PasswordRequirements from '@/components/PasswordRequirements.vue'
@@ -134,7 +132,6 @@ const password = ref('')
 const confirmPassword = ref('')
 const agree = ref(false)
 
-/** The submit button stays disabled until the password and its confirmation are valid. */
 const passwordReady = computed(() => passwordFormReady(password.value, confirmPassword.value))
 
 const handleRegister = async () => {
@@ -176,7 +173,10 @@ const handleRegister = async () => {
 }
 
 .school-logo {
-  width: 90px;
+  display: block;
+  width: 112px;
+  height: auto;
+  object-fit: contain;
   margin-bottom: 20px;
 }
 
@@ -287,9 +287,7 @@ const handleRegister = async () => {
   text-decoration: underline;
 }
 
-/* ========== RESPONSIVE ==========
-   The page previously kept its 40/60 split and a fixed 420px form at every
-   width, so the form (and the password checklist) ran off a phone screen. */
+/* Collapse the 40/60 split and fixed-width form on narrow screens. */
 @media (max-width: 900px) {
   .register-wrapper {
     flex-direction: column;

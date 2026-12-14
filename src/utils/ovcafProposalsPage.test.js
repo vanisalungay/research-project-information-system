@@ -1,14 +1,8 @@
 /**
- * ovcafProposalsPage.test.js
- * ---------------------------------------------------------------------------
- * Guards the OVCAF "Proposals" page after the rename and table rebuild:
- *  - College is a real column and the header/cell count matches (the old page had
- *    7 headers for 8 cells, which shifted every value one column right);
- *  - the Budget column is gone (the budget data itself is untouched);
- *  - Date Received is the server's actual receipt event, never createdAt;
- *  - ordering defaults to Date Received newest first and is applied by the API.
- *
- * Run with: npm test
+ * OVCAF "Proposals" page source-text checks: College is a real column with matching
+ * header/cell counts (the old page had 7 headers for 8 cells, shifting values one column
+ * right), Budget is gone, Date Received is the server receipt event (never createdAt), and
+ * ordering defaults to newest received via the API.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -1,16 +1,8 @@
 /**
- * Proposal announcement status display helpers.
- *
- * The database stores only three values for an announcement's status
- * (DRAFT / ACTIVE / CLOSED). Those stored values — and the API contract — are
- * kept unchanged; only the label shown in the UI is derived from the stored
- * status plus the announcement's date window:
- *
- *   DRAFT                           -> Draft      (still being prepared)
- *   ACTIVE, start date in the future -> Scheduled  (published, not started yet)
- *   ACTIVE, today inside the range   -> Open       (accepting submissions)
- *   ACTIVE, end date in the past     -> Closed     (window has passed)
- *   CLOSED                           -> Closed
+ * Announcement status display helpers. Stored/API status stays DRAFT / ACTIVE / CLOSED;
+ * the UI label is derived from it plus the date window:
+ * DRAFT -> Draft; ACTIVE before startDate -> Scheduled, within range -> Open,
+ * after endDate -> Closed; CLOSED -> Closed.
  */
 import { statusLabel } from './statusLabel.js'
 import { ANNOUNCEMENT_STATUS_LABELS, statusVariantClass } from './statusCatalog.js'
@@ -18,9 +10,8 @@ import { ANNOUNCEMENT_STATUS_LABELS, statusVariantClass } from './statusCatalog.
 export { ANNOUNCEMENT_STATUS_LABELS }
 
 /**
- * The colour tone class of a Call for Proposal status, from the one approved palette:
- * open -> green, scheduled -> blue, draft and closed -> gray. The label is always
- * rendered next to the colour, so a status never depends on colour alone.
+ * Colour tone class per status: open -> green, scheduled -> blue, draft/closed -> gray.
+ * The label is always rendered next to the colour.
  */
 export const ANNOUNCEMENT_STATUS_TONES = Object.freeze({
   DRAFT: statusVariantClass('DRAFT'),
@@ -29,19 +20,19 @@ export const ANNOUNCEMENT_STATUS_TONES = Object.freeze({
   CLOSED: statusVariantClass('CLOSED'),
 })
 
-/** The status code both forms above share, or '' for anything unusable. */
+/** Normalised status key, or '' for unusable input. */
 function statusKey(value) {
   return String(value ?? '')
     .trim()
     .toUpperCase()
 }
 
-/** The readable label of a status, or '' when it is not one of the known statuses. */
+/** Readable label, or '' for an unknown status. */
 export function announcementStatusLabel(value) {
   return ANNOUNCEMENT_STATUS_LABELS[statusKey(value)] || ''
 }
 
-/** The badge colour tone of a status, or '' when it is not one of the known statuses. */
+/** Badge colour tone, or '' for an unknown status. */
 export function announcementStatusTone(value) {
   return ANNOUNCEMENT_STATUS_TONES[statusKey(value)] || ''
 }
@@ -54,10 +45,7 @@ export function localTodayISO() {
   return `${d.getFullYear()}-${m}-${day}`
 }
 
-/**
- * Human-readable announcement status: Draft, Scheduled, Open or Closed.
- * {@code today} is injectable for testing and defaults to the local date.
- */
+/** Human-readable status (Draft, Scheduled, Open or Closed); `today` is injectable for tests. */
 export function announcementStatus(announcement, today = localTodayISO()) {
   if (!announcement) return ''
   const status = String(announcement.status || '').toUpperCase()

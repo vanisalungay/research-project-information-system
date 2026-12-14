@@ -223,7 +223,6 @@ onActivated(() => {
   font-family: var(--ui-font-ui);
 }
 
-/* TABS */
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -270,7 +269,6 @@ onActivated(() => {
   font-size: var(--ui-font-caption);
 }
 
-/* CARDS */
 .card {
   background: #ffffff;
   border: 1px solid #e3e6ef;

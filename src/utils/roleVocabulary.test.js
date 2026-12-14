@@ -1,22 +1,11 @@
 /**
- * roleVocabulary.test.js
- * ---------------------------------------------------------------------------
- * Guards the application's role vocabulary (src/stores/userData.js).
- *
- * A role value is not a label. The value in the vocabulary is what the login request
- * carries, and the backend compares it against the value stored in `users.role` and
- * embedded in the bearer token (UserRoles). A rename that misses one of those layers
- * either locks the account out or answers 403 on the endpoint it guards - which is
- * exactly what the earlier `RPS_DEAN` / `DEAN` mismatch did.
- *
- * The Dean is an independent role, not part of RPS, so it is spelled `DEAN`. These
- * tests fail if it is ever declared as an RPS sub-role again, or if a production file
- * still refers to the retired `RPS_DEAN` value.
- *
- * Test files are excluded from the source scan on purpose: the regression tests keep
- * the old value in their explanations of the defect they guard.
- *
- * Run with: npm test
+ * Guards the application's role vocabulary (src/stores/userData.js). A role value is what
+ * the login request carries and the backend compares against `users.role` and the bearer
+ * token, so a rename missing one layer locks accounts out or answers 403 - as the earlier
+ * `RPS_DEAN` / `DEAN` mismatch did. The Dean is independent and spelled `DEAN`; these tests
+ * fail if it becomes an RPS sub-role again or a production file mentions `RPS_DEAN`.
+ * Test files are excluded from the source scan on purpose: regression tests keep the old
+ * value in their explanations of the defect they guard.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

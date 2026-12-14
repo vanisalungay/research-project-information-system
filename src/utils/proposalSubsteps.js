@@ -1,23 +1,8 @@
 /**
- * proposalSubsteps.js
- * ---------------------------------------------------------------------------
- * The pages ("substeps") of the Create Proposal form's main step 2 - Proposal
- * Details - and the small rules that drive the Next / Previous navigation.
- *
- * Step 2 has 27 numbered sections. Instead of one very long page they are shown as
- * consecutive groups, so a proponent completes a small set of fields at a time:
- *
- *   const pages = PROPOSAL_SUBSTEPS.map((page) => page.title)
- *
- * The groups are slices of the existing order - each section appears in exactly one
- * page, in the order the form already renders them - so no field is moved, renamed
- * or removed by the multi-page presentation. The four main steps of the workflow are
- * untouched: these pages only exist inside step 2.
- *
- * Validation is not duplicated here: a page "owns" the fields whose section it
- * contains, taken from the form's own field -> section map (`sectionRefs`, which the
- * form already uses to scroll to an error). `validateStep1()` stays the single
- * source of the rules.
+ * Pages ("substeps") of step 2 (Proposal Details) of the Create Proposal form and the
+ * Next / Previous rules. Each section appears in exactly one page, in the form's
+ * existing order. A page owns the fields of its sections, taken from `sectionRefs`;
+ * `validateStep1()` remains the single source of validation rules.
  */
 
 /** The pages of step 2, in order. `sections` are the form's own section refs. */
@@ -85,21 +70,17 @@ export const PROPOSAL_SUBSTEPS = [
   },
 ]
 
-/** How many pages step 2 has. */
 export const PROPOSAL_SUBSTEP_COUNT = PROPOSAL_SUBSTEPS.length
 
-/** Keeps a page number inside the pages that exist. */
 export function clampSubstep(number) {
   const value = Number.isFinite(Number(number)) ? Math.trunc(Number(number)) : 1
   return Math.min(Math.max(value, 1), PROPOSAL_SUBSTEP_COUNT)
 }
 
-/** The sections shown on one page (1-based); an unknown page has none. */
 export function sectionsOfSubstep(number) {
   return PROPOSAL_SUBSTEPS[number - 1]?.sections || []
 }
 
-/** The title of one page ('' for an unknown page). */
 export function substepTitle(number) {
   return PROPOSAL_SUBSTEPS[number - 1]?.title || ''
 }

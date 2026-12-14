@@ -1,11 +1,6 @@
 /**
- * gadChecklist.test.js
- * ---------------------------------------------------------------------------
- * Guards the GAD Checklist 2 content and the scoring rules of Section 19.
- *
- * The module is the single source of truth for the interactive GAD assessment: the 10
- * criteria, the 17 items and their exact wording, the four scoring scales, the criterion
- * subtotals, the total (maximum 20) and the official interpretation. Run with: npm test
+ * GAD Checklist 2 content and Section 19 scoring rules: 10 criteria, 17 items,
+ * scoring scales, criterion subtotals, max 20 and official interpretation bands.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -192,11 +187,8 @@ test('scores are formatted with two decimals everywhere', () => {
 })
 
 test('the score buttons use each item\'s configured scale, not a fixed 0/0.5/1', () => {
-  // HALF items: 0 / 0.5 / 1.
   assert.equal(gadItemMaxScore('1.1'), 1)
-  // FULL items: 0 / 1 / 2.
   assert.equal(gadItemMaxScore('2.0'), 2)
-  // THIRD / THIRD_66 items: 0 / 0.33 / 0.67 or 0.66.
   assert.equal(gadItemMaxScore('6.1'), 0.67)
   assert.equal(gadItemMaxScore('6.3'), 0.66)
   assert.equal(gadItemMaxScore('unknown'), 0)

@@ -2,7 +2,6 @@
   <teleport to="body">
     <div v-if="open" class="modal-backdrop">
       <div class="modal-container">
-        <!-- HEADER -->
         <header class="modal-header">
           <div class="header-left">
             <h2>Certification & Endorsement</h2>
@@ -21,7 +20,6 @@
           </div>
         </header>
 
-        <!-- PROGRESS BAR -->
         <div class="progress-bar">
           <div class="progress-step completed" @click="$emit('goToStep', 1)">
             <span class="step-number">✓</span>
@@ -44,7 +42,6 @@
           </div>
         </div>
 
-        <!-- VALIDATION ERROR BANNER -->
         <div v-if="showValidation && errorList.length > 0" class="validation-banner" ref="errorBannerRef">
           <div class="banner-icon">⚠</div>
           <div class="banner-content">
@@ -55,9 +52,7 @@
           </div>
         </div>
 
-        <!-- BODY -->
         <div class="modal-body" ref="modalBodyRef">
-          <!-- Certification Statement -->
           <section class="form-section">
             <div class="section-header">
               <span class="section-number">01</span>
@@ -81,7 +76,6 @@
             </div>
           </section>
 
-          <!-- Submitted By -->
           <section class="form-section">
             <div class="section-header">
               <span class="section-number">02</span>
@@ -120,10 +114,8 @@
               <div class="form-group" :class="{ 'has-error': showValidation && errors.submitted_signature }">
                 <label>Signature <span class="req">*</span></label>
 
-                <!-- The signature saved on the proponent's account is offered here
-                     automatically, so the same image is not uploaded for every
-                     proposal. It can be changed, removed or replaced for this
-                     proposal only - nothing in this form writes to the account. -->
+                <!-- The account's saved signature is offered automatically; changes here apply
+                     to this proposal only and never write to the account. -->
                 <p v-if="signatureLoading" class="signature-state" role="status">
                   Loading your saved signature…
                 </p>
@@ -167,8 +159,6 @@
                   <button type="button" class="signature-retry" @click="loadSavedSignatures">Retry</button>
                 </p>
 
-                <!-- The saved signatures, shown as previews so the right one can be
-                     identified; choosing one updates the field immediately. -->
                 <div v-if="signaturePickerOpen" id="signature-picker" class="signature-picker" role="group"
                   aria-label="Your saved signatures">
                   <p v-if="accountSignatures.length === 0" class="signature-note">
@@ -202,8 +192,7 @@
                 <button class="btn-remove-file" aria-label="Remove the selected signature"
                   @click="removeSignature">✕</button>
               </div>
-              <!-- The signature already stored on a reopened draft. It stays with the
-                   proposal until the proponent explicitly replaces it. -->
+              <!-- Signature already stored on this draft stays until explicitly replaced. -->
               <div v-else-if="hasSavedSubmittedSignature" class="file-info">
                 <span>📄 {{ savedSubmittedSignatureName }}</span>
                 <button type="button" class="btn-outline"
@@ -217,7 +206,6 @@
             </div>
           </section>
 
-          <!-- Endorsed By -->
           <section class="form-section">
             <div class="section-header">
               <span class="section-number">03</span>
@@ -225,10 +213,8 @@
               <span class="section-sub">(Department Chair / Dean)</span>
             </div>
             <div class="section-card">
-              <!-- When the proposal is continued from an approved Dean endorsement the
-                   section is filled from that record and locked: the endorser, the
-                   designation and the date belong to the issued official letter, and
-                   the Proponent may not change them or upload a signature. -->
+              <!-- Continued from an approved Dean endorsement: filled from that record and
+                   locked (endorser details and signature belong to the issued letter). -->
               <div v-if="endorsedFromRecord" class="endorsed-record">
                 <div class="form-row">
                   <div class="form-group">
@@ -304,8 +290,7 @@
                           : ENDORSEMENT_DOCUMENT_INSTRUCTION) }}
                     </span>
                   </div>
-                  <!-- The file dialog only offers PDF files, and the choice is validated
-                       (size, extension, declared type and the real bytes) before it is kept. -->
+                  <!-- PDF only; size, extension, declared type and real bytes are validated on choice. -->
                   <input type="file" ref="endorsedFile" @change="handleFile('endorsed', $event)" hidden
                     :accept="ENDORSEMENT_DOCUMENT_ACCEPT" />
                   <p class="upload-helper">
@@ -316,8 +301,8 @@
                     errors.endorsed_document }}</span>
                   <span class="field-error" v-else-if="endorsedDocumentError">{{ endorsedDocumentError }}</span>
                 </div>
-                <!-- The PDF is stored with this proposal, so it stays available after saving,
-                     submitting and reopening (the same file the reviewers can read). -->
+                <!-- Stored with this proposal, so it stays available after saving, submitting
+                     and reopening (the same file reviewers can read). -->
                 <div v-if="uploadedFiles.endorsed" class="file-info">
                   <span>📄 {{ uploadedFiles.endorsed.name }}</span>
                   <button class="btn-remove-file" @click="removeEndorsementDocument">✕</button>
@@ -332,7 +317,6 @@
           </section>
         </div>
 
-        <!-- FOOTER -->
         <footer class="modal-footer">
           <BackButton :navigate="false" @click="goBack" />
           <div class="footer-right">
@@ -387,9 +371,8 @@ import {
   signatureKey,
   signatureLabel
 } from '@/utils/proposalSignature'
-// The "Endorsed By" upload accepts the endorsement document as a PDF only. The rules
-// (size, extension, declared type, real bytes) and the upload live in this module, so the
-// browser and the backend enforce exactly the same thing.
+// Endorsement document PDF rules shared by browser and backend (size, extension,
+// declared type, real bytes) so both enforce the same checks.
 import {
   ENDORSEMENT_DOCUMENT_ACCEPT,
   ENDORSEMENT_DOCUMENT_HELPER,
@@ -408,40 +391,31 @@ const props = defineProps({
   open: Boolean,
   modalId: String,
   /**
-   * The signature already chosen for this proposal. It is kept by the parent while
-   * the steps are navigated, so going back to this step keeps the selection (an
-   * uploaded replacement included) instead of starting over from the account.
+   * Signature already chosen for this proposal, kept by the parent while navigating
+   * steps so returning to this step preserves it (including an uploaded replacement).
    */
   savedSignature: { type: Object, default: null },
   /**
-   * The approved Dean endorsement this proposal is being continued from, or null.
-   *
-   * When it is present the "Endorsed By" section is filled from that record and
-   * becomes read-only: the endorser's identity, designation and date belong to the
-   * issued official endorsement letter, and the Proponent must never be able to
-   * alter them or upload/substitute the Dean's signature. When it is absent the
-   * section behaves exactly as before (a different endorsement authority, e.g. a
-   * Department Chair for a project that does not go through the Dean workflow).
+   * Approved Dean endorsement this proposal continues from, or null. When present,
+   * Endorsed By is filled from that record and read-only because the endorser identity,
+   * designation, date and signature belong to the issued letter.
    */
   endorsement: { type: Object, default: null },
   /**
-   * The endorsement document already stored on this proposal (its display name and the
-   * verified file name the authorized download route serves), or null/'' when none was
-   * uploaded yet. A saved document satisfies the required field, so reopening a draft
-   * never demands the PDF again, and it can be viewed or downloaded from here.
+   * Endorsement document already stored on this proposal (display name and authorized
+   * route file name), or empty. A stored document satisfies the required field on a
+   * reopened draft and can be viewed/downloaded.
    */
   savedEndorsementFileName: { type: String, default: '' },
   savedEndorsementFilePath: { type: String, default: '' },
   /**
-   * The certification already stored on this proposal (submittedByName/Designation/Date
-   * and endorsedByName/Designation/Date), or null for a new proposal. Reopening a draft
-   * restores exactly what was typed instead of starting over.
+   * Certification already stored on this proposal, or null for a new proposal;
+   * reopening a draft restores what was typed.
    */
   savedCertification: { type: Object, default: null },
   /**
-   * The signature already stored on this proposal (display name + stored path), or ''.
-   * A stored signature satisfies the required field, so a reopened draft does not demand
-   * it again, and it is offered for View / Download / Replace here.
+   * Signature already stored on this proposal (display name + stored path), or empty.
+   * It satisfies the required field and is offered for View / Download / Replace.
    */
   savedSubmittedSignatureFileName: { type: String, default: '' },
   savedSubmittedSignatureFilePath: { type: String, default: '' }
@@ -473,13 +447,11 @@ const certification = reactive({
 })
 
 /**
- * True when the "Endorsed By" section is filled from an approved Dean endorsement
- * instead of being typed in by the Proponent. The values then come from the record
- * the official endorsement letter was issued from.
+ * True when Endorsed By is filled from an approved Dean endorsement instead of typed
+ * by the Proponent.
  */
 const endorsedFromRecord = computed(() => Boolean(props.endorsement))
 
-/** A date value as YYYY-MM-DD, the format the date input and the form use. */
 const toDateInputValue = (value) => {
   const text = String(value ?? '').trim()
   if (!text) return ''
@@ -487,9 +459,8 @@ const toDateInputValue = (value) => {
 }
 
 /**
- * Copies the approved endorsement into the section and keeps it in step if the
- * endorsement is (re)loaded. The Proponent cannot edit the copied values - the
- * inputs are disabled while an endorsement is present.
+ * Copies the approved endorsement into the locked section and keeps it in sync if
+ * the endorsement is (re)loaded.
  */
 watch(
   () => props.endorsement,
@@ -506,9 +477,8 @@ const close = () => emit('close')
 
 const downloadForm = async () => {
   const submittedSignature = await readFileAsDataUrl(uploadedFiles.submitted)
-  // The endorsement document is a PDF. It is named in the printed certification page
-  // rather than drawn into it, because a PDF is not a signature image - a legacy file
-  // that is an image (an older proposal) keeps the original image rendering.
+  // The endorsement PDF is named on the printed certification page rather than drawn
+  // into it (not a signature image); a legacy image file keeps image rendering.
   const endorsedDocument = uploadedFiles.endorsed
   const endorsedIsImage = Boolean(
     endorsedDocument && String(endorsedDocument.type || '').startsWith('image/'),
@@ -584,8 +554,8 @@ const handleFile = (type, event) => {
   event.target.value = ''
   if (!file) return
   if (type === 'submitted') {
-    // A replacement uploaded here is used for this proposal only: it is never added
-    // to - or saved over - the signature on the proponent's account.
+    // A replacement uploaded here applies to this proposal only; it is never added
+    // to or saved over the account signature.
     setSignature({
       source: SIGNATURE_SOURCES.upload,
       id: null,
@@ -596,23 +566,19 @@ const handleFile = (type, event) => {
     signaturePickerOpen.value = false
     return
   }
-  // "Endorsed By": the endorsement document. Only a real PDF is accepted - the size, the
-  // extension, the declared type and the first bytes of the file are all checked, so a
-  // PNG/JPG/DOCX - or an image renamed to ".pdf" - is reported and never kept. The promise
-  // is returned so a very fast "Continue" cannot validate before the bytes are checked.
+  // Only a real PDF is accepted: size, extension, declared type and first bytes are all
+  // checked, so an image renamed ".pdf" is rejected. The promise is returned so a fast
+  // "Continue" cannot validate before the bytes are checked.
   return setEndorsementDocument(file)
 }
 
-/* ===== ENDORSED BY: ENDORSEMENT DOCUMENT (PDF only) =====
-   The chosen document is validated here and (again, on its bytes) by the backend when
-   the proposal is saved; the stored PDF stays with the proposal and can be viewed or
-   downloaded again, so a reopened draft never asks for it twice. */
+/* The endorsement PDF is validated here and on its bytes by the backend on save; the
+   stored file stays with the proposal so a reopened draft never asks for it twice. */
 const endorsedDocumentError = ref('')
 
 /**
- * True when this proposal already has an endorsement document stored on the server.
- * The stored path is the normal case; the file name counts too, because an older
- * proposal may only carry the name. Either one satisfies the requirement on a draft.
+ * True when a stored endorsement document exists; the path is normal but the file name
+ * alone counts for older proposals. Either one satisfies the requirement on a draft.
  */
 const hasSavedEndorsement = computed(() => Boolean(
   String(props.savedEndorsementFilePath || '').trim()
@@ -650,23 +616,20 @@ const downloadEndorsementDocument = () => {
   if (endorsementDocumentPath.value) downloadUploadedFile(endorsementDocumentPath.value)
 }
 
-// ===== SUBMITTED BY - SIGNATURE =====
-// The signature saved on the proponent's account is offered as the default, so it
-// does not have to be uploaded for every proposal. The selection is mirrored into
-// the form's signature slot (uploadedFiles.submitted), which is what the
-// required-field check, the file row and the printed certification form read - so
-// the rest of the step is unchanged.
+// The account's saved signature is offered as default and mirrored into
+// uploadedFiles.submitted, which the required-field check, file row and printed
+// certification read.
 const accountSignatures = ref([])
 const signatureLoading = ref(false)
 const signatureError = ref('')
 const selectedSignature = ref(null)
 const signaturePickerOpen = ref(false)
 
-/** The signature the proponent created first: the default of a new proposal. */
+/** The first-created signature: default for a new proposal. */
 const defaultSignature = computed(() => pickDefaultSignature(accountSignatures.value))
 const selectedSignatureLabel = computed(() => signatureLabel(selectedSignature.value))
 
-/** A record with its own object URL, so the preview never depends on a temp file. */
+/** Adds its own object URL so the preview never depends on a temp file. */
 const withPreviewUrl = (signature) =>
   signature?.blob ? { ...signature, previewUrl: URL.createObjectURL(signature.blob) } : signature
 
@@ -676,7 +639,7 @@ const releaseSignatureUrls = (signatures) => {
   })
 }
 
-/** What the parent keeps while the steps are navigated (no temporary URL). */
+/** Payload kept by the parent while navigating steps (no temporary URL). */
 const selectionPayload = (signature) =>
   signature
     ? {
@@ -698,9 +661,8 @@ const setSignature = (signature) => {
 }
 
 /**
- * True when this proposal already has a signature stored on the server. As with the
- * endorsement document, the path is the normal case but the stored file name counts
- * too (older records), so a reopened draft never reports a false missing signature.
+ * True when a stored signature exists; the path is normal but the file name alone
+ * counts for older records, so reopened drafts never report a false missing signature.
  */
 const hasSavedSubmittedSignature = computed(() => Boolean(
   String(props.savedSubmittedSignatureFilePath || '').trim()
@@ -716,9 +678,8 @@ const submittedSignaturePath = computed(
 )
 
 /**
- * Restores the certification typed into an earlier save of this draft. A field the
- * proponent has already filled in this session wins, so navigating between steps never
- * overwrites what is on screen; only a blank field is hydrated.
+ * Restores typed certification from an earlier save; values already filled this
+ * session win so navigating between steps never overwrites on-screen input.
  */
 const applySavedCertification = () => {
   const saved = props.savedCertification
@@ -741,10 +702,9 @@ const applySavedCertification = () => {
 }
 
 /**
- * Loads the proponent's own saved signature(s). The first-created one is selected by
- * default for a new proposal; a draft that already stores a signature passes
- * `autoSelect: false`, so the account default is only offered - never silently chosen in
- * place of the signature the proposal already has.
+ * Loads the proponent's saved signatures. The first-created one is auto-selected for a
+ * new proposal; a draft with a stored signature passes `autoSelect: false` so the
+ * account default is only offered, never silently replacing it.
  */
 const loadSavedSignatures = async ({ autoSelect = true } = {}) => {
   signatureLoading.value = true
@@ -778,7 +738,7 @@ const restoreSavedSelection = () => {
 
 const initialiseSignature = async () => {
   signaturePickerOpen.value = false
-  // Restore the typed certification of a reopened draft before touching the signature.
+  // Restore typed certification before touching the signature.
   applySavedCertification()
   if (restoreSavedSelection()) return
   setSignature(null)
@@ -799,7 +759,6 @@ watch(
   { immediate: true }
 )
 
-/** Selecting one of the saved signatures updates the field immediately. */
 const selectSignature = (signature) => {
   setSignature({ ...signature, source: SIGNATURE_SOURCES.account })
   signaturePickerOpen.value = false
@@ -811,15 +770,13 @@ const toggleSignaturePicker = () => {
   signaturePickerOpen.value = !signaturePickerOpen.value
 }
 
-/** Closes the picker without touching the current selection. */
 const cancelSignaturePicker = () => {
   signaturePickerOpen.value = false
 }
 
 /**
- * Clears the signature of this proposal only. The signature saved on the account is
- * never deleted or replaced from here, and the field stays required until another
- * saved signature is selected or a replacement is uploaded.
+ * Clears this proposal's signature only; the account signature is never deleted or
+ * replaced here, and the field stays required until another is selected or uploaded.
  */
 const removeSignature = () => {
   setSignature(null)
@@ -852,9 +809,8 @@ const resetForm = () => {
 }
 
 /**
- * Everything this step contributes to the proposal: the typed certification, the two
- * chosen files (to be uploaded) and the in-session signature selection. Both "Submit
- * Proposal" and "Save Draft" send exactly this shape, so one save path serves them.
+ * Everything this step contributes to the proposal (typed certification, chosen files,
+ * in-session signature); both "Submit Proposal" and "Save Draft" send this shape.
  */
 const getCertificationData = () => {
   // Both name fields are formatted here as well as on blur, so a form submitted from
@@ -873,31 +829,25 @@ const getCertificationData = () => {
 
 defineExpose({ resetForm, getCertificationData })
 
-// ===== VALIDATION =====
 const validateStep2 = () => {
   Object.keys(errors).forEach(key => delete errors[key])
 
-  // Submitted By
   if (isBlank(certification.submitted_name)) errors.submitted_name = 'Full Name (Submitted By) is required.'
   if (isBlank(certification.submitted_designation)) errors.submitted_designation = 'Designation (Submitted By) is required.'
   if (isBlank(certification.submitted_date)) errors.submitted_date = 'Date (Submitted By) is required.'
-  // A signature already stored on this proposal satisfies the field, so reopening a
-  // draft never demands it again.
+  // A stored signature satisfies the field on a reopened draft.
   if (!uploadedFiles.submitted && !hasSavedSubmittedSignature.value) {
     errors.submitted_signature = 'Signature file (Submitted By) is required.'
   }
 
-  // Endorsed By. When the proposal is continued from an approved Dean endorsement the
-  // section is filled from that record and locked, so there is nothing for the
-  // Proponent to complete (and no signature for them to upload - the Dean's signature
-  // belongs to the issued official letter).
+  // With an approved Dean endorsement the section is filled from that record and locked,
+  // so nothing is required from the Proponent (the signature belongs to the issued letter).
   if (!endorsedFromRecord.value) {
     if (isBlank(certification.endorsed_name)) errors.endorsed_name = 'Full Name (Endorsed By) is required.'
     if (isBlank(certification.endorsed_designation)) errors.endorsed_designation = 'Designation (Endorsed By) is required.'
     if (isBlank(certification.endorsed_date)) errors.endorsed_date = 'Date (Endorsed By) is required.'
-    // The endorsement document is a PDF (validated on choice and again by the backend).
-    // A document already stored on this proposal satisfies the field, so reopening a
-    // draft never asks for it again.
+    // The endorsement PDF is validated on choice and again by the backend; a stored
+    // document satisfies the field on a reopened draft.
     if (!uploadedFiles.endorsed && !hasSavedEndorsement.value) {
       errors.endorsed_document = ENDORSEMENT_DOCUMENT_REQUIRED_ERROR
     } else if (endorsedDocumentError.value) {
@@ -915,9 +865,8 @@ const errorList = computed(() => {
 const goBack = () => emit('openPrevious', props.modalId)
 
 /**
- * "Save Draft" goes through the workflow's one save path (Review & Submit), so the
- * certification typed here - and the signature / endorsement PDF chosen here - are
- * stored with the proposal instead of being lost when the step closes.
+ * "Save Draft" goes through the workflow's one save path (Review & Submit), so typed
+ * certification and chosen files are stored with the proposal instead of lost on close.
  */
 const saveDraft = () => emit('savedraft', getCertificationData())
 
@@ -936,8 +885,8 @@ const submitForm = async () => {
     }
     return
   }
-  // The signature chosen in this step travels with the proposal, so returning to this
-  // step keeps it (the parent hands it back as `savedSignature`).
+  // The chosen signature travels with the proposal; the parent hands it back as
+  // `savedSignature` when returning to this step.
   emit('submitProposal', getCertificationData())
 }
 
@@ -945,7 +894,6 @@ const viewCriteria = () => emit('openCriteria')
 </script>
 
 <style scoped>
-/* ===== BACKDROP ===== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -958,7 +906,6 @@ const viewCriteria = () => emit('openCriteria')
   padding: 20px;
 }
 
-/* ===== CONTAINER ===== */
 .modal-container {
   background: #f8fafc;
   width: 100%;
@@ -971,7 +918,6 @@ const viewCriteria = () => emit('openCriteria')
   overflow: hidden;
 }
 
-/* ===== HEADER ===== */
 .modal-header {
   display: flex;
   justify-content: space-between;
@@ -1043,7 +989,6 @@ const viewCriteria = () => emit('openCriteria')
   color: #475569;
 }
 
-/* ===== PROGRESS BAR ===== */
 .progress-bar {
   display: flex;
   align-items: center;
@@ -1116,7 +1061,6 @@ const viewCriteria = () => emit('openCriteria')
   background: #10b981;
 }
 
-/* ===== VALIDATION BANNER ===== */
 .validation-banner {
   display: flex;
   gap: 12px;
@@ -1159,14 +1103,12 @@ const viewCriteria = () => emit('openCriteria')
   line-height: var(--ui-line-snug);
 }
 
-/* ===== BODY ===== */
 .modal-body {
   padding: 24px 28px;
   overflow-y: auto;
   flex: 1;
 }
 
-/* ===== FORM SECTIONS ===== */
 .form-section {
   margin-bottom: 28px;
 }
@@ -1200,7 +1142,6 @@ const viewCriteria = () => emit('openCriteria')
   font-style: italic;
 }
 
-/* ===== CERTIFICATION CARD ===== */
 .cert-card {
   background: #fff;
   border: 1px solid #e2e8f0;
@@ -1230,7 +1171,6 @@ const viewCriteria = () => emit('openCriteria')
   margin: 0;
 }
 
-/* ===== SECTION CARD ===== */
 .section-card {
   background: #fff;
   border: 1px solid #e2e8f0;
@@ -1243,7 +1183,6 @@ const viewCriteria = () => emit('openCriteria')
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
-/* ===== VALIDATION ERROR STYLES ===== */
 .req {
   color: #dc2626;
   font-weight: var(--ui-weight-regular);
@@ -1271,7 +1210,6 @@ const viewCriteria = () => emit('openCriteria')
   font-weight: var(--ui-weight-medium);
 }
 
-/* ===== FORM ELEMENTS ===== */
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1322,7 +1260,6 @@ input[type="date"] {
   cursor: pointer;
 }
 
-/* ===== UPLOAD AREA ===== */
 .upload-area {
   display: flex;
   align-items: center;
@@ -1375,7 +1312,6 @@ input[type="date"] {
   color: #dc2626;
 }
 
-/* ===== SUBMITTED BY - SIGNATURE ===== */
 /* The saved signature is shown as a preview with its own controls; the upload
    area above stays the same dashed control the step already used. */
 .signature-state {
@@ -1544,7 +1480,6 @@ input[type="date"] {
   }
 }
 
-/* ===== FOOTER ===== */
 .modal-footer {
   display: flex;
   justify-content: space-between;
@@ -1601,7 +1536,6 @@ input[type="date"] {
   transform: translateY(-1px);
 }
 
-/* ===== SCROLLBAR ===== */
 .modal-body::-webkit-scrollbar {
   width: 6px;
 }
@@ -1618,10 +1552,8 @@ input[type="date"] {
 .modal-body::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
-/* ===== Endorsed By filled from an approved Dean endorsement =====
-   The section is read-only: the endorser's identity, designation and date belong to
-   the issued official endorsement letter, so the inputs are disabled and the note
-   points at the letter itself. */
+/* Endorsed By filled from an approved Dean endorsement: read-only inputs because the
+   endorser details belong to the issued official letter; the note points at the letter. */
 .endorsed-record input:disabled {
   background: #f1f5f9;
   color: #334155;

@@ -1,17 +1,9 @@
 /**
- * riskManagementPlan.test.js
- * ---------------------------------------------------------------------------
- * Guards how section 21 (Risk Management Plan) is wired end to end now that it is a
- * structured table instead of one big text field:
- *
- *   * the Proponent form and the Revision form edit rows through the same component,
- *   * the four values travel to the API as separate fields, and a proposal saved before
- *     the table existed keeps its single text (backward compatibility),
- *   * every review page and both generated documents show the same table.
- *
- * The files are read as text - the technique the other guard tests use - so this needs no
- * browser, no database and no build. The rules themselves are executed in
- * riskManagement.test.js. Run with: npm test
+ * Guards how section 21 (Risk Management Plan) is wired end to end as a structured table:
+ * both proponent forms edit rows through the same component, entries travel as separate
+ * fields while pre-table proposals keep their single text, and review pages and generated
+ * documents show the same table. Files are read as text; the rules run in
+ * riskManagement.test.js.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -82,8 +74,7 @@ test('the entries are submitted as separate fields through every proponent step'
 })
 
 test('a proposal saved before the table keeps its single text on both proponent forms', () => {
-  // The Create Proposal workflow now saves through Review & Submit, so that step is the
-  // one that must still send the legacy text; the details form keeps and shows it.
+  // Create Proposal saves through Review & Submit, so that step must send the legacy text.
   assert.ok(FORM.includes('legacyRiskPlan'), 'the details form keeps and shows the old plan')
   assert.ok(REVISION.includes('legacyRiskPlan'), 'the revision form keeps and shows the old plan')
   for (const [name, source] of [['review & submit', STEP4], ['revision', REVISION]]) {
@@ -188,8 +179,7 @@ test('the backend stores the entries separately, in their own column', () => {
 })
 
 test('no sample risk entry is stored by the application', () => {
-  // The example values only ever appear as placeholders / documentation - never as data
-  // written to a proposal.
+  // Example values only appear as placeholders/documentation, never written to a proposal.
   assert.ok(!/setRiskManagement\s*\(/.test(FORM), 'the form never hardcodes rows')
   assert.ok(!TABLE.includes('riskEntriesPayload([') && !TABLE.includes('rows = ['), 'the table starts from props')
   const seeder = readFileSync(

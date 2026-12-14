@@ -577,7 +577,6 @@
         </div>
       </div>
 
-      <!-- READY FOR RELEASE -->
       <div v-if="status === 'Ready for Release'">
 
         <hr class="review-divider">
@@ -602,7 +601,6 @@
 
       </div>
 
-      <!-- RETURNED -->
       <div v-else-if="status === 'Returned'">
 
         <div class="review-section">
@@ -619,7 +617,6 @@
 
       </div>
 
-      <!-- RELEASED -->
       <div v-else>
 
         <div class="review-section">
@@ -701,13 +698,10 @@ export default {
       status: "Pending Review"
     },
 
-    // MAIN STATUS OF BUDGET PROCESSING
     status: "Ready for Release",
 
-    // if returned
     returnReason: "",
 
-    // if released
     releaseInfo: {
       date: "",
       releasedBy: "",
@@ -743,10 +737,7 @@ export default {
 
 
   methods: {
-    /**
-     * The page's own Back destination. It is also used after a successful return so the
-     * list is shown again; previously this method did not exist and the call was a no-op.
-     */
+    /** Back to the budget list; also used after a successful return. */
     goBack() {
       this.$router.push('/budget-processing');
     },
@@ -914,8 +905,6 @@ padding:20px;
 box-shadow:0 8px 24px rgba(0,0,0,.06);
 }
 
-/* Reviewer Panel Styles */
-
 .review-card h3 {
   font-size: var(--ui-font-card-title);
   color: #1f2937;
@@ -1022,10 +1011,6 @@ font-size:var(--ui-font-body);
 white-space:pre-wrap;
 }
 
-/* ===========================
-ATTACHMENT CARDS
-=========================== */
-
 .attachment-card {
   display: flex;
   justify-content: space-between;
@@ -1111,10 +1096,6 @@ ATTACHMENT CARDS
   }
 }
 
-/* ===========================
-REVIEW PANEL
-=========================== */
-
 .review-card{
 display:flex;
 flex-direction:column;
@@ -1167,10 +1148,6 @@ transition:.2s;
 border-color:#2563eb;
 }
 
-
-/* ===========================
-OVERALL
-=========================== */
 
 .review-section textarea{
 width:100%;
@@ -1293,10 +1270,6 @@ opacity:.55;
 cursor:not-allowed;
 }
 
-/* ===========================
-STATUS BADGES
-=========================== */
-
 .readonly-value{
   padding:12px;
   border-radius:8px;
@@ -1306,10 +1279,6 @@ STATUS BADGES
 }
 
 /* The `.is-*` tone colours come from the shared status system (assets/status.css). */
-
-/* ===========================
-INFO ROWS
-=========================== */
 
 .info-row{
   display:flex;

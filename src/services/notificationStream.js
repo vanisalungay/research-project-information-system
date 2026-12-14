@@ -14,13 +14,9 @@ export function currentAuthToken() {
   }
 }
 
-/**
- * A fetch-based SSE connection.
- *
- * `EventSource` cannot send the Bearer header the API requires, so the response body is
- * read as a stream and fed to the shared frame parser. The caller owns reconnection:
- * this object only reports that the stream opened, delivered an event, or failed.
- */
+/* A fetch-based SSE connection: `EventSource` cannot send the Bearer header the
+   API requires, so the response body is streamed into the shared frame parser.
+   The caller owns reconnection; this object only reports open, event and failure. */
 export function createNotificationStream({
   // The caller passes the same API base URL the Axios client uses. A relative default
   // keeps this module importable by the Node tests without pulling in Axios.

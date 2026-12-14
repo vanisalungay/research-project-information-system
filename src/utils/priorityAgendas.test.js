@@ -1,14 +1,7 @@
 /**
- * priorityAgendas.test.js
- * ---------------------------------------------------------------------------
- * Verifies the rules behind section 05 (Priority Agenda) now that the framework
- * heading and the agenda list are master data: the heading is composed from the
- * stored framework name and coverage period (never a hard-coded year range), the
- * form state is built from the configured agendas, a proposal's own historical
- * selections survive a framework change, and the submission payload keeps the shape
- * the backend expects.
- *
- * Run with: npm test
+ * Section 05 (Priority Agenda) master-data rules: heading composed from the stored
+ * framework, form state built from configured agendas, historical selections kept
+ * across framework changes, and backend payload shape preserved.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

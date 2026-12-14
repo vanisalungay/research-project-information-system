@@ -29,10 +29,9 @@ import static org.mockito.Mockito.when;
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * Covers the Call for Proposal selection of the Create Proposal workflow (step 1):
- * a proposal created from a selected call is attached to that exact call, the
- * selection is re-validated whenever it is used or changed, and the previous
- * behaviour (no selection sent - the currently active call is used) is preserved.
+ * Call for Proposal selection in Create Proposal step 1: the proposal attaches to the
+ * selected call, the selection is re-validated when used or changed, and omitting a
+ * selection still falls back to the active call.
  */
 class ProposalServiceCallSelectionTest {
 
@@ -86,7 +85,6 @@ class ProposalServiceCallSelectionTest {
         return announcement;
     }
 
-    /** An announcement that is open today: ACTIVE and today inside the window. */
     private ProposalAnnouncement openAnnouncement(Long id) {
         return announcement(id, ProposalAnnouncement.STATUS_ACTIVE,
                 LocalDate.now().minusDays(1), LocalDate.now().plusDays(5));

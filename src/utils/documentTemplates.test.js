@@ -1,12 +1,7 @@
 /**
- * documentTemplates.test.js
- * ---------------------------------------------------------------------------
- * Covers the helpers behind the dynamically managed templates (Dean endorsement
- * letter, Line-Item Budget, Special Order): the shared copy, the client-side file
- * guard and the message extraction. The actual authorization and the PDF
- * signature check live on the backend and are tested there.
- *
- * Run with: npm test
+ * Helpers behind the dynamically managed templates (Dean endorsement letter,
+ * Line-Item Budget, Special Order): shared copy, client-side file guard and
+ * message extraction. Authorization and the PDF signature check are backend-tested.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -48,7 +43,6 @@ test('the three template types have a title, a replace notice and a success mess
     assert.ok(TEMPLATE_REPLACE_NOTICE[type], `missing replace notice for ${type}`)
     assert.ok(TEMPLATE_REPLACE_SUCCESS[type], `missing success message for ${type}`)
   }
-  // The confirmation always says that already issued/submitted documents are untouched.
   assert.match(TEMPLATE_REPLACE_NOTICE['dean-endorsement'], /remain unchanged/)
   assert.match(TEMPLATE_REPLACE_NOTICE.lib, /remain unchanged/)
   assert.match(TEMPLATE_REPLACE_NOTICE['special-order'], /remain unchanged/)
@@ -64,13 +58,10 @@ test('the initial upload has its own confirmation, success and empty-state copy'
     assert.ok(TEMPLATE_UPLOAD_NOTICE[type], `missing upload notice for ${type}`)
     assert.ok(TEMPLATE_UPLOAD_SUCCESS[type], `missing upload success for ${type}`)
     assert.ok(TEMPLATE_EMPTY_INSTRUCTION[type], `missing empty instruction for ${type}`)
-    // The first upload becomes the active template...
     assert.match(TEMPLATE_UPLOAD_NOTICE[type], /become the active/)
-    // ...and the success message says so too.
     assert.match(TEMPLATE_UPLOAD_SUCCESS[type], /now active/)
   }
   assert.equal(TEMPLATE_EMPTY_MESSAGE, 'No active template available.')
-  // Each empty state names the authorized role that must upload the first file.
   assert.match(TEMPLATE_EMPTY_INSTRUCTION['dean-endorsement'], /Dean must upload/)
   assert.match(TEMPLATE_EMPTY_INSTRUCTION.lib, /RPS Administrator must upload/)
   assert.match(TEMPLATE_EMPTY_INSTRUCTION['special-order'], /Chancellor's Office must upload/)
@@ -158,9 +149,7 @@ test('templateErrorMessage never shows a stock reason phrase in place of an acti
     templateErrorMessage({ response: { status: 500, data: { error: 'Internal Server Error' } } }),
     /unavailable/,
   )
-  // A plain string stock body is filtered the same way.
   assert.match(templateErrorMessage({ response: { status: 404, data: 'Not Found' } }), /Retry/)
-  // A genuine backend reason is still shown verbatim.
   assert.equal(
     templateErrorMessage({
       response: { status: 400, data: { error: 'The template must be a PDF file.' } },

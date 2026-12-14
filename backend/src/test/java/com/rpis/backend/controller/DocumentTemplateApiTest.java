@@ -43,23 +43,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * End-to-end checks of the dynamically managed template endpoints: the Dean
- * endorsement letter (per Dean), the institutional Line-Item Budget form and the
- * institutional Special Order form.
- *
- * <p>These exercise the real Spring Security chain and the real service/repository
- * stack, so they prove the backend enforces the rules on its own - hiding a button in
- * the frontend is never what protects a template. The cases mirror the acceptance
- * checklist: view/download/replace per role, cross-Dean isolation, rejection of a
- * non-PDF, a fake PDF, an empty file and an oversized file, rejection of an
- * endorsement template that could not carry the generated letter, and the retention of
- * every earlier version with exactly one active version per scope. A scope starts empty -
- * nothing is seeded on read - so the tests also prove that an empty scope reports no
- * active version (never an error), that the first upload becomes version 1 and the
- * active template, and that a refused upload leaves the scope empty.</p>
- *
- * <p>Runs against the isolated {@code rpis_test} database only (see
- * {@code application-test.properties}); the development database is never touched.</p>
+ * End-to-end template endpoints through the real security and service stack: Dean
+ * endorsement letter (per Dean), LIB and Special Order. Covers role access, cross-Dean
+ * isolation, upload validation, empty scopes, version history with one active version,
+ * and missing-file handling. Runs against {@code rpis_test}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -87,8 +74,7 @@ class DocumentTemplateApiTest {
 
     @BeforeEach
     void setUp() {
-        // The version history is cleared explicitly: a scope's single-active rule is
-        // exercised per test, and the seeded baseline must start from a known state.
+        // Clear version history so each test starts with a known single-active baseline.
         jdbcTemplate.execute("TRUNCATE TABLE document_template_versions RESTART IDENTITY CASCADE");
         jdbcTemplate.execute("TRUNCATE TABLE users RESTART IDENTITY CASCADE");
 
@@ -123,7 +109,6 @@ class DocumentTemplateApiTest {
                 multipart(HttpMethod.PUT, BASE + "/" + type).file(file), token);
     }
 
-    /** A valid single-page A4 portrait PDF, the geometry the endorsement template needs. */
     private static byte[] pdf(String text) {
         return pdf(text, PageSize.A4, 1);
     }
@@ -153,8 +138,6 @@ class DocumentTemplateApiTest {
                 "the anonymous call must be denied, but the status was " + status);
     }
 
-    // ==================== ANONYMOUS ====================
-
     @Test
     void anonymousCallersCannotReachAnyTemplateRoute() throws Exception {
         expectDenied(get(BASE));
@@ -169,12 +152,8 @@ class DocumentTemplateApiTest {
                 .file(new MockMultipartFile("file", "x.pdf", "application/pdf", pdf("x"))));
     }
 
-    // ==================== LINE-ITEM BUDGET ====================
-
     @Test
     void theLibTemplateIsReadableByAnyAuthenticatedAccount() throws Exception {
-        // The scope starts empty: an HTTP 200 with no active version is the empty state.
-        // Nothing is seeded, so an empty LIB is never reported as an error.
         for (String token : new String[] { proponentToken, deanAToken, staffToken, ocToken,
                 adminToken }) {
             mockMvc.perform(withToken(get(BASE + "/lib"), token))
@@ -186,7 +165,6 @@ class DocumentTemplateApiTest {
                     .andExpect(jsonPath("$.versions", hasSize(0)));
         }
 
-        // Only the RPS administrator is offered the upload; nobody else manages LIB.
         mockMvc.perform(withToken(get(BASE + "/lib"), adminToken))
                 .andExpect(jsonPath("$.canManage").value(true));
         mockMvc.perform(withToken(get(BASE + "/lib"), proponentToken))
@@ -194,7 +172,6 @@ class DocumentTemplateApiTest {
         mockMvc.perform(withToken(get(BASE + "/lib"), deanAToken))
                 .andExpect(jsonPath("$.canManage").value(false));
 
-        // With no active template there is no file to preview or download.
         mockMvc.perform(withToken(get(BASE + "/lib/preview"), proponentToken))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error", containsString("has been uploaded yet")));
@@ -215,12 +192,10 @@ class DocumentTemplateApiTest {
         mockMvc.perform(replaceRequest("lib", ocToken, "lib.pdf", "application/pdf", bytes))
                 .andExpect(status().isForbidden());
 
-        // None of the refused attempts created a template.
         mockMvc.perform(withToken(get(BASE + "/lib"), adminToken))
                 .andExpect(jsonPath("$.activeVersion").doesNotExist())
                 .andExpect(jsonPath("$.versionCount").value(0));
 
-        // The administrator's first upload becomes version 1, active immediately.
         mockMvc.perform(replaceRequest("lib", adminToken, "lib.pdf", "application/pdf", bytes))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activeVersion.versionNumber").value(1))
@@ -233,7 +208,6 @@ class DocumentTemplateApiTest {
         byte[] original = pdf("Initial LIB");
         byte[] bytes = pdf("Replacement LIB");
 
-        // The first upload creates version 1; the second one supersedes it.
         mockMvc.perform(replaceRequest("lib", adminToken, "initial-lib.pdf", "application/pdf",
                 original)).andExpect(status().isOk());
 
@@ -251,7 +225,6 @@ class DocumentTemplateApiTest {
                 // The history never exposes a client-usable filesystem path.
                 .andExpect(jsonPath("$.versions[0].storedLocation").exists());
 
-        // Preview and download both serve the new bytes.
         mockMvc.perform(withToken(get(BASE + "/lib/preview"), proponentToken))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
@@ -264,7 +237,6 @@ class DocumentTemplateApiTest {
                         containsString("attachment")))
                 .andExpect(content().bytes(bytes));
 
-        // The superseded version is still retrievable.
         MvcResult old = mockMvc.perform(withToken(get(BASE + "/lib/versions/1?download=true"),
                 proponentToken))
                 .andExpect(status().isOk())
@@ -276,9 +248,8 @@ class DocumentTemplateApiTest {
 
     @Test
     void anActiveVersionWhoseFileIsMissingIsReportedAsARetrievalError() throws Exception {
-        // Situation C: the database still holds an active version, but its stored PDF is
-        // gone. The scope must not look empty, and preview/download must explain the
-        // missing file instead of claiming nothing was ever uploaded.
+        // The active version remains, but its stored PDF is gone: report a retrieval error,
+        // not the empty state.
         mockMvc.perform(replaceRequest("lib", adminToken, "lib.pdf", "application/pdf",
                 pdf("LIB that will go missing"))).andExpect(status().isOk());
         mockMvc.perform(withToken(get(BASE + "/lib"), adminToken))
@@ -291,7 +262,6 @@ class DocumentTemplateApiTest {
                 String.class);
         Files.deleteIfExists(Paths.get("target", "test-uploads").resolve(storedPath));
 
-        // The active version is still reported, flagged as missing - never as the empty state.
         mockMvc.perform(withToken(get(BASE + "/lib"), adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activeVersion.versionNumber").value(1))
@@ -301,7 +271,6 @@ class DocumentTemplateApiTest {
                 .andExpect(jsonPath("$.activeFileMissing").value(true))
                 .andExpect(jsonPath("$.canManage").value(false));
 
-        // Preview and download report the missing file, not "has been uploaded yet".
         mockMvc.perform(withToken(get(BASE + "/lib/preview"), proponentToken))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error", containsString("missing from the server")));
@@ -309,7 +278,6 @@ class DocumentTemplateApiTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error", containsString("missing from the server")));
 
-        // The manager can recover by replacing the template; the new file clears the flag.
         mockMvc.perform(replaceRequest("lib", adminToken, "restored-lib.pdf", "application/pdf",
                 pdf("Restored LIB"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.activeVersion.versionNumber").value(2))
@@ -326,7 +294,6 @@ class DocumentTemplateApiTest {
         mockMvc.perform(replaceRequest("lib", adminToken, "two.pdf", "application/pdf",
                 pdf("Second replacement"))).andExpect(status().isOk());
 
-        // Upload-first: the first upload is version 1 and the second is version 2.
         mockMvc.perform(withToken(get(BASE + "/lib"), adminToken))
                 .andExpect(jsonPath("$.versionCount").value(2))
                 .andExpect(jsonPath("$.activeVersion.versionNumber").value(2))
@@ -369,18 +336,13 @@ class DocumentTemplateApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error", containsString("10 MB")));
 
-        // A rejected upload never creates or changes the active template.
         mockMvc.perform(withToken(get(BASE + "/lib"), adminToken))
                 .andExpect(jsonPath("$.activeVersion").doesNotExist())
                 .andExpect(jsonPath("$.versionCount").value(0));
     }
 
-    // ==================== DEAN ENDORSEMENT LETTER ====================
-
     @Test
     void theDeanTemplateIsVisibleOnlyToDeansAndOnlyToItsOwner() throws Exception {
-        // A proponent, the administrator and the Chancellor's Office cannot read a
-        // Dean's template at all.
         mockMvc.perform(withToken(get(BASE + "/dean-endorsement"), proponentToken))
                 .andExpect(status().isForbidden());
         mockMvc.perform(withToken(get(BASE + "/dean-endorsement"), adminToken))
@@ -388,8 +350,7 @@ class DocumentTemplateApiTest {
         mockMvc.perform(withToken(get(BASE + "/dean-endorsement"), ocToken))
                 .andExpect(status().isForbidden());
 
-        // A Dean starts with no custom template: the built-in layout is used until the
-        // Dean uploads their own initial template.
+        // A Dean starts with no custom template, so the built-in layout is used.
         mockMvc.perform(withToken(get(BASE + "/dean-endorsement"), deanAToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.type").value("dean-endorsement"))
@@ -420,14 +381,12 @@ class DocumentTemplateApiTest {
                 .andExpect(jsonPath("$.systemDefault").value(false))
                 .andExpect(jsonPath("$.versionCount").value(1));
 
-        // Dean B is untouched and still has no template of their own.
         mockMvc.perform(withToken(get(BASE + "/dean-endorsement"), deanBToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activeVersion").doesNotExist())
                 .andExpect(jsonPath("$.versionCount").value(0));
 
-        // The bytes each Dean downloads are their own: Dean A gets their upload, Dean B
-        // has nothing to preview.
+        // Each Dean previews only their own bytes.
         byte[] deanAPreview = mockMvc.perform(withToken(
                 get(BASE + "/dean-endorsement/preview"), deanAToken))
                 .andExpect(status().isOk())
@@ -437,7 +396,6 @@ class DocumentTemplateApiTest {
         mockMvc.perform(withToken(get(BASE + "/dean-endorsement/preview"), deanBToken))
                 .andExpect(status().isNotFound());
 
-        // Only a Dean may replace, and a Dean may only replace their own scope.
         mockMvc.perform(replaceRequest("dean-endorsement", adminToken, "x.pdf",
                 "application/pdf", deanAsTemplate)).andExpect(status().isForbidden());
         mockMvc.perform(replaceRequest("dean-endorsement", proponentToken, "x.pdf",
@@ -448,26 +406,22 @@ class DocumentTemplateApiTest {
 
     @Test
     void theEndorsementTemplateMustBeAbleToCarryTheGeneratedLetter() throws Exception {
-        // Two pages: the generated letter is one A4 page, so a multi-page base would
-        // leave the following pages as stray blanks in every issued letter.
+        // The generated letter is one A4 page; multi-page bases would leave blank pages.
         mockMvc.perform(replaceRequest("dean-endorsement", deanAToken, "two-pages.pdf",
                 "application/pdf", pdf("Two pages", PageSize.A4, 2)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error", containsString("single-page")));
 
-        // Landscape A4: the letter would be written sideways.
+        // Landscape A4 would write the letter sideways.
         mockMvc.perform(replaceRequest("dean-endorsement", deanAToken, "landscape.pdf",
                 "application/pdf", pdf("Landscape", PageSize.A4.rotate(), 1)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error", containsString("upright A4")));
 
-        // Neither refusal created an active template for the Dean.
         mockMvc.perform(withToken(get(BASE + "/dean-endorsement"), deanAToken))
                 .andExpect(jsonPath("$.activeVersion").doesNotExist())
                 .andExpect(jsonPath("$.versionCount").value(0));
     }
-
-    // ==================== SPECIAL ORDER ====================
 
     @Test
     void theSpecialOrderTemplateIsVisibleAndReplaceableOnlyByTheChancellorsOffice()
@@ -490,7 +444,6 @@ class DocumentTemplateApiTest {
                     "application/pdf", bytes)).andExpect(status().isForbidden());
         }
 
-        // The Chancellor's Office's first upload becomes version 1 and the active file.
         mockMvc.perform(replaceRequest("special-order", ocToken, "so.pdf", "application/pdf",
                 bytes))
                 .andExpect(status().isOk())
@@ -505,8 +458,6 @@ class DocumentTemplateApiTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andExpect(content().bytes(bytes));
     }
-
-    // ==================== LIST ====================
 
     @Test
     void theListShowsEachRoleOnlyTheTemplatesItMaySee() throws Exception {

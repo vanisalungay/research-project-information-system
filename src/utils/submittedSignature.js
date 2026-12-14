@@ -1,15 +1,8 @@
 /**
- * submittedSignature.js
- * ---------------------------------------------------------------------------
- * Upload of the "Submitted By" signature of the Certification & Endorsement step.
- *
- * The signature is chosen in the Certification step (an account signature or a file
- * uploaded for this proposal only). The bytes never travel in the proposal JSON: the
- * file is posted to the proposal's own endpoint
- * (POST /api/proposals/{id}/submitted-by-signature), which validates it, stores it and
- * sets both the display name and the stored path on the proposal. That keeps the file
- * associated with exactly the proposal it was chosen for, and means a client cannot
- * point a proposal at an arbitrary stored file.
+ * Upload of the "Submitted By" signature for the Certification & Endorsement step.
+ * The bytes never travel in proposal JSON: the file is posted to
+ * POST /api/proposals/{id}/submitted-by-signature, keeping it tied to the proposal and
+ * preventing a client from pointing a proposal at an arbitrary stored file.
  */
 import api from './api.js'
 

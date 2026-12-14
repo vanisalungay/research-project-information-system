@@ -1,10 +1,7 @@
 /**
- * revisionDeadline.test.js
- * Verifies the revision-deadline wording and the pending-revision eligibility rule used by
- * the Proponent dashboard: "1 day left" is singular, expired deadlines are excluded from
- * the count, deadlines later today are still counted, and non-revision statuses are ignored.
- *
- * Run with: npm test
+ * Revision-deadline wording and pending-revision eligibility for the Proponent dashboard:
+ * "1 day left" is singular, expired deadlines are excluded from the count, deadlines
+ * later today still count, and non-revision statuses are ignored.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -24,7 +21,6 @@ const DAY = 24 * 60 * 60 * 1000
 const NOW = new Date('2026-10-19T09:00:00').getTime()
 const at = (offsetMs) => new Date(NOW + offsetMs).toISOString()
 
-// 1. Singular / plural wording.
 test('a single remaining day uses the singular label', () => {
   assert.equal(revisionDaysLeftLabel(1), '1 day left')
 })
@@ -36,7 +32,7 @@ test('any other number of days uses the plural label', () => {
   assert.equal(revisionDaysLeftLabel(14), '14 days left')
 })
 
-// 2. Remaining-days calculation (same formula the dashboard already used).
+// Same formula the dashboard already used.
 test('whole days remaining are counted from the saved deadline', () => {
   assert.equal(revisionDaysLeft(at(3 * DAY + 60_000), NOW), 3)
   assert.equal(revisionDaysLeft(at(DAY), NOW), 1)
@@ -46,7 +42,6 @@ test('whole days remaining are counted from the saved deadline', () => {
   assert.equal(revisionDeadlineTime('not-a-date'), null)
 })
 
-// 3. Expired vs still-eligible deadlines.
 test('only a deadline strictly in the past counts as passed', () => {
   assert.equal(isRevisionDeadlinePassed(at(-60_000), NOW), true)
   assert.equal(isRevisionDeadlinePassed(at(60_000), NOW), false)
@@ -56,7 +51,6 @@ test('only a deadline strictly in the past counts as passed', () => {
   assert.equal(isRevisionDeadlinePassed('not-a-date', NOW), false)
 })
 
-// 4. The counting example from the requirement.
 test('expired revisions are excluded while future and same-day revisions are counted', () => {
   const proposals = [
     { id: 1, status: 'RPS_RETURNED', revisionDeadline: at(DAY) },
@@ -72,7 +66,7 @@ test('expired revisions are excluded while future and same-day revisions are cou
   )
 })
 
-// 5. Status rules are unchanged - only the revision statuses can be pending.
+// Only the revision statuses can be pending.
 test('statuses outside the revision workflow are never pending', () => {
   const otherStatuses = [
     'DRAFT',
@@ -103,7 +97,6 @@ test('a revision status without a deadline is still pending', () => {
   assert.equal(isPendingRevision({ status: 'RPS_RETURNED', revisionDeadline: null }, NOW), true)
 })
 
-// 6. Each eligible revision is counted exactly once.
 test('every eligible revision is counted once and only once', () => {
   const proposals = [
     { id: 1, status: 'RPS_RETURNED', revisionDeadline: at(DAY) },
@@ -121,7 +114,6 @@ test('missing or empty proposal data counts as zero', () => {
   assert.equal(countPendingRevisions([null, undefined], NOW), 0)
 })
 
-// 7. Queue ordering for the revisions page.
 const order = (deadlines) =>
   deadlines
     .slice()

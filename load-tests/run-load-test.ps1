@@ -3,19 +3,10 @@
     Runs the RPIS load tests end to end against the isolated test database.
 
 .DESCRIPTION
-    One command that does the whole measured run:
-
-      1. refuses to continue unless the backend it is about to test is actually
-         pointed at the isolated rpis_test database (see -ExpectedDatabase);
-      2. optionally starts the backend with the `loadtest` profile, which also
-         generates the synthetic data set on first run;
-      3. starts the resource sampler (backend CPU/RSS, PostgreSQL connections);
-      4. runs the k6 scenarios;
-      5. stops the sampler and reports where every artefact was written.
-
-    Nothing here ever touches a production database: the guard in step 1 reads the
-    database the running backend is connected to, and the synthetic data seeder
-    itself refuses to run outside rpis_test.
+    Runs the measured load test end to end: verifies every backend instance
+    points at the isolated rpis_test database (see -ExpectedDatabase), starts the
+    resource sampler, runs k6, then stops the sampler and lists artefacts.
+    The synthetic data seeder also refuses to run outside rpis_test.
 
 .PARAMETER Scenario
     '500u'      the mixed 500-concurrent-user test (default)
@@ -70,7 +61,6 @@ Write-Host "Target       : $BaseUrl"
 Write-Host "Expected DB  : $ExpectedDatabase"
 Write-Host "Scenario     : $Scenario"
 
-# ---- 1. Safety: is the backend actually pointing at the test database? ---------
 function Assert-Database([string]$Url, [string]$Label) {
     try {
         $ready = Invoke-RestMethod -Uri "$Url/api/health/ready" -TimeoutSec 10
@@ -93,9 +83,7 @@ if (-not $SkipDatabaseCheck) {
     Assert-Database $BaseUrl 'load balancer'
 }
 
-# ---- 2. Resource sampler -------------------------------------------------------
-# EVERY backend JVM is sampled, not just the newest. A two-instance run whose report covers
-# one instance is not a two-instance measurement.
+# Sample every backend JVM, not just the newest, so multi-instance runs are complete.
 $jvms = @(Get-CimInstance Win32_Process -Filter "Name = 'java.exe'" |
     Where-Object { $_.CommandLine -match 'backend-0\.0\.1-SNAPSHOT\.jar|RpisBackendApplication' } |
     Sort-Object CreationDate)
@@ -115,7 +103,6 @@ foreach ($jvm in $jvms) {
 }
 if ($samplers.Count -eq 0) { Write-Warning 'No backend JVM found; running without resource sampling.' }
 
-# ---- 2b. Load-balancer distribution before the run -----------------------------
 function Get-LbStatus {
     if (-not $LbControlUrl) { return $null }
     try { return Invoke-RestMethod -Uri "$LbControlUrl/lb/status" -TimeoutSec 5 } catch { return $null }
@@ -134,7 +121,6 @@ if ($lbBefore) {
     Write-Warning "No load-balancer status at $LbControlUrl/lb/status; the traffic split will not be recorded."
 }
 
-# ---- 3. k6 ---------------------------------------------------------------------
 $k6 = Resolve-K6
 $scenarios = if ($Scenario -eq 'both') { @('500u', 'login') } else { @($Scenario) }
 
@@ -157,7 +143,6 @@ foreach ($s in $samplers) {
     if (-not $s.HasExited) { $s.WaitForExit() }
 }
 
-# ---- 3b. Load-balancer distribution after the run ------------------------------
 $lbAfter = Get-LbStatus
 if ($lbAfter) {
     Write-Host ''
@@ -169,7 +154,6 @@ if ($lbAfter) {
     $lbAfter | ConvertTo-Json -Depth 5 | Set-Content -Path (Join-Path $resultsDirectory 'lb-status-after.json')
 }
 
-# ---- 4. Report -----------------------------------------------------------------
 Write-Host ''
 Write-Host '=== Artefacts ==='
 Get-ChildItem $resultsDirectory -File | Sort-Object Name | ForEach-Object {

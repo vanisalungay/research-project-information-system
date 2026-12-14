@@ -31,13 +31,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * PostgreSQL-backed tests for the "Create a Copy" starting point of a quarterly progress
- * report: the copy is a brand-new record (its own identifier, its own reporting period,
- * saved as a draft by the existing workflow) that only references the report it was
- * started from, while the previous report keeps its own status, content and submission
- * details - and a draft that already exists for the target period is continued instead of
- * being duplicated.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * report: the copy is a new draft that references its source, the source keeps its own
+ * status, content and submission details, and an existing draft for the target period is
+ * continued instead of duplicated. Runs against the isolated {@code rpis_test} database.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -84,7 +80,6 @@ class QuarterlyReportCopyPostgresTest {
         proposal = proposalRepository.saveAndFlush(p);
     }
 
-    /** A submitted Q1 report with content, stored the way the Q1 workflow stores it. */
     private QuarterlyProgressReport submittedQuarterOne() {
         QuarterlyProgressReport q1 = new QuarterlyProgressReport();
         q1.setProposalId(proposal.getId());
@@ -113,7 +108,6 @@ class QuarterlyReportCopyPostgresTest {
         return wp;
     }
 
-    /** The payload the existing report form sends for a draft started from a copy. */
     private QuarterlyProgressReportRequest copyRequest(Long sourceId, String title) {
         QuarterlyProgressReportRequest req = new QuarterlyProgressReportRequest();
         req.setProposalId(proposal.getId());
@@ -128,7 +122,6 @@ class QuarterlyReportCopyPostgresTest {
         return req;
     }
 
-    /** The stored row of a report, read straight from the database. */
     private Map<String, Object> storedRow(Long id) {
         // Flush the persistence context first, so this raw read really reflects the
         // database state instead of an unflushed in-memory entity.
@@ -139,8 +132,6 @@ class QuarterlyReportCopyPostgresTest {
                 id);
     }
 
-    // 1. A copy becomes its own draft for the next required reporting period, with its own
-    //    identifier, and records the report it was started from.
     @Test
     void aCopyBecomesItsOwnDraftForTheNextReportingPeriod() {
         QuarterlyProgressReport q1 = submittedQuarterOne();
@@ -160,8 +151,6 @@ class QuarterlyReportCopyPostgresTest {
         assertEquals(q2.getId(), stage.getDraftReportId());
     }
 
-    // 2. The previous report keeps its own status, content and submission details, and the
-    //    copy keeps its own content when it is edited.
     @Test
     void theSourceReportIsNeverChangedByTheCopyOrByEditingTheCopy() {
         QuarterlyProgressReport q1 = submittedQuarterOne();
@@ -187,14 +176,11 @@ class QuarterlyReportCopyPostgresTest {
         assertEquals("Fish Landing Survey", copy.get("project_title"));
         assertEquals(q1.getId(), ((Number) copy.get("copied_from_report_id")).longValue());
 
-        // The stored source content is untouched as well.
         QuarterlyProgressReport reloaded = reportRepository.findById(q1.getId()).orElseThrow();
         assertEquals("80%", reloaded.getObjectives().get(0).getActual());
         assertEquals("Objective one", reloaded.getWorkplan().getObjectives().get(0).getObjective());
     }
 
-    // 3. Submitting the copied report follows the existing workflow: it becomes SUBMITTED
-    //    with its own submission details, and the source stays exactly as it was.
     @Test
     void submittingTheCopiedReportKeepsItsOwnData() {
         QuarterlyProgressReport q1 = submittedQuarterOne();
@@ -212,8 +198,6 @@ class QuarterlyReportCopyPostgresTest {
     }
 
 
-    // 4. A draft that already exists for the target period is continued instead of being
-    //    duplicated, and it keeps the reference recorded the first time.
     @Test
     void anExistingDraftForTheTargetPeriodIsContinuedInsteadOfDuplicated() {
         QuarterlyProgressReport q1 = submittedQuarterOne();
@@ -231,7 +215,6 @@ class QuarterlyReportCopyPostgresTest {
         assertEquals(q1.getId(), storedRow(first.getId()).get("copied_from_report_id"));
     }
 
-    // 5. Only a report of the same project is ever referenced.
     @Test
     void aCopyReferenceToAnotherProjectsReportIsNotStored() {
         QuarterlyProgressReport q1 = submittedQuarterOne();

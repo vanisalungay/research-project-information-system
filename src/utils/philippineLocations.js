@@ -1,34 +1,18 @@
 /**
- * philippineLocations.js
- * ---------------------------------------------------------------------------
- * Cascading address data for the Create Proposal form (section 01 - Project
- * Profile, "Address *").
+ * Cascading address data for the Create Proposal form (section 01 "Address *").
+ * Philippine-only: no Country control; country is always "Philippines". Region is the
+ * first dropdown and lower levels cascade from it.
  *
- * The section is Philippine-only: the form has no Country control, so the country
- * is never asked for and is stored as "Philippines" (see {@link #PHILIPPINES} and
- * {@link #isPhilippineAddress}). Region is the first dropdown the proponent
- * answers, and the levels below it cascade from it.
+ * Data is the bundled PSGC extract in public/locations/ph (regenerated with
+ * `node scripts/fetch-psgc-data.mjs`), so dropdowns work offline without third-party calls:
+ *   regions.json [{ code, name, regionName }]; provinces.json / districts.json (NCR only)
+ *   [{ code, name, regionCode }]; cities-municipalities.json [{ code, name, regionCode,
+ *   provinceCode, districtCode, isCity, isMunicipality }]; barangays/<regionCode>.json
+ *   [{ code, name, city }].
  *
- * Data source
- *   The bundled extract of the Philippine Standard Geographic Code (PSGC) of
- *   the Philippine Statistics Authority that lives in public/locations/ph and
- *   is (re)generated with `node scripts/fetch-psgc-data.mjs`. The files ship
- *   with the app, so the dropdowns keep working without internet access and the
- *   proposal form never depends on a third-party service being reachable.
- *
- * Bundled shape
- *   regions.json                 [{ code, name, regionName }]
- *   provinces.json               [{ code, name, regionCode }]
- *   districts.json               [{ code, name, regionCode }]     (NCR only)
- *   cities-municipalities.json   [{ code, name, regionCode, provinceCode,
- *                                    districtCode, isCity, isMunicipality }]
- *   barangays/<regionCode>.json  [{ code, name, city }]
- *
- * The form stores the *names* of the selected units (not their PSGC codes) so
- * that the values persisted on the proposal - and the combined legacy
- * "Address / Contact" text derived from them - stay readable on every existing
- * screen (proposal details, reviewer views, exports). Codes are used only
- * internally, to filter the next level down.
+ * Selected unit *names* are stored (not PSGC codes) so persisted proposals and the legacy
+ * combined "Address / Contact" text remain readable on all screens/exports; codes are
+ * internal, used only to filter the next level.
  */
 import { COUNTRIES, PHILIPPINES_COUNTRY_CODE } from './countries.js'
 
@@ -36,9 +20,8 @@ import { COUNTRIES, PHILIPPINES_COUNTRY_CODE } from './countries.js'
 const DATA_BASE = `${import.meta.env?.BASE_URL ?? '/'}locations/ph/`
 
 /**
- * Address levels of section 01, widest first. `country` stays first so that
- * clearing a level still clears everything narrower than it, but it is no longer a
- * control the proponent answers: the country is always the Philippines.
+ * Address levels, widest first. `country` stays first so clearing a level clears narrower
+ * ones, though it is not a proponent control (always the Philippines).
  */
 export const ADDRESS_LEVELS = [
   'country',
@@ -56,13 +39,9 @@ export const PHILIPPINES = COUNTRIES.find((country) => country.code === PHILIPPI
 export const isPhilippines = (countryName) => countryName === PHILIPPINES.name
 
 /**
- * True when an address belongs to the Philippines.
- *
- * The Address section of the form is Philippine-only, so the country is never
- * asked for: an address whose country is empty - an older record, or a request
- * that sent only the parts - is a Philippine one as well. Only a stored foreign
- * country (possible in a record saved while the country control still existed) is
- * not, and such a record keeps its manually typed parts.
+ * True when an address is Philippine. Empty country (older records or partial payloads)
+ * counts as Philippine; only a stored foreign country (from when the country control
+ * existed) is not, and such records keep their manually typed parts.
  */
 export const isPhilippineAddress = (countryName) => {
   const name = String(countryName ?? '').trim()
@@ -70,11 +49,8 @@ export const isPhilippineAddress = (countryName) => {
 }
 
 /**
- * A fresh address state, also used when the proposal form is reset.
- *
- * The country is always the Philippines (the form shows it read-only) and its
- * Region dropdown is therefore available right away; the levels below start empty
- * and are cleared again whenever a parent changes.
+ * Fresh address state (also used on form reset). Country is always the Philippines, so
+ * Region is immediately available; lower levels start empty and clear when a parent changes.
  */
 export const emptyAddressDetails = () => ({
   country: PHILIPPINES.name,
@@ -86,16 +62,10 @@ export const emptyAddressDetails = () => ({
 })
 
 /**
- * The Address state of a proposal that is being loaded into the form (a draft, a
- * revision or a copy made with "Make a Copy").
- *
- * The Address section is Philippine-only, so the country is always the Philippines:
- * a record that carries address parts but no country value is completed with it -
- * older rows, or a client that did not send one - instead of losing the rest of the
- * address. The single exception is a record that stored a *foreign* country
- * together with its own address parts (possible while the country control still
- * existed): that country and its typed parts are kept exactly as they were saved, so
- * opening an old draft never erases an address. Every other case is Philippine.
+ * Address state for a loaded proposal (draft, revision, copy). Missing country is filled
+ * as Philippines (older rows/clients) so address parts are not lost. Exception: a stored
+ * foreign country with its own parts (from when the country control existed) is kept
+ * exactly as saved. All other cases are Philippine.
  */
 export function savedAddressDetails(saved = {}) {
   const values = {}
@@ -111,9 +81,7 @@ export function savedAddressDetails(saved = {}) {
   return { ...values, country: foreignAddress ? storedCountry : PHILIPPINES.name }
 }
 
-// ------------------------------------------------------------------ loading --
-
-/** Session cache of the bundled files; a rejected entry is dropped so retry works. */
+/** Session cache of bundled files; rejected entries are dropped so retry works. */
 const cache = new Map()
 
 const load = (path) => {
@@ -134,12 +102,9 @@ export const loadDistricts = () => load('districts.json')
 export const loadCitiesMunicipalities = () => load('cities-municipalities.json')
 export const loadBarangays = (regionCode) => load(`barangays/${regionCode}.json`)
 
-// ---------------------------------------------------------------- selection --
-
 /**
- * Clears every level below `level`. Used whenever a parent selection changes so
- * no stale child value survives (e.g. changing the region empties the province,
- * district, municipality and barangay).
+ * Clears every level below `level` so no stale child value survives when a parent
+ * selection changes.
  */
 export function clearDependentLevels(details, level) {
   const next = { ...details }
@@ -156,14 +121,10 @@ export function setAddressLevel(details, level, value) {
   return next
 }
 
-// ------------------------------------------------------------------ lookups --
-
 export const findByName = (items, name) => (items || []).find((item) => item.name === name) || null
 
-/** PSGC code of a unit selected by name ('' when it is not in the loaded list). */
+/** PSGC code of a unit selected by name ('' when not in the loaded list). */
 export const codeOf = (items, name) => findByName(items, name)?.code || ''
-
-// ------------------------------------------------------------------ filters --
 
 export const provincesOfRegion = (provinces, regionCode) =>
   regionCode ? (provinces || []).filter((province) => province.regionCode === regionCode) : []
@@ -184,10 +145,9 @@ export const barangaysOfCity = (barangays, cityCode) =>
   cityCode ? (barangays || []).filter((barangay) => barangay.city === cityCode) : []
 
 /**
- * Cities / municipalities that belong to no province and no district: the
- * independent (highly urbanised) cities such as City of Isabela and City of
- * Cotabato, which the PSGC records directly under their region. Their address
- * has no province level, so they are offered even before a province is chosen.
+ * Independent (highly urbanised) cities with no province or district (e.g. City of
+ * Isabela, City of Cotabato), recorded directly under their region by PSGC; offered
+ * even before a province is chosen.
  */
 export const independentCitiesOfRegion = (cities, regionCode) =>
   regionCode
@@ -196,27 +156,19 @@ export const independentCitiesOfRegion = (cities, regionCode) =>
       )
     : []
 
-/** True when a city/municipality selected by name belongs to no province and no district. */
+/** True when a city/municipality belongs to no province and no district. */
 export const isIndependentCity = (cities, cityName) => {
   const city = findByName(cities, cityName)
   return Boolean(city) && !city.provinceCode && !city.districtCode
 }
 
 /**
- * Municipalities / cities of the selected administrative area: the district
- * when the area is divided into districts (NCR, where cities hang off the
- * district), the province when the region has provinces, otherwise the region
- * itself (regions whose cities hang directly off the region).
+ * Municipalities/cities of the selected area: the district if the region has districts
+ * (NCR), the province if it has provinces, otherwise the region itself.
  *
- * `districtRequired` must be true when the selected region has districts: then
- * nothing is offered until a district is chosen, because the district decides
- * which cities belong to the address.
- *
- * `provinceRequired` must be true when the selected region has provinces: the
- * city must then come from the chosen province, so nothing but the region's own
- * independent cities (which belong to no province) is offered before one is
- * chosen - a region-wide list would let a municipality of one province be
- * submitted under another.
+ * `districtRequired`: when true (region has districts), offer nothing until a district is
+ * chosen. `provinceRequired`: when true, offer only the region's independent cities
+ * before a province is chosen, preventing cross-province submissions.
  */
 export function citiesForArea(
   cities,
@@ -239,9 +191,7 @@ export function citiesForArea(
   return citiesOfRegion(cities, regionCode)
 }
 
-// ------------------------------------------------------------------- labels --
-
-/** "Region VIII - Eastern Visayas" (falls back to the plain PSGC name). */
+/** "Region VIII - Eastern Visayas" (falls back to plain PSGC name). */
 export function regionLabel(region) {
   if (!region) return ''
   const { name, regionName } = region
@@ -260,12 +210,9 @@ export function cityLabel(city) {
 export const sortedByName = (items) =>
   [...(items || [])].sort((a, b) => a.name.localeCompare(b.name))
 
-// --------------------------------------------------------------- formatting --
-
 /**
- * Combined address text, narrowest first - the same order the old free-text
- * "Address / Contact" field asked for (Barangay, Municipality, District,
- * Province, Region).
+ * Combined address text, narrowest first (Barangay, Municipality, District, Province,
+ * Region) - the order of the old free-text "Address / Contact" field.
  */
 export function formatAddress(details = {}) {
   return [
@@ -282,10 +229,8 @@ export function formatAddress(details = {}) {
 }
 
 /**
- * The legacy combined "Address / Contact" value. Every existing screen
- * (proposal details, reviewer views, exports, print) reads the single `address`
- * column, so the structured address and the selected contact are written back
- * into it as well - the old data is never silently dropped.
+ * Legacy combined "Address / Contact" value written back to the single `address` column
+ * read by all screens/exports/print; structured address and contact are never dropped.
  */
 export function formatAddressContact(details, contact) {
   const address = formatAddress(details)
@@ -294,28 +239,14 @@ export function formatAddressContact(details, contact) {
   return value ? `${address} / ${value}` : address
 }
 
-// -------------------------------------------------------------- validation --
-
 /**
- * Required-field check for the Address section.
+ * Required-field check for the Address section. Missing country validates as Philippine
+ * ({@link #isPhilippineAddress}); only a stored foreign country falls back to manual rules.
  *
- * The section is Philippine-only: the country is never asked for, so an address
- * without a stored country is validated as a Philippine one
- * ({@link #isPhilippineAddress}) - only a stored foreign country (a record saved
- * while the country control still existed) falls back to the manual rules.
- *
- * `hasProvinces` comes from the loaded hierarchy: a region without provinces
- * (NCR) needs no province. The section no longer has a District control, so a
- * district is never required here - the municipality / city is chosen from the
- * region when the region has no provinces. `manual` marks the states in which
- * the dropdowns cannot be used (a foreign address, or the bundled data being
- * unavailable) - then the parts are typed in and the province is required again.
- * `independentCity` marks a selected municipality / city that belongs to no
- * province and no district (City of Isabela, City of Cotabato), so neither level
- * applies to that address.
- *
- * `hasDistricts` is accepted for callers that still pass it but is ignored: the
- * District field was removed from section 01.
+ * `hasProvinces`: regions without provinces (NCR) need none; no district is required since
+ * the District control was removed. `manual`: dropdowns unavailable (foreign/bundled data
+ * missing), so parts are typed and province is required. `independentCity`: selected city
+ * has no province/district, so neither applies. `hasDistricts` is ignored (kept for callers).
  */
 export function validateAddress(
   details = {},
@@ -345,15 +276,9 @@ export function validateAddress(
   return ''
 }
 
-// ------------------------------------------------------------ placeholders --
-
 /**
- * Labels of the address parts, in cascade order.
- *
- * `country` is listed because the parts are still stored (and printed) with a
- * country, but it is not a control the proponent answers: the Address section is
- * Philippine-only and its country is always "Philippines" - the first control of
- * the section is Region.
+ * Address part labels in cascade order. `country` is stored/printed but is not a control
+ * (always "Philippines"); Region is the first control.
  */
 export const ADDRESS_LEVEL_LABELS = {
   country: 'Country',
@@ -365,20 +290,12 @@ export const ADDRESS_LEVEL_LABELS = {
 }
 
 /**
- * First option of each Address dropdown. It doubles as the status line of the
- * level: "Select ..." while the level can be answered, and an explicit
- * explanation when it is still waiting for a parent, still loading, or simply
- * does not apply to the selected area (a region without provinces such as NCR,
- * an area without districts). No level is ever filled with invented records, and
- * a level that does not apply is never treated as a missing selection.
- *
- * Region is the first control of the section (the country is always the
- * Philippines), so its placeholder is the "Select Region" prompt - or the loading
- * / empty state of the bundled regions.
- *
- * `provinceRequired` is true when the selected region has provinces: the
- * municipality / city level then waits for one - unless the region has
- * independent cities of its own, which are offered without a province.
+ * First option of each dropdown, doubling as the level's status line: "Select ..." when
+ * answerable, or an explanation while waiting for a parent, loading, or not applicable
+ * (e.g. NCR has no provinces). Never invents records or treats a non-applicable level as
+ * missing. Region's placeholder is "Select Region" or its loading/empty state.
+ * `provinceRequired`: when true, city/municipality waits for a province, except the
+ * region's independent cities.
  */
 export function addressLevelPlaceholders({
   region = '',

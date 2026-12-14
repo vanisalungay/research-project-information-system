@@ -1,15 +1,8 @@
 /**
- * revisionDeadline.js
- * Revision-deadline helpers for the Proponent views.
- *
- * The eligibility rule mirrors the backend (ProposalService enforces it when a revised
- * proposal is resubmitted): a revision can still be revised and resubmitted while the
- * RPS-set deadline has NOT passed. A deadline later today is therefore still eligible, a
- * deadline already in the past is not, and a revision without a deadline never expires.
- * The same "passed" test is what the Revisions page shows as overdue.
- *
- * Nothing here changes a stored status, a deadline value, or the deadline calculation
- * used elsewhere - it only reads the saved values.
+ * Revision-deadline helpers for the Proponent views. Mirrors the backend rule
+ * (ProposalService on resubmission): revision is eligible while the RPS-set deadline has
+ * NOT passed (a deadline later today is still eligible; one without a deadline never
+ * expires). Read-only over saved values.
  */
 
 /** Statuses that mean the proposal is with the proponent for revision. */
@@ -23,9 +16,8 @@ export function revisionDeadlineTime(deadline) {
 }
 
 /**
- * True only once the deadline is strictly in the past - the same comparison the backend
- * uses (`LocalDateTime.now().isAfter(deadline)`), so a deadline that is still ahead
- * (including later today) remains eligible.
+ * True only once the deadline is strictly in the past - matches the backend's
+ * `LocalDateTime.now().isAfter(deadline)`.
  */
 export function isRevisionDeadlinePassed(deadline, now = Date.now()) {
   const time = revisionDeadlineTime(deadline)
@@ -60,11 +52,9 @@ export function countPendingRevisions(proposals, now = Date.now()) {
 }
 
 /**
- * Display order for the proponent revision queue: revisions that can still be revised come
- * first (nearest deadline first), deadline-expired revisions follow (most recently expired
- * first). A request with no usable deadline is not expired, so it stays with the actionable
- * group but sorts after the dated ones. Equal keys return 0, so the previous relative order
- * is preserved (Array#sort is stable).
+ * Order for the proponent revision queue: actionable revisions first (nearest deadline
+ * first), expired ones after (most recently expired first). Missing deadlines count as
+ * not expired but sort after dated actionable ones; equal keys return 0 (stable sort).
  */
 export function compareRevisionDeadlines(aDeadline, bDeadline, now = Date.now()) {
   const aExpired = isRevisionDeadlinePassed(aDeadline, now)

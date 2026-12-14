@@ -16,10 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * The proposal PDF is rendered on the server precisely so no browser print
- * header/footer (date, timestamp, browser title, URL) can appear in it. These
- * tests read the produced file back: the page count and the document's own
- * bottom-right page numbers must be part of the PDF.
+ * The proposal PDF is rendered on the server so no browser print header/footer can
+ * appear in it. These tests read the produced file back: page count and the
+ * document's own bottom-right page numbers must be part of the PDF.
  */
 class DocumentPdfServiceTest {
 

@@ -1,40 +1,24 @@
 /**
- * officialProposalForm.js
- *
- * Dedicated renderer for the official MSU-Naawan
- * "FULL-BLOWN R & D PROJECT PROPOSAL" paper form.
- *
- * The layout is reproduced from the official form PDF, which is the design
- * source of truth. Geometry taken from that document (mm, measured from the
- * sheet edge):
- *   - page A4 portrait 210.2 x 297.1 mm
- *   - content table x 12.9 -> 197.0 mm (13 mm side margins)
- *   - boxed header table y 17.8 -> 53.4 mm, columns at
- *     12.9 | 44.6 | 157.9 | 187.1 | 197.0 mm, rows 17.8 / 27.3 / 36.5 / 53.4
- *   - body table starts at y 66.5 mm on page 1 and at y 22.0 mm on
- *     continuation pages; the boxed header appears on page 1 only
- *   - two-column body rows split at x 109.5 mm
- *   - thin black rules, white background, no fills or decoration
- *   - type: 10pt body, 11pt header lines, 16pt bold document title,
- *     8pt table column headers
- *
- * Only the proposal values vary between documents; the form itself is fixed.
- * This module intentionally does not import from documentExport.js for its
- * markup helpers - it only borrows the shared print routine.
+ * Renderer for the official "FULL-BLOWN R & D PROJECT PROPOSAL" paper form; the PDF is the
+ * design source. Geometry (mm from sheet edge): A4 portrait 210.2 x 297.1; content table
+ * x 12.9-197.0; boxed header y 17.8-53.4 with columns at 12.9 | 44.6 | 157.9 | 187.1 | 197.0
+ * and rows 17.8 / 27.3 / 36.5 / 53.4 (page 1 only); body table starts y 66.5 on page 1 and
+ * y 22.0 on continuations, two-column split at x 109.5; thin black rules, white/no fills;
+ * 10pt body, 11pt header, 16pt bold title, 8pt column headers. Does not import markup helpers
+ * from documentExport.js, only borrows the shared print routine.
  */
 
 import sealImage from '@/assets/images/msu-naawan-seal.jpg?inline'
 import { savePdfDocument } from '@/utils/documentExport'
-// Section 21: the structured Risk Management Plan of the proposal (one row per identified
-// risk with its likelihood, impact and mitigation measure); a proposal saved before the
-// table existed has no rows and prints its single text.
+// Section 21: structured Risk Management Plan (one row per risk: likelihood, impact,
+// mitigation); pre-table proposals have no rows and print their single text.
 import { riskRowsFrom } from '@/utils/riskManagement'
-// Section 24: "% Time Devoted" is stored as a plain number and printed as a percentage.
+// Section 24: "% Time Devoted" stored as plain number, printed as percentage.
 import { formatTimeDevoted } from '@/utils/personnelTime'
-// Section 25: the uploaded Line-Item Budget document (never a rebuilt amount table).
+// Section 25: uploaded Line-Item Budget document (never a rebuilt amount table).
 import { budgetDocumentName } from '@/utils/budgetDocument'
 
-/** Escape a value so proposal text can never inject markup into the document. */
+/** Escape a value to prevent markup injection. */
 function esc(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -44,14 +28,14 @@ function esc(value) {
     .replace(/'/g, '&#39;')
 }
 
-/** Multi-line safe text. Empty values stay blank, as on the paper form. */
+/** Multi-line safe text; empty values stay blank, as on paper. */
 function val(value) {
   const text = value == null ? '' : String(value).trim()
   if (!text) return ''
   return esc(text).replace(/\r?\n/g, '<br />')
 }
 
-/** ISO dates are shown in a readable form; anything else is passed through. */
+/** Formats ISO dates readably; other values pass through. */
 function dateVal(value) {
   const text = value == null ? '' : String(value).trim()
   if (!text) return ''
@@ -75,14 +59,14 @@ function dateVal(value) {
   return `${month} ${Number(m[3])}, ${m[1]}`
 }
 
-/** An array from the API, or a plain object coerced to a list. */
+/** Array from API, or plain object coerced to a list. */
 function list(value) {
   if (Array.isArray(value)) return value
   if (value && typeof value === 'object') return Object.values(value)
   return []
 }
 
-/** Print-only stylesheet. Kept separate from the on-screen RPIS styles. */
+/** Print-only stylesheet, separate from on-screen RPIS styles. */
 export const OFFICIAL_FORM_STYLES = `
   @page {
     size: A4;
@@ -252,10 +236,8 @@ export const OFFICIAL_FORM_STYLES = `
 /** The official boxed institutional header (page 1 only). */
 export function renderOfficialHeader(proposal = {}) {
   const p = proposal || {}
-  // The official value cells are only 9.9mm wide - sized for a short handwritten
-  // number. RPIS stores both a 3-digit proposalCode ("041") and a composite
-  // documentId ("MSUN-ORPS-DA-041-2026-REV00"); the short code is the value that
-  // fits the cell without changing the official header geometry.
+  // The 9.9mm official value cell fits only the short 3-digit proposalCode, not the
+  // composite documentId.
   const docNo = p.proposalCode || ''
   const revNo =
     p.revisionNumber === 0 || p.revisionNumber ? String(p.revisionNumber) : ''
@@ -293,10 +275,7 @@ export function renderOfficialHeader(proposal = {}) {
 <div class="hdr-gap"></div>`
 }
 
-/**
- * A bordered nested data table. `rows` is an array of arrays of cell values;
- * an empty value renders as a blank cell, exactly like the paper form.
- */
+/** Bordered nested data table; empty cell values render blank, like the paper form. */
 function dataGrid(headers, rows, widths, extraClass = '') {
   const cols = headers.map((h, i) => `<col style="width: ${widths[i]}" />`).join('')
   const head = headers.map((h) => `<th>${esc(h)}</th>`).join('')
@@ -306,12 +285,11 @@ function dataGrid(headers, rows, widths, extraClass = '') {
   return `<table class="grid${extraClass ? ' ' + extraClass : ''}"><colgroup>${cols}</colgroup><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`
 }
 
-/* ---------- small row helpers (colgroup = 96.6mm | 87.5mm) ---------- */
+/* Small row helpers (colgroup = 96.6mm | 87.5mm). */
 
 /**
- * Reserve the official row height with an inner block instead of a `height` on
- * the cell: Chromium's print pipeline emits a stray rasterised paint chunk (and
- * an extra page) when body cells carry an explicit height.
+ * Reserves row height with an inner block rather than cell `height`: Chromium's print
+ * pipeline emits a stray paint chunk and extra page when body cells set explicit height.
  */
 function cellBox(inner, height) {
   return `<div style="min-height: calc(${height} - 2.8mm)">${inner}</div>`
@@ -325,12 +303,7 @@ function splitRow(left, right, height) {
   return `<tr><td>${cellBox(left, height)}</td><td>${cellBox(right, height)}</td></tr>`
 }
 
-/**
- * A row whose height follows its (free-text) content. The fixed heights above draw the
- * blank answer boxes of the paper form; reserving that space in front of a long, variable
- * answer is what pushed tall sections over a page edge and clipped them. Free-text sections
- * therefore grow naturally instead. No value is changed - only the reserved blank space.
- */
+/** Row sized to its free-text content; fixed reserved height before long answers clipped tall sections. */
 function flowRow(inner) {
   return `<tr><td colspan="2">${inner}</td></tr>`
 }
@@ -339,7 +312,7 @@ function head(text) {
   return `<div class="sec-head">${esc(text)}</div>`
 }
 
-/** A tick box over the official blank line. */
+/** Tick box over the official blank line. */
 function tick(selected) {
   return `<span class="tick">${selected ? '&#10003;' : ''}</span>`
 }
@@ -348,7 +321,7 @@ function line(label, value) {
   return `<div class="val-line"><span class="lbl">${esc(label)}</span> ${val(value)}</div>`
 }
 
-/* ---------- page 1 sections ---------- */
+/* Page 1 sections. */
 
 function section1(p) {
   const inner = `${head('(1) PROJECT PROFILE')}
@@ -392,12 +365,9 @@ function section3(p) {
 }
 
 /**
- * Section 5 prints the agendas the proposal itself stores, so a framework an
- * administrator configured later - or an agenda that has since been deactivated - is
- * rendered correctly. Display names come from `p.agendaLabels`
- * ({ agendaKey: { name, subLabel } }) when the caller resolved them from the master
- * data; otherwise the stable key is used. Nothing here is hard-coded: the coverage
- * period note comes from `p.agendaFrameworkLabel`.
+ * Section 5 prints agendas stored on the proposal (not current master data), so later
+ * config changes or deactivation do not alter it. Display names come from `p.agendaLabels`
+ * when resolved, else the stable key; `p.agendaFrameworkLabel` supplies the coverage note.
  */
 function section4and5(p) {
   const type = (p.researchType || '').trim()
@@ -456,7 +426,7 @@ function section10() {
   return fullRow(head('(10) INTRODUCTION'), '12.3mm')
 }
 
-/* ---------- page 2 sections ---------- */
+/* Page 2 sections. */
 
 function section101(p) {
   const inner = `${head('(10.1) RATIONALE/SIGNIFICANCE')}
@@ -553,10 +523,7 @@ function section20(p) {
 }
 
 function section21(p) {
-  // The structured plan is a table (one row per identified risk with its likelihood, its
-  // impact and its mitigation measure). A proposal that was saved before the table existed
-  // carries no rows and its single-text plan is printed instead, so no record loses its
-  // content on paper.
+  // Structured plan renders as a table; pre-table proposals print their single-text plan.
   const rows = riskRowsFrom(p).map((row) => [
     row.identifiedRisks,
     row.likelihood,
@@ -578,7 +545,7 @@ function section21(p) {
   return flowRow(inner)
 }
 
-/* ---------- page 3 sections ---------- */
+/* Page 3 sections. */
 
 function section22(p) {
   const rows = list(p.logFrames).map((r) => [r.outcome, r.output])
@@ -608,9 +575,7 @@ function section24(p) {
 }
 
 function section25(p) {
-  // The line-item budget is an uploaded PDF/DOCX document, not a set of amounts the form
-  // can rebuild: name the attached document instead of printing an empty/legacy table.
-  // Amounts are never derived or invented here.
+  // Line-item budget is an uploaded PDF/DOCX; name the attachment, never rebuild amounts.
   const budgetDocument = budgetDocumentName(p)
   const answer = budgetDocument
     ? `Attached Budget Document: ${esc(budgetDocument)}`
@@ -637,8 +602,7 @@ function section27(p) {
   const attachments = [
     ['Review of Literature', p.reviewFileName],
     ['Technology Roadmap', p.roadmapFileName],
-    // The stored "beneficiaries" name is the Line-Item Budget document (section 25), not a
-    // separate target-beneficiaries attachment; listing it here mislabelled the budget.
+    // Stored "beneficiaries" is the section 25 budget document, not a separate attachment.
     ['GAD Score Document', p.gadFileName],
     ['Special Order', p.soFileName]
   ].filter(([, file]) => file)
@@ -651,11 +615,8 @@ function section27(p) {
         .map(([label, file]) => `<div>${esc(label)}: ${esc(String(file))}</div>`)
         .join('')}</div>`
     : ''
-  // The exported proposal form ends here. The certification paragraph, the
-  // SUBMITTED BY / ENDORSED BY signature block and the trailing
-  // "See guidelines/definitions at the back" note are deliberately not part of
-  // the proposal document - the certification is handled by its own separate
-  // document in RPIS.
+  // Form ends here: certification, signature block and trailing guidelines note belong to
+  // separate RPIS documents, not the proposal form.
   const inner = `${head('(27) OTHER SUPPORTING DOCUMENTS')}
     <div class="sec-note">(Please refer to page 2 for the additional necessary documents.)</div>
     ${files}`
@@ -663,9 +624,9 @@ function section27(p) {
 }
 
 
-/* ---------- assembly ---------- */
+/* Assembly. */
 
-/** The complete official form: boxed header + sections 1-27 + signature block. */
+/** Complete official form: header + sections 1-27 + signature block. */
 export function renderOfficialProposalForm(proposal = {}) {
   const p = proposal || {}
   const rows = [
@@ -706,7 +667,7 @@ export function renderOfficialProposalForm(proposal = {}) {
 </table>`
 }
 
-/** Wrap the official form in a standalone, print-ready HTML document. */
+/** Wraps the form in a standalone print-ready HTML document. */
 export function buildOfficialProposalHtml(proposal = {}) {
   const p = proposal || {}
   return `<!doctype html>
@@ -726,11 +687,9 @@ ${renderOfficialProposalForm(p)}
 }
 
 /**
- * The shared entry point for every full-proposal Download action. The official
- * form is rendered to a PDF by the backend, so the downloaded file contains only
- * the document - never the browser's print header/footer (date, title, URL).
- * Kept exported for the renderer's low-level callers; every role page uses
- * downloadProposalRecord(), which ends in the same renderer.
+ * Shared entry point for full-proposal downloads. The backend renders the PDF so no
+ * browser print header/footer appears. Role pages use downloadProposalRecord(), which
+ * ends in this renderer.
  */
 export function downloadOfficialProposal(proposal) {
   const p = proposal || {}

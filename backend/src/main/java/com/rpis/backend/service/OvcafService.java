@@ -32,24 +32,19 @@ import java.util.stream.Collectors;
 public class OvcafService {
 
     /**
-     * Proposals OVCAF may open. A draft (or a proposal still in an earlier review stage)
-     * must not be reachable through the OVCAF detail route, even by guessing its id.
-     * The allow-list lives on {@link CurrentUser} so the proposal routes agree.
+     * Proposals OVCAF may open; a draft or earlier-stage proposal is unreachable even by
+     * guessing its id. Shared with {@link CurrentUser} so the routes agree.
      */
     private static final Set<String> OVCAF_DETAIL_STATUSES = CurrentUser.OVCAF_VISIBLE_STATUSES;
 
     /**
-     * The statuses the proposals page lists, in workflow order. OVCAF receives a
-     * proposal only when OVCRIGE routes it to budget validation (Path A): it validates
-     * the budget at FOR_OVCAF_APPROVAL and then forwards the proposal to the
-     * Chancellor's Office (FOR_OC_APPROVAL). READY_FOR_RELEASE and RELEASED are the
-     * legacy post-OC fund-release states and are still listed so old records keep
-     * their history.
+     * Statuses the proposals page lists, in workflow order. Path A runs
+     * FOR_OVCAF_APPROVAL -> FOR_OC_APPROVAL; READY_FOR_RELEASE and RELEASED are legacy
+     * post-OC fund-release states kept so old records retain their history.
      */
     private static final List<String> OVCAF_LIST_STATUSES = List.of(
             "FOR_OVCAF_APPROVAL", "FOR_OC_APPROVAL", "READY_FOR_RELEASE", "APPROVED", "RELEASED");
 
-    /** The six financial-validation checklist items and the label shown to the reviewer. */
     private static final Map<String, String> CHECKLIST_LABELS;
     static {
         Map<String, String> labels = new LinkedHashMap<>();
@@ -77,10 +72,6 @@ public class OvcafService {
     private final ProposalNotificationPolicy notificationPolicy;
     private final CurrentUser currentUser;
 
-    /**
-     * Get all proposals that are pending OVCAF review
-     * Statuses: FOR_OVCAF_APPROVAL, APPROVED (awaiting budget processing)
-     */
     public List<OvcafProposalResponse> getProposalsForOvcaf() {
         List<Proposal> proposals = loadOvcafVisibleProposals();
         Map<Long, LocalDateTime> receipts = receiptDates(proposals);
@@ -91,14 +82,10 @@ public class OvcafService {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Get proposals pending validation (FOR_OVCAF_APPROVAL status only)
-     */
     public List<OvcafProposalResponse> getPendingValidationProposals() {
         List<Proposal> proposals = proposalRepository.findByStatus("FOR_OVCAF_APPROVAL").stream()
-                // Only OVCRIGE creates this status, by routing a REC-approved proposal
-                // to OVCAF. A record that carries it without that classification is a
-                // legacy leftover and is not presented as newly received.
+                // Only OVCRIGE creates this status; a record carrying it without the budget
+                // classification is a legacy leftover and not presented as newly received.
                 .filter(OvcafService::isBudgetRouteProposal)
                 .collect(Collectors.toCollection(ArrayList::new));
         Map<Long, LocalDateTime> receipts = receiptDates(proposals);
@@ -109,10 +96,7 @@ public class OvcafService {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * One page of the OVCAF proposals page. Filtering, ordering and pagination happen on
-     * the server so the page shows the same data regardless of client state.
-     */
+    /** Server-side filtering, ordering and pagination so the page is client-state independent. */
     @Transactional(readOnly = true)
     public OvcafProposalPageResponse getProposalPage(String search, String status, String college,
             String program, String sortBy, String sortDir, int page, int size) {
@@ -158,12 +142,11 @@ public class OvcafService {
         return response;
     }
 
-    /** The OVCAF-visible proposals, newest receipt first. */
     private List<Proposal> loadOvcafVisibleProposals() {
         return proposalRepository.findByStatusIn(OVCAF_LIST_STATUSES).stream()
-                // OVCAF only sees the budget route (Path A). A proposal OVCRIGE sent
-                // straight to OC has needs_budget=false and must never appear as
-                // OVCAF's, even though both paths pass through FOR_OC_APPROVAL.
+                // Only Path A (budget route). A proposal sent straight to OC has
+                // needs_budget=false and must never appear as OVCAF's, even though both
+                // paths pass through FOR_OC_APPROVAL.
                 .filter(OvcafService::isBudgetRouteProposal)
                 .collect(Collectors.toCollection(ArrayList::new));
     }
@@ -186,7 +169,7 @@ public class OvcafService {
         return receipts;
     }
 
-    /** The actual moment OVCAF received the proposal; its last update is the fallback. */
+    /** Actual OVCAF receipt moment; last update is the fallback. */
     private static LocalDateTime receivedAtOf(Proposal proposal, Map<Long, LocalDateTime> receipts) {
         LocalDateTime event = proposal.getId() == null ? null : receipts.get(proposal.getId());
         return event != null ? event : proposal.getUpdatedAt();
@@ -278,14 +261,11 @@ public class OvcafService {
         return new OvcafProposalFilterOptions(new ArrayList<>(statuses), colleges, programs);
     }
 
-    /**
-     * Get complete proposal details for OVCAF review
-     */
     public OvcafProposalResponse getProposalDetails(Long proposalId) {
         Proposal proposal = proposalRepository.findById(proposalId)
                 .orElseThrow(() -> new IllegalArgumentException("Proposal not found: " + proposalId));
-        // Same visibility rule as the listing: a draft or a proposal that is not on the
-        // budget route is reported as not found, so its content is never exposed here.
+        // Same visibility rule as the listing: drafts and non-budget-route proposals are
+        // reported as not found so their content is never exposed.
         if (proposal.getStatus() == null
                 || !OVCAF_DETAIL_STATUSES.contains(proposal.getStatus().toUpperCase(Locale.ROOT))
                 || !isBudgetRouteProposal(proposal)) {
@@ -294,19 +274,14 @@ public class OvcafService {
         return mapToResponse(proposal, receivedAtFor(proposal));
     }
 
-    /**
-     * Submit validation decision for a proposal
-     */
     @Transactional
     public OvcafValidation submitValidation(Long proposalId, OvcafValidationRequest request) {
         Proposal proposal = proposalRepository.findById(proposalId)
                 .orElseThrow(() -> new IllegalArgumentException("Proposal not found: " + proposalId));
 
-        // OVCAF's validation is a separate institutional act from the Chancellor's. It
-        // is only valid for a proposal OVCRIGE routed to budget validation, and only
-        // while the proposal is actually awaiting budget evaluation - so a repeated or
-        // stale request can never overwrite an earlier OVCAF record or advance a
-        // proposal that has already moved on.
+        // Separate institutional act from the Chancellor's: valid only for a budget-route
+        // proposal still awaiting evaluation, so a repeated or stale request cannot
+        // overwrite an earlier record or advance a proposal that has moved on.
         if (Boolean.FALSE.equals(proposal.getNeedsBudget())) {
             throw new IllegalStateException(
                     "OVCAF only validates budgets for proposals forwarded by OVCRIGE for budget validation.");
@@ -323,10 +298,8 @@ public class OvcafService {
 
         String remarks = normaliseRemarks(request.getRemarks());
 
-        // The checklist certifies a budget that is being approved; it is not a
-        // precondition for returning or rejecting an incomplete budget, which needs a
-        // written reason instead. The backend enforces both rules independently of the
-        // form.
+        // The checklist certifies an approved budget; returning or rejecting needs a
+        // written reason instead. Enforced server-side independently of the form.
         if ("APPROVED_ENDORSED".equals(decision)) {
             requireCompleteChecklist(request);
         } else {
@@ -349,7 +322,6 @@ public class OvcafService {
         validation.setDecision(request.getDecision());
         validation.setRemarks(remarks);
 
-        // Set checklist values
         validation.setBudgetComplete(Boolean.TRUE.equals(request.getBudgetComplete()));
         validation.setBudgetComputationCorrect(Boolean.TRUE.equals(request.getBudgetComputationCorrect()));
         validation.setSupportingDocsComplete(Boolean.TRUE.equals(request.getSupportingDocsComplete()));
@@ -357,31 +329,27 @@ public class OvcafService {
         validation.setFundingSourceIdentified(Boolean.TRUE.equals(request.getFundingSourceIdentified()));
         validation.setComplianceVerified(Boolean.TRUE.equals(request.getComplianceVerified()));
 
-        // Update proposal status based on decision
         switch (decision) {
             case "APPROVED_ENDORSED":
-                // The budget is validated. OC is the final approving authority in both
-                // paths, so the proposal is handed to the Chancellor's Office - OVCAF
-                // never approves a proposal for implementation itself. needs_budget is
-                // pinned true so the record is never reclassified onto the no-budget
-                // path after budget validation.
+                // OC is the final approving authority in both paths; OVCAF never approves
+                // for implementation. needs_budget is pinned true so the record is never
+                // reclassified onto the no-budget path after budget validation.
                 validation.setBudgetEndorsed(true);
                 validation.setBudgetEndorsedAt(LocalDateTime.now());
                 proposal.setNeedsBudget(Boolean.TRUE);
                 proposal.setStatus("FOR_OC_APPROVAL");
                 break;
             case "RETURNED_FOR_REVISION":
-                // The reviewing office returns the proposal to ORPS, which owns the
-                // revision hand-off to the proponent. This is the same routing the
-                // OVCRIGE return uses, so the record enters the existing RPS queue.
+                // Hand-off to ORPS, which owns the revision hand-off to the proponent
+                // (same routing as the OVCRIGE return, entering the existing RPS queue).
                 proposal.setStatus("RETURNED_TO_RPS");
                 proposal.setRemarks(remarks);
                 applyReturnRouting(proposal, "REVISION", remarks, validator, request.getValidatedById(),
                         returnedByName);
                 break;
             case "REJECTED":
-                // A rejection is also a hand-off: ORPS records the final decision and
-                // notifies the proponent. It is never a direct OVCAF -> Proponent move.
+                // Also a hand-off: ORPS records the final decision and notifies the
+                // proponent; never a direct OVCAF -> Proponent move.
                 proposal.setStatus("RETURNED_TO_RPS");
                 proposal.setRemarks(remarks);
                 applyReturnRouting(proposal, "REJECTION", remarks, validator, request.getValidatedById(),
@@ -400,15 +368,13 @@ public class OvcafService {
                     request.getValidatedById());
         }
 
-        // The notification recipients follow the hand-off: an approval tells the
-        // proponent, ORPS and OC; a return/rejection tells ORPS only, because ORPS owns
-        // the next step.
+        // Approval tells proponent, ORPS and OC; return/rejection tells ORPS only because
+        // ORPS owns the next step.
         switch (decision) {
             case "APPROVED_ENDORSED" -> notificationPolicy.notifyOvcafBudgetApproved(proposal);
             case "RETURNED_FOR_REVISION" -> notificationPolicy.notifyOvcafReturned(proposal, remarks);
             case "REJECTED" -> notificationPolicy.notifyRpsRejectionReturned(proposal, remarks, "OVCAF");
             default -> {
-                // No decision, no notification.
             }
         }
 
@@ -430,7 +396,6 @@ public class OvcafService {
         proposal.setReturnedByName(actorName);
     }
 
-    /** The six-item checklist must be fully verified before a budget is approved. */
     private static void requireCompleteChecklist(OvcafValidationRequest request) {
         List<String> missing = new ArrayList<>();
         if (!Boolean.TRUE.equals(request.getBudgetComplete())) missing.add(CHECKLIST_LABELS.get("budgetComplete"));
@@ -450,7 +415,6 @@ public class OvcafService {
         }
     }
 
-    /** A return or rejection must state why. */
     private static void requireRemarks(String remarks) {
         if (remarks == null || remarks.isBlank()) {
             throw new IllegalArgumentException(REMARKS_REQUIRED_MESSAGE);
@@ -467,7 +431,6 @@ public class OvcafService {
                 : trimmed;
     }
 
-    /** The reviewer's name, with the authenticated account as the fallback. */
     private String actorName(User actor, Long suppliedActorId) {
         if (actor != null) {
             return actor.getName();
@@ -500,16 +463,15 @@ public class OvcafService {
     }
 
     /**
-     * Endorse budget - record OVCAF's budget approval and hand the proposal to the
-     * Chancellor's Office for final approval (the SO is issued by OC, after OVCAF).
+     * Records OVCAF's budget approval and hands the proposal to the Chancellor's Office
+     * for final approval (OC issues the SO after OVCAF).
      */
     @Transactional
     public Proposal endorseBudget(Long proposalId, Long endorsedById) {
         Proposal proposal = proposalRepository.findById(proposalId)
                 .orElseThrow(() -> new IllegalArgumentException("Proposal not found: " + proposalId));
 
-        // Same rules as submitValidation: OVCAF may only act on a proposal OVCRIGE
-        // routed to budget validation, and only while it awaits budget evaluation.
+        // Same rules as submitValidation: budget-route proposal still awaiting evaluation.
         if (Boolean.FALSE.equals(proposal.getNeedsBudget())) {
             throw new IllegalStateException(
                     "OVCAF only validates budgets for proposals forwarded by OVCRIGE for budget validation.");
@@ -518,7 +480,6 @@ public class OvcafService {
 
         String fromStatus = normaliseStatus(proposal.getStatus());
 
-        // Get or create validation record
         OvcafValidation validation = validationRepository
                 .findTopByProposalIdOrderByCreatedAtDesc(proposalId)
                 .orElseGet(() -> {
@@ -531,9 +492,8 @@ public class OvcafService {
         validation.setBudgetEndorsedAt(LocalDateTime.now());
         User endorser = null;
         if (validation.getDecision() == null) {
-            // The endorsement is OVCAF's budget approval. Recording the decision keeps
-            // the reporting-eligibility check (which requires an APPROVED_ENDORSED
-            // record) consistent with the proposal's approved-for-implementation status.
+            // Recording the decision keeps the reporting-eligibility check (requires an
+            // APPROVED_ENDORSED record) consistent with the proposal's new status.
             validation.setDecision("APPROVED_ENDORSED");
             validation.setValidatedAt(LocalDateTime.now());
         }
@@ -543,8 +503,8 @@ public class OvcafService {
         }
         validationRepository.save(validation);
 
-        // The budget is validated: the proposal now awaits OC's final approval, which
-        // also issues the Special Order. OVCAF never approves it for implementation.
+        // Awaits OC's final approval, which also issues the Special Order; OVCAF never
+        // approves for implementation.
         proposal.setNeedsBudget(Boolean.TRUE);
         proposal.setStatus("FOR_OC_APPROVAL");
         Proposal saved = proposalRepository.save(proposal);
@@ -554,17 +514,16 @@ public class OvcafService {
                     endorser, endorsedById);
         }
 
-        // One approval event: proponent, ORPS and OC are told, and the dedupe key makes
-        // a retried endorsement produce no second row.
+        // One approval event for proponent, ORPS and OC; the dedupe key makes a retry
+        // produce no second row.
         notificationPolicy.notifyOvcafBudgetApproved(saved);
 
         return saved;
     }
 
     /**
-     * Authorize budget release (legacy post-OC step kept for records already at
-     * READY_FOR_RELEASE). New proposals never enter that state: OVCAF validates the
-     * budget before OC, and OC's approval is the final one.
+     * Legacy post-OC step kept for records already at READY_FOR_RELEASE. New proposals
+     * never enter that state: OVCAF validates before OC, and OC's approval is final.
      */
     @Transactional
     public Proposal authorizeBudget(Long proposalId, Long authorizedById) {
@@ -572,9 +531,8 @@ public class OvcafService {
                 .orElseThrow(() -> new IllegalArgumentException("Proposal not found: " + proposalId));
         requireIssuedSpecialOrder(proposal);
 
-        // Authorization only applies to a proposal that is actually awaiting the
-        // release. It must never move an Implementation Approved (APPROVED) project
-        // backwards to READY_FOR_RELEASE.
+        // Must never move an Implementation Approved (APPROVED) project backwards to
+        // READY_FOR_RELEASE.
         String status = normaliseStatus(proposal.getStatus());
         if (!"READY_FOR_RELEASE".equals(status)) {
             throw new IllegalStateException(
@@ -596,7 +554,6 @@ public class OvcafService {
 
         Proposal saved = proposalRepository.save(proposal);
 
-        // Notify the finance office.
         notificationService.notifyRoles(List.of(UserRoles.OVCAF),
                 "Budget authorized. Ready for fund release: \"" + saved.getProjectTitle() + "\"",
                 "Budget Authorized", NotificationTypes.FUNDING, saved.getId(),
@@ -606,14 +563,8 @@ public class OvcafService {
     }
 
     /**
-     * Release project funds (legacy post-OC step kept for records already at
-     * READY_FOR_RELEASE).
-     *
-     * <p>In the corrected workflow OVCAF never reaches this state: it validates the
-     * budget before the Chancellor's Office and forwards the proposal to OC, which
-     * issues the SO and approves it for implementation. The route survives so a
-     * historical READY_FOR_RELEASE record can still be completed, and it is gated on
-     * the OC-issued SO so it can never approve a proposal OC has not approved.</p>
+     * Legacy post-OC step for historical READY_FOR_RELEASE records; gated on the
+     * OC-issued SO so it can never approve a proposal OC has not approved.
      */
     @Transactional
     public Proposal releaseFunds(Long proposalId, Long releasedById) {
@@ -629,9 +580,8 @@ public class OvcafService {
                     return v;
                 });
 
-        // A release is never a substitute for OVCAF's budget decision: without the
-        // recorded approval the proposal would be marked Implementation Approved while
-        // its budget had never actually been approved.
+        // Never a substitute for OVCAF's budget decision: without the recorded approval
+        // the proposal would be Implementation Approved with an unapproved budget.
         if (!Boolean.TRUE.equals(validation.getBudgetEndorsed())) {
             throw new IllegalStateException(
                     "OVCAF must approve the budget before funds can be released. Record the "
@@ -644,9 +594,8 @@ public class OvcafService {
                     "This proposal is not awaiting fund release (current status: "
                             + (status.isEmpty() ? "none" : status) + ").");
         }
-        // A replay of the release is harmless. When the project is already approved the
-        // only possible repair is to restore the release flags; the transition and its
-        // notifications already happened and must not be repeated.
+        // Replay is harmless: when already approved, restore release flags only; the
+        // transition and its notifications already happened and must not repeat.
         if ("APPROVED".equals(status)) {
             if (!Boolean.TRUE.equals(validation.getFundsReleased())) {
                 validation.setFundsReleased(true);
@@ -662,8 +611,8 @@ public class OvcafService {
         validation.setReleasedBy(releasedById);
         validationRepository.save(validation);
 
-        // The budget release completes the approval chain: the proposal is now approved
-        // for implementation. RELEASED is intentionally not the final status.
+        // Release completes the approval chain; RELEASED is intentionally not the final
+        // status, APPROVED is.
         proposal.setStatus("APPROVED");
         Proposal saved = proposalRepository.save(proposal);
 
@@ -671,7 +620,6 @@ public class OvcafService {
                 : userRepository.findById(releasedById).orElse(null);
         recordStatusChange(saved, "READY_FOR_RELEASE", "APPROVED", null, releaser, releasedById);
 
-        // Notify proponent and RPS
         if (saved.getProponent() != null) {
             notificationService.createNotification(
                     saved.getProponent().getId(),
@@ -689,13 +637,9 @@ public class OvcafService {
         return saved;
     }
 
-    /**
-     * Get reports summary for OVCAF dashboard
-     */
     public OvcafReportsSummaryResponse getReportsSummary() {
         OvcafReportsSummaryResponse response = new OvcafReportsSummaryResponse();
 
-        // Get all OVCAF-related proposals
         List<String> ovcafStatuses = Arrays.asList(
                 "FOR_OVCAF_APPROVAL",
                 "APPROVED",
@@ -712,13 +656,11 @@ public class OvcafService {
                 .filter(OvcafService::isBudgetRouteProposal)
                 .toList();
 
-        // Calculate totals
         BigDecimal totalBudget = BigDecimal.ZERO;
         Map<String, Long> statusCounts = new HashMap<>();
         Map<String, BigDecimal> statusBudgets = new HashMap<>();
         Map<String, OvcafReportsSummaryResponse.CollegeSummary> collegeMap = new HashMap<>();
 
-        // Initialize status counts
         statusCounts.put("Approved", 0L);
         statusCounts.put("Pending", 0L);
         statusCounts.put("Returned", 0L);
@@ -732,12 +674,10 @@ public class OvcafService {
             BigDecimal proposalBudget = calculateTotalBudget(p);
             totalBudget = totalBudget.add(proposalBudget);
 
-            // Categorize by status
             String statusCategory = categorizeStatus(p.getStatus());
             statusCounts.merge(statusCategory, 1L, Long::sum);
             statusBudgets.merge(statusCategory, proposalBudget, BigDecimal::add);
 
-            // College summary
             String college = p.getCollege() != null ? p.getCollege() : "Unknown";
             OvcafReportsSummaryResponse.CollegeSummary cs = collegeMap.computeIfAbsent(college, k -> {
                 OvcafReportsSummaryResponse.CollegeSummary s = new OvcafReportsSummaryResponse.CollegeSummary();
@@ -755,7 +695,6 @@ public class OvcafService {
         response.setAverageProjectBudget(proposals.isEmpty() ? BigDecimal.ZERO
                 : totalBudget.divide(BigDecimal.valueOf(proposals.size()), 2, java.math.RoundingMode.HALF_UP));
 
-        // Calculate endorsement rate
         long approvedCount = statusCounts.getOrDefault("Approved", 0L);
         long reviewedCount = approvedCount + statusCounts.getOrDefault("Returned", 0L)
                 + statusCounts.getOrDefault("Rejected", 0L);
@@ -772,16 +711,11 @@ public class OvcafService {
         return response;
     }
 
-    // ========== Helper Methods ==========
-
     /**
      * True when the proposal is on OVCAF's route: OVCRIGE routed a REC-approved
-     * proposal to budget validation. {@code FOR_OVCAF_APPROVAL} is created only by
-     * that routing, and {@code READY_FOR_RELEASE}/{@code RELEASED} are the legacy
-     * post-OC states of the old flow. {@code FOR_OC_APPROVAL} and {@code APPROVED} are
-     * shared by both paths (OC after OVCAF, or OC straight from OVCRIGE), so only the
-     * budget classification separates them; a null classification is a record that
-     * predates the routing decision and is kept visible.
+     * proposal to budget validation. {@code FOR_OC_APPROVAL} and {@code APPROVED} are
+     * shared by both paths, so only the budget classification separates them; a null
+     * classification is a record that predates the routing decision and is kept visible.
      */
     static boolean isBudgetRouteProposal(Proposal proposal) {
         if (proposal == null) {
@@ -797,9 +731,8 @@ public class OvcafService {
     }
 
     /**
-     * OVCAF may only evaluate a proposal that is still awaiting its budget decision.
-     * This is what makes a retry or a double submission harmless: it cannot create a
-     * second validation record or advance an already-decided proposal.
+     * OVCAF may only evaluate a proposal still awaiting its budget decision, so a retry
+     * or double submission cannot advance an already-decided proposal.
      */
     private void requireAwaitingBudgetEvaluation(Proposal proposal) {
         String status = normaliseStatus(proposal.getStatus());
@@ -811,11 +744,9 @@ public class OvcafService {
     }
 
     /**
-     * An implementation approval is only valid once the Office of the Chancellor has
-     * issued the Special Order. Rejecting the approval here keeps every
-     * "APPROVED for implementation" record consistent with the quarterly-reporting
-     * rule (approved for implementation AND issued SO); the caller is told exactly
-     * what is missing instead of the proposal being silently marked approved.
+     * Implementation approval requires the OC-issued Special Order, keeping every
+     * "APPROVED for implementation" record consistent with the quarterly-reporting rule
+     * (approved for implementation AND issued SO).
      */
     private void requireIssuedSpecialOrder(Proposal proposal) {
         String soNumber = proposal != null ? trimToNull(proposal.getSoNumber()) : null;
@@ -835,7 +766,6 @@ public class OvcafService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    /** The same trim + upper-case comparison the rest of the workflow uses. */
     private static String normaliseStatus(String value) {
         return value == null ? "" : value.trim().toUpperCase(Locale.ROOT);
     }
@@ -856,14 +786,13 @@ public class OvcafService {
         response.setRemarks(proposal.getRemarks());
         response.setCreatedAt(proposal.getCreatedAt());
         response.setUpdatedAt(proposal.getUpdatedAt());
-        // The actual OVCAF receipt event (history), falling back to the record's last
-        // update. It is never the draft's creation date.
+        // Actual OVCAF receipt event (history), falling back to last update, never the
+        // draft's creation date.
         response.setReceivedAt(receivedAt);
 
-        // Proponent info. The card and the details view must name the person typed into the
-        // proposal form ("Proponent Name"), not the generic account that owns the record.
-        // The form value is persisted as `projectLeader`; the account name is only a fallback
-        // for records that predate the form field.
+        // Name the person typed into the proposal form ("Proponent Name"), not the
+        // generic account that owns the record; the form value is persisted as
+        // `projectLeader`, with the account name only as fallback for legacy records.
         if (proposal.getProponent() != null) {
             response.setProponentId(proposal.getProponent().getId());
         }
@@ -874,7 +803,7 @@ public class OvcafService {
             response.setProponentName(proposal.getProponent().getName());
         }
 
-        // Budget breakdown (legacy amount rows; not the section 25 source any more)
+        // Legacy amount rows; the Section 25 attached document is authoritative.
         List<ProposalBudget> budgets = proposal.getBudget();
         response.setBudgetBreakdown(budgets != null ? budgets : new ArrayList<>());
         response.setTotalBudget(calculateTotalBudget(proposal));
@@ -883,13 +812,11 @@ public class OvcafService {
         response.setBeneficiariesFileName(proposal.getBeneficiariesFileName());
         response.setBeneficiariesFilePath(proposal.getBeneficiariesFilePath());
 
-        // The Special Order already issued by OC, when there is one. Approval for
-        // implementation is only valid after this exists.
+        // Special Order already issued by OC; implementation approval requires it.
         response.setSoNumber(proposal.getSoNumber());
         response.setSoFileName(proposal.getSoFileName());
         response.setSoUploadedAt(proposal.getSoUploadedAt());
 
-        // Get latest validation if exists
         validationRepository.findTopByProposalIdOrderByCreatedAtDesc(proposal.getId())
                 .ifPresent(validation -> {
                     response.setOvcafDecision(validation.getDecision());
@@ -949,11 +876,7 @@ public class OvcafService {
                 message, title, type, proposal.getId(), NotificationEvent.STATUS_UPDATED);
     }
 
-    /**
-     * Get validation history for a proposal
-     */
     public List<OvcafValidation> getValidationHistory(Long proposalId) {
-        // Verify proposal exists
         proposalRepository.findById(proposalId)
                 .orElseThrow(() -> new IllegalArgumentException("Proposal not found: " + proposalId));
         return validationRepository.findByProposalId(proposalId);

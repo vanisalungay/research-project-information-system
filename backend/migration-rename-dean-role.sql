@@ -1,47 +1,30 @@
--- Migration: rename the Dean role value  RPS_DEAN -> DEAN
--- ---------------------------------------------------------------------------
--- The Dean / Department Chair is an independent role, not part of RPS, so the
--- application now stores, transmits and compares `DEAN` (the canonical vocabulary is
--- backend/src/main/java/com/rpis/backend/model/UserRoles.java, and the Spring Security
--- rules reference the same constant).
---
--- A constant rename changes no row, and the role value is stored verbatim in
--- `users.role`, embedded in the bearer token and compared by SecurityConfig. A database
--- that still holds RPS_DEAN therefore cannot authenticate or authorize a Dean:
---   * POST /api/users/login compares the submitted role with the stored one, so a Dean
---     signing in as DEAN is answered 401;
---   * the token filter grants ROLE_<stored value>, so ROLE_RPS_DEAN no longer satisfies
---     hasRole(DEAN) and PUT /api/endorsements/{id}/approve|reject answers 403.
+-- Migration: rename the Dean role value RPS_DEAN -> DEAN.
+-- Dean is independent of RPS; the app now uses DEAN (UserRoles.java and Spring
+-- Security rules reference the same constant). The role is stored verbatim in
+-- users.role, embedded in the bearer token and compared by SecurityConfig, so a
+-- database still holding RPS_DEAN cannot authenticate/authorize a Dean:
+--   * login compares submitted role with stored role -> 401;
+--   * token filter grants ROLE_<stored value>, so ROLE_RPS_DEAN fails hasRole(DEAN)
+--     and approval/rejection endpoints return 403.
 -- Run this migration with the deployment, before the new build serves traffic.
---
--- Characteristics:
---   * Idempotent       -> every statement matches only the retired value, so re-running
---                         it (or running it on an already-migrated database) is a no-op.
---   * Non-destructive  -> no row, table, column, index or constraint is dropped; the
---                         only change is the spelling of one role value.
---   * No DDL           -> `users.role` and the audit role columns are free text
---                         (VARCHAR, NOT NULL for users.role) with no CHECK constraint,
---                         enum or trigger, so a plain UPDATE is sufficient and no
---                         constraint has to be dropped or recreated.
---
--- Order: run this after the scripts that create the audit tables it touches
--- (migration-add-endorsement-workflow.sql, migration-add-proposal-announcement-updates.sql,
--- migration-add-proposal-section-remarks.sql), i.e. last in the list in DEPLOYMENT.md
--- section 4.
---
--- Apply with (safe inside a transaction - all statements are data updates):
+-- Idempotent: statements match only the retired value, so re-running is a no-op.
+-- Non-destructive: no row, table, column, index or constraint is dropped; only one
+-- role spelling changes. No DDL: role columns are free text (users.role NOT NULL)
+-- with no CHECK/enum/trigger, so plain UPDATEs suffice.
+-- Order: run after migration-add-endorsement-workflow.sql,
+-- migration-add-proposal-announcement-updates.sql and
+-- migration-add-proposal-section-remarks.sql (last in DEPLOYMENT.md section 4).
+-- Apply with (safe in a transaction; all statements are data updates):
 --   BEGIN;
 --   \i migration-rename-dean-role.sql
 --   COMMIT;
 
--- The account's role. This is the row that decides what the account may do.
+-- Authoritative account role.
 UPDATE users
    SET role = 'DEAN'
  WHERE role = 'RPS_DEAN';
 
--- Audit and history snapshots of the role. No authorization decision reads them, but
--- they are displayed as-is (the Dean's request timeline renders `actor_role`), so a
--- stale value would be visible to users describing the role that was just renamed.
+-- Audit/history snapshots; displayed as-is (e.g. actor_role in the timeline).
 UPDATE endorsement_request_events
    SET actor_role = 'DEAN'
  WHERE actor_role = 'RPS_DEAN';
@@ -58,8 +41,7 @@ UPDATE proposal_section_remarks
    SET reviewer_role = 'DEAN'
  WHERE reviewer_role = 'RPS_DEAN';
 
--- Verification: every count must be 0 after the migration. This is the same check the
--- automated guard (DeanRoleValueCountTest) performs.
+-- Verification: every count must be 0 (same check as DeanRoleValueCountTest).
 SELECT 'users.role' AS role_column, count(*) AS retired_values
   FROM users WHERE role = 'RPS_DEAN'
 UNION ALL

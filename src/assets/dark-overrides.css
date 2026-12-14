@@ -1,21 +1,8 @@
-/* =============================================================================
-   RPIS dark-theme completion layer
-   -----------------------------------------------------------------------------
-   Loaded last from main.css. The shared sheets already theme the shell, the
-   action buttons (actions.css), the status system (status.css) and four legacy
-   libraries (auth, endorsement, adminModal, review). What remains are components
-   whose own scoped styles still paint light-mode surfaces on top of the dark
-   tokens that base.css applies, plus a few generically named elements the
-   blanket rules do not reach.
-
-   Every rule lives inside the dark media query and reuses the existing ui-* /
-   status-* tokens, so light mode is untouched. Buttons owned by actions.css
-   (.btn-*, .end-btn*, .create-btn) are deliberately not restated here.
-   ========================================================================== */
+/* Dark-theme completion layer, loaded last from main.css: themes components
+   whose scoped styles still paint light surfaces over base.css. Every rule is
+   inside the dark media query and reuses ui-* and status-* tokens, so light mode is
+   untouched. Buttons owned by actions.css are deliberately not restated here. */
 @media (prefers-color-scheme: dark) {
-  /* ---------------------------------------------------------------------------
-     Page shells and shared text helpers
-     ------------------------------------------------------------------------ */
   .page,
   .page-wrapper,
   .notification-page {
@@ -53,9 +40,6 @@
     color: var(--status-rejected-text) !important;
   }
 
-  /* ---------------------------------------------------------------------------
-     Neutral surface buttons (not part of the actions.css button system)
-     ------------------------------------------------------------------------ */
   .page-btn,
   .pagination-btn,
   .sh-btn,
@@ -131,8 +115,7 @@
     color: var(--ui-text-heading) !important;
   }
 
-  /* Icon-only close buttons: accept a hover tint so a close button that shipped
-     with a pale chip fill does not stay a light square in the dark dialog. */
+  /* Close buttons need a hover tint so pale chip fills do not stay light. */
   .close-btn,
   .md-close {
     background-color: transparent !important;
@@ -152,9 +135,6 @@
     color: #ffffff !important;
   }
 
-  /* ---------------------------------------------------------------------------
-     Filter pills, counters, role and type chips
-     ------------------------------------------------------------------------ */
   .filter-pill {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-strong) !important;
@@ -306,9 +286,6 @@
     color: #ffd400 !important;
   }
 
-  /* ---------------------------------------------------------------------------
-     Banners and inline notices
-     ------------------------------------------------------------------------ */
   .cp-error,
   .error-banner,
   .notice--error,
@@ -357,9 +334,6 @@
     color: var(--status-orange-text) !important;
   }
 
-  /* ---------------------------------------------------------------------------
-     Pale panels, cards and form chrome
-     ------------------------------------------------------------------------ */
   .table-scroll {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-color) !important;
@@ -440,9 +414,6 @@
     background-color: var(--status-rejected-bg) !important;
   }
 
-  /* ---------------------------------------------------------------------------
-     Proponent submission wizard
-     ------------------------------------------------------------------------ */
   .progress-bar,
   .substep-bar {
     background-color: var(--ui-surface-card) !important;
@@ -557,7 +528,6 @@
     color: var(--ui-text-heading) !important;
   }
 
-  /* Budget attachment card (budget release review) ------------------------ */
   div.budget-file.budget-file {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-color) !important;
@@ -572,7 +542,6 @@
     color: var(--status-blue-text) !important;
   }
 
-  /* "Select Files" button inside the return-for-revision upload box -------- */
   button.select.select {
     background-color: var(--status-blue-bg) !important;
     color: var(--status-blue-text) !important;
@@ -605,9 +574,6 @@
     color: var(--ui-text-soft) !important;
   }
 
-  /* ---------------------------------------------------------------------------
-     Progress tracks, rings and timelines (fills keep their own colours)
-     ------------------------------------------------------------------------ */
   .progress-track,
   .progress-bg {
     background-color: var(--ui-surface-sunken) !important;
@@ -645,9 +611,6 @@
     background-color: var(--ui-border-strong) !important;
   }
 
-  /* ---------------------------------------------------------------------------
-     Quarterly report form, viewer and progress wizard
-     ------------------------------------------------------------------------ */
   .qpr-card {
     border-color: var(--ui-border-color) !important;
   }
@@ -750,9 +713,6 @@
     color: #ffffff !important;
   }
 
-  /* ---------------------------------------------------------------------------
-     Submission history
-     ------------------------------------------------------------------------ */
   .submission-history {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-color) !important;
@@ -806,9 +766,6 @@
     border-top-color: var(--ui-border-color) !important;
   }
 
-  /* ---------------------------------------------------------------------------
-     Notification preview, notifications page and detail card
-     ------------------------------------------------------------------------ */
   .notification-preview {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-color) !important;
@@ -879,7 +836,7 @@
     border-color: var(--ui-border-strong) !important;
   }
 
-  /* Detail card (RpsNotificationDetails) - generic class names scoped to .page. */
+  /* RpsNotificationDetails uses generic class names scoped to .page. */
   .page .card {
     background-color: var(--ui-surface-card) !important;
   }
@@ -913,9 +870,6 @@
     color: var(--ui-text-body) !important;
   }
 
-  /* ---------------------------------------------------------------------------
-     Admin tables, search boxes, avatars and detail modals
-     ------------------------------------------------------------------------ */
   .search-box {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-strong) !important;
@@ -969,10 +923,8 @@
     color: var(--ui-text-heading) !important;
   }
 
-  /* The dialog header is a <header> element, so the blanket's div[class*="modal"]
-     rule never reaches it. It ships with its own white fill in every scoped form
-     sheet; restate the surface here. The purple priority-agenda heads keep their
-     fill through the higher-specificity .modal-box .modal-header rule below. */
+  /* The dialog header is a <header>, so the blanket div[class*="modal"] misses
+     it; restate its surface. Purple priority-agenda heads win below. */
   .modal-header {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-color) !important;
@@ -1024,9 +976,6 @@
     color: var(--status-indigo-text) !important;
   }
 
-  /* ---------------------------------------------------------------------------
-     Credentials panel inside the create-user dialog
-     ------------------------------------------------------------------------ */
   .credentials-title,
   .adm-created-title {
     color: var(--ui-text-heading) !important;
@@ -1043,20 +992,9 @@
     color: var(--ui-text-soft) !important;
   }
 
-  /* =========================================================================
-     System-wide completeness pass
-     -------------------------------------------------------------------------
-     base.css repaints any element whose class contains content / card / panel
-     / container / wrapper, but three families escape that blanket:
-       1. page shells named after their page;
-       2. buttons and span pills (the blanket never matches a button, and it
-          forces every span to light text, which makes a pale pill unreadable);
-       3. divs with descriptive class names that hold text directly.
-     The relevant declarations are restated from the shared tokens instead of
-     copying a second set of hex values per page.
-     ====================================================================== */
-
-  /* Page shells ----------------------------------------------------------- */
+  /* base.css repaints content/card/panel/container/wrapper classes, but page
+     shells, buttons/span pills and text-holding divs escape that blanket;
+     restate them from shared tokens instead of per-page hex values. */
   .monitoring-page,
   .announcement-page,
   .calls-page,
@@ -1081,7 +1019,6 @@
     border-color: var(--ui-border-color) !important;
   }
 
-  /* Summary tiles --------------------------------------------------------- */
   .stat-value {
     color: var(--ui-text-heading) !important;
   }
@@ -1124,7 +1061,6 @@
     border-left-color: #4f46e5 !important;
   }
 
-  /* Timeline -------------------------------------------------------------- */
   .timeline-title {
     color: var(--ui-text-heading) !important;
   }
@@ -1146,7 +1082,6 @@
     background-color: var(--ui-border-color) !important;
   }
 
-  /* Proposal monitoring cards and states ---------------------------------- */
   .proposal-title {
     color: var(--ui-text-heading) !important;
   }
@@ -1194,7 +1129,6 @@
     color: var(--status-rejected-text) !important;
   }
 
-  /* Chips and badges ------------------------------------------------------ */
   .college-code,
   .md-code-badge,
   .count-badge,
@@ -1337,7 +1271,6 @@
     color: var(--ui-text-soft) !important;
   }
 
-  /* Panels shared across the role dashboards ------------------------------ */
   .dean-header,
   .table-footer {
     background-color: var(--ui-surface-card) !important;
@@ -1414,7 +1347,6 @@
     border-color: var(--status-rejected-border) !important;
   }
 
-  /* Filters, pagination and their controls -------------------------------- */
   .filter-bar {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-color) !important;
@@ -1473,7 +1405,6 @@
     color: #ffffff !important;
   }
 
-  /* Buttons outside the actions.css system -------------------------------- */
   .clear-search,
   .reset-filters,
   .clear-filters,
@@ -1528,7 +1459,6 @@
     color: var(--status-rejected-text) !important;
   }
 
-  /* Inline notices -------------------------------------------------------- */
   .notice--success,
   .draft-success,
   .copy-notice,
@@ -1567,17 +1497,9 @@
     color: inherit !important;
   }
 
-  /* ===========================================================================
-     Dialog chrome, dialog internals and formatted proposal content
-     ---------------------------------------------------------------------------
-     Each dialog below ships its own scoped sheet with a white header/footer,
-     pale body panels and hard-coded ink colours. base.css only repaints the
-     elements matched by div[class*="modal"], so the <header>/<footer> elements
-     and the panels nested inside them are restated here from the shared
-     tokens. Nothing here changes geometry, copy or the purple dialog heads.
-     ========================================================================= */
-
-  /* Dialog sheets ---------------------------------------------------------- */
+  /* Dialog scoped sheets ship light header/footer bands, pale panels and
+     hard-coded ink; base.css only reaches div[class*="modal"], so restate these
+     from shared tokens. Nothing here changes geometry, copy or purple heads. */
   .modal-container,
   .proposal-details-surface,
   .review-modal,
@@ -1614,7 +1536,6 @@
     color: var(--ui-text-body) !important;
   }
 
-  /* Scrollable dialog bodies */
   .review-body,
   .md-body,
   .fw-body,
@@ -1632,7 +1553,6 @@
     border-color: var(--ui-border-color) !important;
   }
 
-  /* Headings and supporting copy inside the dialog head */
   .review-title,
   .md-heading h2,
   .md-value,
@@ -1659,7 +1579,6 @@
     border-color: var(--ui-border-color) !important;
   }
 
-  /* Status / feedback blocks inside dialogs */
   .review-success {
     background-color: var(--status-teal-bg) !important;
     border-color: var(--status-teal-border) !important;
@@ -1701,7 +1620,6 @@
     color: inherit !important;
   }
 
-  /* Proposal creation wizard ------------------------------------------------ */
   .ac-readonly,
   .input-calculated,
   .reference-instruction,
@@ -1712,11 +1630,8 @@
     color: var(--ui-text-soft) !important;
   }
 
-  /* Section 21 - Risk Management Plan inside the proposal form modal -------
-     RiskManagementTable.vue carries its own light-mode scoped palette for the
-     instruction band, table, controls and error accents. The base dark blanket
-     repaints some element types but misses these surfaces, so they stayed light.
-     The component is shared by the Create Proposal modal and the revision form. */
+  /* RiskManagementTable.vue ships a light scoped palette the base blanket
+     misses; shared by the Create Proposal modal and the revision form. */
   .rmp-instruction {
     background-color: var(--ui-surface-sunken) !important;
     border-left-color: var(--color-primary) !important;
@@ -1800,7 +1715,6 @@
     border-color: var(--ui-border-strong) !important;
   }
 
-  /* Required-field asterisks in the proposal and revision forms. */
   .req {
     color: var(--status-rejected-text) !important;
   }
@@ -1843,7 +1757,6 @@
     background-color: var(--ui-border-strong) !important;
   }
 
-  /* Priority agendas dialog ------------------------------------------------ */
   .fw-input,
   .proposal-details-close {
     background-color: var(--ui-surface-input) !important;
@@ -1875,13 +1788,11 @@
     background-color: var(--ui-border-strong) !important;
   }
 
-  /* Manage dean dialog ------------------------------------------------------ */
   .md-icon {
     background-color: var(--status-blue-bg) !important;
     color: var(--status-blue-text) !important;
   }
 
-  /* Activity log ------------------------------------------------------------ */
   .search-input,
   .filter-select,
   .date-input {
@@ -1908,13 +1819,11 @@
     color: var(--ui-text-soft) !important;
   }
 
-  /* Proposal announcements -------------------------------------------------- */
   .readonly-item {
     background-color: var(--ui-surface-sunken) !important;
     border-color: var(--ui-border-color) !important;
   }
 
-  /* Create user dialog ------------------------------------------------------ */
   .dean-field {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-color) !important;
@@ -1926,7 +1835,6 @@
     color: var(--ui-text-soft) !important;
   }
 
-  /* Final approval (Chancellor) --------------------------------------------- */
   .timeline-item::after {
     background-color: var(--ui-border-color) !important;
   }
@@ -1942,7 +1850,6 @@
     color: var(--ui-text-soft) !important;
   }
 
-  /* OVCAF proposal details: evaluator remarks + history notes -------------- */
   .ovcaf-remarks.ovcaf-remarks,
   p.tl-notes.tl-notes {
     background-color: var(--ui-surface-sunken) !important;
@@ -1998,7 +1905,6 @@
     color: inherit !important;
   }
 
-  /* OVCAF validation -------------------------------------------------------- */
   .checklist-item {
     background-color: var(--ui-surface-sunken) !important;
     border-color: var(--ui-border-color) !important;
@@ -2036,7 +1942,6 @@
     color: var(--status-blue-text) !important;
   }
 
-  /* OVC review -------------------------------------------------------------- */
   .timeline::after {
     background-color: var(--ui-border-color) !important;
   }
@@ -2045,13 +1950,11 @@
     background-color: var(--ui-border-strong) !important;
   }
 
-  /* RPS monitoring ---------------------------------------------------------- */
   .timeline-badge {
     background-color: var(--ui-surface-sunken) !important;
     color: var(--ui-text-muted) !important;
   }
 
-  /* Fund utilisation view --------------------------------------------------- */
   .app {
     background-color: var(--ui-surface-page) !important;
   }
@@ -2068,7 +1971,6 @@
     background-color: var(--color-primary) !important;
   }
 
-  /* Quarterly report wizard and its review dialog --------------------------- */
   .terminal-step-badge {
     background-color: var(--status-indigo-bg) !important;
     color: var(--status-indigo-text) !important;
@@ -2177,15 +2079,8 @@
     background-color: var(--status-approved-solid) !important;
   }
 
-  /* ============================================================
-     Surfaces that still hardcode their light palette
-     Cards, filters, links, avatars, state boxes and the
-     proposal-detail / remarks-editor blocks. Every rule is scoped
-     to the components that define the class, so no other page's
-     layout is repainted. Light mode never sees this block.
-     ============================================================ */
-
-  /* --- Text links rendered as buttons --------------------------- */
+  /* Every rule below is scoped to the component that defines the class, so no
+     other page's layout is repainted. Light mode never sees this block. */
   .section-link {
     color: var(--btn-link-text) !important;
   }
@@ -2199,7 +2094,6 @@
     outline-color: var(--color-primary) !important;
   }
 
-  /* --- Profile tabs --------------------------------------------- */
   .tab-link {
     color: var(--ui-text-soft) !important;
   }
@@ -2215,7 +2109,7 @@
     color: var(--btn-link-text) !important;
   }
 
-  /* --- Initials avatars (no photos, safe to theme globally) ----- */
+  /* Initials avatars (no photos, safe to theme globally). */
   .avatar,
   .dean-avatar {
     background-color: var(--status-blue-bg) !important;
@@ -2223,7 +2117,6 @@
     color: var(--status-blue-text) !important;
   }
 
-  /* --- Proposal cards -------------------------------------------- */
   .proposal-card {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-strong) !important;
@@ -2257,7 +2150,6 @@
     color: var(--ui-text-muted) !important;
   }
 
-  /* --- Filter chip rows ------------------------------------------ */
   .budget-filter,
   .category-btn {
     background-color: var(--ui-surface-card) !important;
@@ -2283,8 +2175,6 @@
     outline-color: var(--color-primary) !important;
   }
 
-  /* --- Proposal detail pages (RPS review/endorse/budget/revision,
-         proponent details) ---------------------------------------- */
   .proposal-page .section-block,
   .proposal-page .review-section,
   .proposal-page .attachment-card,
@@ -2372,7 +2262,7 @@
     border-color: var(--ui-border-strong) !important;
   }
 
-  /* --- GAD checklist widgets (shared by every proposal detail view) --- */
+  /* GAD checklist widgets are shared by every proposal detail view. */
   .gad {
     background-color: var(--ui-surface-sunken) !important;
     border-color: var(--ui-border-strong) !important;
@@ -2522,15 +2412,13 @@
     background-color: #123526 !important;
   }
 
-  /* --- Review-form approval reminder -------------------------------- */
   .approval-requirements {
     background-color: var(--status-amber-bg) !important;
     color: var(--status-amber-text) !important;
   }
 
-  /* --- Danger notices on the return/reject review forms --------------
-     Both components scope their styles (`.warning[data-v-…]`), so the
-     parent `.card` is included to out-rank the scoped `!important` rules. */
+  /* Both components scope their styles (`.warning[data-v-…]`), so the parent
+     `.card` is included to out-rank the scoped `!important` rules. */
   .card div.warning,
   .card div.warning-box {
     background-color: #3a1616 !important;
@@ -2590,7 +2478,6 @@
     border-color: var(--color-primary) !important;
   }
 
-  /* --- Section remarks editor ------------------------------------ */
   .section-remarks-editor .editor-header h4 {
     color: var(--ui-text-heading) !important;
   }
@@ -2614,7 +2501,6 @@
     color: var(--ui-text-soft) !important;
   }
 
-  /* --- RPS submission/endorsement panels ------------------------- */
   .panel .toolbar {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-strong) !important;
@@ -2636,7 +2522,6 @@
     color: var(--ui-text-muted) !important;
   }
 
-  /* --- Loading / empty / error states ---------------------------- */
   .state {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-strong) !important;
@@ -2688,18 +2573,14 @@
     border-top-color: var(--color-primary) !important;
   }
 
-  /* --- Terms modal close button (auth pages) -------------------- */
   .auth-page .modal-close-btn:hover {
     background-color: var(--ui-surface-hover) !important;
     color: var(--ui-text-heading) !important;
   }
 
-  /* --- Document preview dialogs (line-item budget, terminal report) ---
-     A DOCX preview is a rendered document page rather than a themed surface,
-     so the sheet keeps its white paper in dark mode (the PDF pages of
-     DocumentTemplateModal do the same). base.css turns every p/span/td into a
-     light ink in dark mode, so the sheet restates the paper's own ink; without
-     it the document would be white-on-white once the sheet stays white. */
+  /* A DOCX preview is rendered paper, so the sheet stays white in dark mode like
+     DocumentTemplateModal's PDF pages; base.css would otherwise turn its ink
+     light, leaving white-on-white. */
   .lib-preview-docx {
     background-color: #ffffff !important;
     border-color: var(--ui-border-color) !important;
@@ -2752,8 +2633,7 @@
     border-top-color: var(--color-primary) !important;
   }
 
-  /* --- RPS staff dashboard: announcement cards and endorsement rows ---
-     These shipped with pale fills and dark ink (#1c1a3c / #25245b). base.css
+  /* These shipped with pale fills and dark ink (#1c1a3c / #25245b). base.css
      turns the ink light for dark mode but leaves the fills pale, so the cards
      became light text on a light surface. The cards now use the theme surface
      and keep their status meaning in the border and progress track. */
@@ -2856,11 +2736,8 @@
     color: var(--status-amber-text) !important;
   }
 
-  /* --- Proponent call cards -------------------------------------------
-     The call cards are <article> elements with a hard-coded white fill, so the
-     dark blanket in base.css (which keys off div[class*="card"]) never reaches
-     them: the light ink set by the dark typography rules landed on white paper.
-     The card now takes the theme surface and its own text tones. */
+  /* Call cards are <article> elements, so base.css's div[class*="card"] blanket
+     never reaches their hard-coded white fill. */
   .call-card {
     background-color: var(--ui-surface-card) !important;
     border-color: var(--ui-border-color) !important;
@@ -2894,8 +2771,7 @@
     color: var(--status-amber-text) !important;
   }
 
-  /* --- Quarterly progress report header actions ------------------------
-     .qpr-save/.qpr-return already receive the dark surface above, but their
+  /* .qpr-save/.qpr-return already receive the dark surface above, but their
      ink stayed the light-paper navy and brown. */
   .qpr-save {
     color: var(--ui-text-body) !important;
@@ -2916,11 +2792,9 @@
     background-color: var(--status-amber-bg) !important;
   }
 
-  /* --- Quarterly report document (wizard steps 1-3) ---------------------
-     The report and workplan documents are built from <article> cards, so the
-     base.css blanket (which keys off div[class*="card"]) never repaints them;
-     their bodies stayed white under the dark typography rules. The read-only
-     source values and the workplan table header carry their own light fills. */
+  /* Report and workplan documents are <article> cards, so the base.css
+     div[class*="card"] blanket never repaints them. Read-only source values and
+     the workplan table header carry their own light fills. */
   .qpr-doc,
   .wp-doc {
     color: var(--ui-text-body) !important;

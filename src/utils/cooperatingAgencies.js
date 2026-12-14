@@ -1,16 +1,8 @@
 /**
- * cooperatingAgencies.js
- * ---------------------------------------------------------------------------
- * Rules of the "Cooperating Agencies" section (section 02) of the Create
- * Proposal form.
- *
- * The checklist is not hardcoded: it is the shared directory the backend owns
- * (GET /api/cooperating-agencies), which an administrator maintains for the whole
- * university. The proponent interface is read-only over that directory - it can
- * order the list, keep a selection and turn that selection into the legacy
- * "Cooperating Agencies" text, but it can never create an agency
- * (POST /api/cooperating-agencies is restricted to the RPS roles in
- * SecurityConfig), so no helper here adds or renames a directory row.
+ * Rules for the "Cooperating Agencies" section (section 02) of the Create Proposal
+ * form. The directory is backend-owned (GET /api/cooperating-agencies) and read-only
+ * to proponents: POST is restricted to RPS roles in SecurityConfig, so no helper here
+ * creates or renames a row.
  */
 
 /** The name of an agency as it would be compared: trimmed, single-spaced. */

@@ -1,26 +1,12 @@
 /**
- * endorsementDocument.js
- * ---------------------------------------------------------------------------
- * Rules of the "Endorsed By" upload of the Certification & Endorsement step
- * (the Endorsement Document of the Create Proposal workflow).
- *
- * The Dean's signed endorsement is uploaded as a PDF only, at most 10 MB
- * (10 x 1024 x 1024 bytes). The file is validated the moment it is chosen - size,
- * extension, declared MIME type and the real file signature - so a PNG/JPG/DOCX or a
- * renamed image never reaches the form state. The very same rules are enforced again
- * by the backend (POST /api/proposals/{id}/endorsement-document) because a request can
- * always bypass the browser, and the backend additionally opens the document, so a
- * corrupted PDF is refused too.
- *
- * A file name or a declared MIME type is only a hint: `detectEndorsementDocumentType`
- * reads the first bytes of the file, so an image renamed to ".pdf" is rejected instead
- * of being accepted on its extension.
- *
- * Run the rules with: npm test
+ * Rules for the "Endorsed By" upload (Certification & Endorsement step): PDF only,
+ * up to 10 MB (10 x 1024 x 1024 bytes), validated on selection by size, extension,
+ * declared MIME type and real file signature. The backend re-enforces the same rules
+ * and additionally opens the PDF, rejecting corrupted files. Name/MIME are hints only;
+ * the first bytes are verified so a renamed image is rejected.
  */
 import api from './api.js'
-// One implementation of the human readable file size, shared with the other uploads,
-// so every upload field reports a size in exactly the same way.
+// Shared with the other uploads so every field reports sizes identically.
 import { formatFileSize } from './technologyMap.js'
 
 /** Accepted file extensions, lower case and without the dot. */
@@ -35,7 +21,6 @@ export const ENDORSEMENT_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
 /** The value of the file dialog's `accept` attribute (filters for PDF files). */
 export const ENDORSEMENT_DOCUMENT_ACCEPT = '.pdf,application/pdf'
 
-/** Visible label and instruction of the upload control. */
 export const ENDORSEMENT_DOCUMENT_LABEL = 'Endorsement Document'
 export const ENDORSEMENT_DOCUMENT_INSTRUCTION = 'Upload Endorsement Document (PDF only)'
 export const ENDORSEMENT_DOCUMENT_HELPER = 'Accepted file format: PDF (.pdf)'

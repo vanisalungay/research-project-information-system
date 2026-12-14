@@ -1,51 +1,40 @@
--- =============================================================================
 -- RPIS Migration NORM-03: foreign-key consolidation - rpis_db
--- =============================================================================
 -- ONE relationship = ONE foreign key.
 --
--- WHY: migration-add-quarterly-progress-reports.sql creates its foreign keys
--- without names, so PostgreSQL generates <table>_<column>_fkey. The FK blocks
--- in migration-01 and migration-norm-01 originally matched by constraint NAME
--- only, did not see those anonymous constraints, and added a second, named
--- constraint for the same relationship. The live catalog had three such pairs:
---
+-- WHY: migration-add-quarterly-progress-reports.sql creates its FKs unnamed, so
+-- PostgreSQL generates <table>_<column>_fkey. The FK guards in migration-01 and
+-- migration-norm-01 originally matched by constraint NAME only, missed those
+-- anonymous constraints, and added a second named constraint for the same
+-- relationship. The live catalog had three such pairs:
 --   quarterly_progress_reports.proposal_id
---       fk_qpr_proposal                       ON DELETE RESTRICT
---       quarterly_progress_reports_proposal_id_fkey  ON DELETE CASCADE
+--       fk_qpr_proposal (RESTRICT) + quarterly_progress_reports_proposal_id_fkey (CASCADE)
 --   quarterly_progress_reports.created_by
---       fk_qpr_created_by                     ON DELETE SET NULL
---       quarterly_progress_reports_created_by_fkey   ON DELETE SET NULL
+--       fk_qpr_created_by + quarterly_progress_reports_created_by_fkey (both SET NULL)
 --   quarterly_progress_reports.submitted_by
---       fk_qpr_submitted_by                   ON DELETE SET NULL
---       quarterly_progress_reports_submitted_by_fkey ON DELETE SET NULL
---
--- The guards in migration-01 and migration-norm-01 now detect a relationship
--- by (child table, child column -> parent table, id), so they no longer create
--- duplicates. This migration converges a database that already has them.
+--       fk_qpr_submitted_by + quarterly_progress_reports_submitted_by_fkey (both SET NULL)
+-- Those guards now detect a relationship by (child table, child column -> parent
+-- table, id), so no new duplicates are created; this migration converges existing ones.
 --
 -- RULES (per relationship, idempotent):
---   * no FK yet           -> prove 0 orphans, add the named FK
---   * one FK, other name  -> rename it to the agreed name
---   * several FKs         -> keep the agreed name (else the agreed delete
---                            action), drop the rest
---   * survivor's action differs from the agreed action -> rebuild it
+--   * no FK yet           -> prove 0 orphans, add named FK
+--   * one FK, other name  -> rename to agreed name
+--   * several FKs         -> keep agreed name (else agreed delete action), drop rest
+--   * survivor action differs from agreed action -> rebuild it
 --
 -- AGREED DELETE ACTIONS:
 --   quarterly_progress_reports.proposal_id -> proposals              RESTRICT
---        (explicit decision: progress reports must not be silently erased
---         with their proposal; this was also the effective live behaviour)
+--        (explicit decision: progress reports must not be silently erased with
+--         their proposal; also the effective live behaviour)
 --   quarterly_progress_reports.created_by / submitted_by -> users    SET NULL
 --   notifications.proposal_announcement_id -> proposal_announcements SET NULL
 --
--- NEW RELATIONSHIP: notifications.proposal_announcement_id had no FK. The
--- column was verified to hold 0 orphan rows, so the constraint is added.
--- notifications.proposal_id is NOT touched: it currently has 3 orphan rows
--- (proposal 18 no longer exists), which is a data defect to be resolved
--- before that FK can be added. endorsement_request_events.actor_id stays
--- excluded by migration-01 (historical actor id 79 must be preserved).
+-- NEW RELATIONSHIP: notifications.proposal_announcement_id had no FK (0 orphans
+-- verified), so it is added. notifications.proposal_id is NOT touched: it has 3
+-- orphan rows (proposal 18 no longer exists) to resolve before adding that FK.
+-- endorsement_request_events.actor_id stays excluded by migration-01 (historical
+-- actor id 79 must be preserved).
 --
 -- RE-RUNNING: a second run is a no-op; every relationship already matches.
--- =============================================================================
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -66,8 +55,8 @@ BEGIN
             ('notifications',              'proposal_announcement_id', 'proposal_announcements', 'fk_notifications_proposal_announcement', 'n', 'SET NULL')
         ) AS t(child_table, child_col, parent_table, conname, confdeltype, on_delete)
     LOOP
-        -- Existing single-column FKs for this exact relationship. The survivor
-        -- is chosen by: agreed name first, then agreed delete action, then name.
+        -- Existing single-column FKs for this relationship; survivor chosen by
+        -- agreed name first, then agreed delete action, then name.
         SELECT count(*)::int,
                (array_agg(c.conname
                   ORDER BY (c.conname = e.conname) DESC,
@@ -157,9 +146,7 @@ END $norm03_fks$;
 
 COMMIT;
 
--- =============================================================================
 -- VERIFICATION (read after COMMIT)
--- =============================================================================
 -- 1) The four consolidated relationships, exactly one constraint each.
 SELECT t.relname             AS child_table,
        a.attname             AS child_column,

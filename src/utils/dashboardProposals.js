@@ -1,20 +1,8 @@
 /**
- * dashboardProposals.js
- * ---------------------------------------------------------------------------
- * The one rule every role dashboard uses for its proposal preview.
- *
- * A dashboard preview shows at most five DISTINCT proposals, newest first. The
- * full list stays available to the dashboard for its role-specific counts and
- * for the "View all" destination; only the preview is shortened.
- *
- * The date field differs by section: a "newest submissions" table sorts by
- * createdAt, while a status queue (endorsed, revision, budget) sorts by the
- * moment the status last changed (updatedAt). `dateField` selects the primary
- * field; the remaining known date fields are fallbacks so an older record that
- * lacks one still orders sensibly. Ties fall back to the proposal id, then to
- * the original order, so the result is deterministic.
- *
- * Verified without a browser - see dashboardProposals.test.js.
+ * Rule every role dashboard uses for its proposal preview: at most five distinct
+ * proposals, newest first. `dateField` picks the primary date (e.g. createdAt for
+ * submissions, updatedAt for status queues); known date fields fall back, ties break
+ * by proposal id then original order for determinism.
  */
 
 /** The maximum number of proposals a dashboard preview may show. */
@@ -30,12 +18,9 @@ function timestamp(value) {
 }
 
 /**
- * The recency of one proposal, in milliseconds; 0 when no usable date exists.
- *
- * `fallbackDateFields` replaces the default fallback order. A caller that sorts by a
- * specific event (for example the submission date) can pass only the acceptable
- * fallbacks, so the order can never silently fall through to an unrelated timestamp
- * such as the last edit.
+ * Recency of one proposal in milliseconds; 0 when no usable date exists.
+ * `fallbackDateFields` replaces default fallbacks so sorting by a specific event never
+ * falls through to an unrelated timestamp.
  */
 export function proposalRecency(proposal, dateField = 'updatedAt', fallbackDateFields = DATE_FALLBACKS) {
   if (!proposal || typeof proposal !== 'object') return 0

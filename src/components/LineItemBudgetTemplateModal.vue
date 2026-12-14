@@ -7,7 +7,6 @@
         aria-modal="true"
         aria-labelledby="line-item-budget-template-title"
       >
-        <!-- HEADER: title, file name, Download and the close icon -->
         <header class="budget-template-header">
           <div class="budget-template-heading">
             <h2 id="line-item-budget-template-title">{{ title }}</h2>
@@ -46,9 +45,8 @@
           </div>
         </header>
 
-        <!-- BODY: the active template itself, fetched from the backend and rendered in
-             place. This is the modal's only scroll area; with a PDF the viewer inside
-             the frame scrolls instead. -->
+        <!-- The active template rendered in place; this is the modal's only scroll area
+             (with a PDF the viewer inside the frame scrolls instead). -->
         <div
           class="budget-template-body"
           :class="{ 'is-preview': showPreview, 'is-text': !showPreview }"
@@ -88,7 +86,6 @@
         </div>
         <p v-if="actionError" class="budget-template-error" role="alert">{{ actionError }}</p>
 
-        <!-- FOOTER: an always visible Close action besides the header icon -->
         <footer class="budget-template-footer">
           <button class="btn-close btn-secondary" @click="emit('close')">Close</button>
         </footer>
@@ -115,17 +112,10 @@ import {
 } from '@/utils/budgetTemplate'
 
 /**
- * Read-only viewer for the active Line-Item Budget template of the Create
- * Proposal form (section 25).
- *
- * The template is not a file shipped with the frontend any more: the modal asks the
- * backend for the template that is active right now and renders those bytes in an
- * iframe, so a replacement made by the administrator is visible immediately, with no
- * rebuild or redeploy. Download uses the same authenticated endpoint.
- *
- * The modal is teleported to <body> so it is never clipped by the Create Proposal
- * modal it is opened from, and Escape closes it like the other modals of the app.
- * Nothing here edits the proposal: the template is reference material only.
+ * Read-only viewer for the active Line-Item Budget template (section 25), fetched from
+ * the backend so administrator replacements appear without rebuild or redeploy. Teleported
+ * to <body> so it is not clipped by the Create Proposal modal; Escape closes it. Download
+ * uses the same authenticated endpoint.
  */
 const props = defineProps({
   /** Modal title. */
@@ -235,14 +225,12 @@ async function downloadTemplate() {
   }
 }
 
-// Escape closes the modal, like the other modals in the application.
 function onKeydown(e) {
   if (e.key === 'Escape') emit('close')
 }
 
 /**
- * While the modal is open the page behind it does not scroll: only the modal's own
- * area (or the PDF viewer inside the frame) scrolls, so there is never a second,
+ * While the modal is open the page behind it does not scroll, preventing a second,
  * competing scrollbar. The previous value is restored verbatim on close.
  */
 let previousBodyOverflow = ''
@@ -265,13 +253,8 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* ============================================================
-   Line-Item Budget template viewer
-   The chrome mirrors the other document modals of the application: fixed
-   overlay, white card, and a header holding the title, the file name, the
-   Download action and the close button. It is teleported to <body>, so it also
-   covers the Create Proposal modal it is opened from.
-   ============================================================ */
+/* Mirrors the other document modals: fixed overlay, white card, header with title,
+   file, Download and close. Teleported to <body> so it covers the Create Proposal modal. */
 .budget-template-overlay {
   position: fixed;
   inset: 0;
@@ -303,7 +286,6 @@ onBeforeUnmount(() => {
   overflow: hidden; /* the modal itself never scrolls - the template area does */
 }
 
-/* ===== HEADER ===== */
 .budget-template-header {
   flex-shrink: 0;
   display: flex;
@@ -383,14 +365,8 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
-/* ===== TEMPLATE AREA =====
-   The template fills the modal body: the PDF is rendered by the browser's own
-   viewer inside the iframe (it scrolls internally), while an image or the
-   fallback message can scroll in this area on a short screen. */
-/* Exactly one scroll region at a time: with a PDF the browser's viewer inside the
-   frame scrolls and this area clips; while loading, empty, failed or listing the
-   version history there is no frame, so this area scrolls instead. Both states
-   keep the header and footer in place. */
+/* One scroll region at a time: with a PDF the frame's internal viewer scrolls and this
+   area clips; without a frame (loading, empty, failed) this area scrolls instead. */
 .budget-template-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -468,7 +444,6 @@ onBeforeUnmount(() => {
   }
 }
 
-/* ===== FOOTER ===== */
 .budget-template-footer {
   flex-shrink: 0;
   display: flex;
@@ -488,10 +463,8 @@ onBeforeUnmount(() => {
   transition: all 0.15s;
 }
 
-/* Small screens: the header actions wrap below the title instead of squeezing it
-   away, the modal keeps its padding tight and Close spans the footer width. The
-   90vh height still applies - only the cap is tightened to the overlay's 8px
-   padding, so the modal can never extend beyond a short viewport. */
+/* Small screens: header actions wrap below the title, padding tightens and Close spans
+   the footer. The 90vh height still applies; the cap uses the overlay's 8px padding. */
 @media (max-width: 640px) {
   .budget-template-overlay {
     padding: 8px;

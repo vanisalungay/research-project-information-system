@@ -4,26 +4,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The fictional content the usability seeder draws from.
- *
- * <p>Everything here is invented for local testing. The names are drawn from common
- * Filipino given names and surnames and are combined deterministically, so no value is
- * copied from a student, faculty member, employee or any existing RPIS user. Nothing in
- * this file is read by the application itself - it exists only under the {@code usability}
- * profile.</p>
- *
- * <p>The college list is a copy of {@code src/utils/endorsementColleges.js}, which is the
- * exact value set the Create Proposal form and the Dean scope selector share. Copying it
- * here rather than importing it keeps the seeder independent of the frontend while still
- * producing values the backend accepts.</p>
+ * Fictional content for the usability seeder; invented names and values only, read only under the
+ * {@code usability} profile. COLLEGES copies {@code src/utils/endorsementColleges.js} (the exact
+ * value set the Create Proposal form and Dean scope selector share), keeping the seeder
+ * independent of the frontend while producing accepted values.
  */
 final class UsabilityCatalog {
 
     private UsabilityCatalog() {
-        // Constants only.
     }
 
-    /** The five implementing colleges, spelled exactly as the application spells them. */
     static final List<String> COLLEGES = List.of(
             "College of Fisheries and Marine Sciences (CFMS)",
             "College of Environment and Life Sciences (CELS)",
@@ -31,7 +21,6 @@ final class UsabilityCatalog {
             "College of Business and Information Technology (CBIT)",
             "Integrated Development School (IDS)");
 
-    /** Departments and offices per college, used as {@code users.department_office}. */
     static final Map<String, List<String>> DEPARTMENTS = Map.of(
             COLLEGES.get(0), List.of(
                     "Department of Aquaculture",
@@ -53,7 +42,6 @@ final class UsabilityCatalog {
                     "Basic Education Program",
                     "Integrated Learning Laboratory"));
 
-    /** Proponent designations, used by {@code users.designation}. */
     static final List<String> DESIGNATIONS = List.of(
             "Assistant Professor I",
             "Assistant Professor II",
@@ -67,7 +55,6 @@ final class UsabilityCatalog {
             "Instructor III",
             "University Research Associate");
 
-    /** Research specializations per college. */
     static final Map<String, List<String>> SPECIALIZATIONS = Map.of(
             COLLEGES.get(0), List.of(
                     "Aquaculture and fisheries technology",
@@ -113,10 +100,6 @@ final class UsabilityCatalog {
             "Quimson", "Ramoso", "Salazar", "Sarmiento", "Tagalog", "Umali",
             "Valmores", "Villanueva", "Yumul", "Zabala");
 
-    /**
-     * Project subjects. Combined with a location and a qualifier this yields the
-     * several hundred distinct, plausible project titles the seed needs.
-     */
     static final List<String> PROPOSAL_TOPICS = List.of(
             "Community-Based Mangrove Rehabilitation",
             "Seaweed Nursery Establishment",
@@ -170,7 +153,6 @@ final class UsabilityCatalog {
     static final List<String> AGENDA_KEYS =
             List.of("dagat", "punla", "kalikasan", "negosyo", "tanglaw");
 
-    /** A site of implementation: municipality / province / barangay triple. */
     record Site(String municipality, String province, String barangay) {
     }
 
@@ -192,8 +174,6 @@ final class UsabilityCatalog {
 
     static final List<String> DURATIONS = List.of(
             "6 months", "9 months", "12 months", "18 months", "24 months");
-
-    // --- Lookup helpers -------------------------------------------------------
 
     static String college(int index) {
         return COLLEGES.get(Math.floorMod(index, COLLEGES.size()));
@@ -231,10 +211,7 @@ final class UsabilityCatalog {
         return LAST_NAMES.get(Math.floorMod(index, LAST_NAMES.size()));
     }
 
-    /**
-     * A stable full name for a seed slot. The three index strides are coprime with the
-     * pool sizes so the same combination does not repeat within the seeded accounts.
-     */
+    /** Stable full name; the coprime index strides avoid repeats within seeded accounts. */
     static String personName(int index) {
         return firstName(index * 7)
                 + " " + middleName(index * 5) + "."
@@ -249,7 +226,6 @@ final class UsabilityCatalog {
         return PROPOSAL_TOPICS.get(Math.floorMod(index, PROPOSAL_TOPICS.size()));
     }
 
-    /** A project title unique across the seeded proposals. */
     static String projectTitle(int proposalIndex) {
         String topic = topic(proposalIndex);
         Site site = site(proposalIndex / PROPOSAL_TOPICS.size() + proposalIndex);

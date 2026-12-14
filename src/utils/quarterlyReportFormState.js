@@ -1,19 +1,8 @@
 /**
- * quarterlyReportFormState.js
- * ---------------------------------------------------------------------------
- * The form state of a Quarterly Progress Report: how a saved report becomes the form's
- * reactive state, and how that state becomes the payload the existing save/submit
- * endpoints receive.
- *
- * Both directions live here instead of inside the components so the mapping can be
- * verified without a browser (see quarterlyReportFormState.test.js) - and so the values
- * shown in the form are exactly the values that are saved.
- *
- * The report entity, the form and the payload use the same field names, so nothing has to
- * be renamed: the rules below only add the form's own defaults and keep every value the
- * report carries (0, false and empty arrays included).
- *
- * Run the rules with: npm test
+ * Maps a saved Quarterly Progress Report to form state and back to the save/submit
+ * payload. Both directions live here so the mapping is testable without a browser and
+ * the form displays exactly what is saved. Field names match the entity; these rules
+ * only add form defaults and keep every carried value (0, false, empty arrays included).
  */
 
 import {
@@ -48,9 +37,8 @@ function listOf(value) {
 }
 
 /**
- * The six project-identification fields of the report, read from the saved proposal.
- * The quarter report keeps its own snapshot (see reportFormState), so a later change
- * to the proposal never rewrites a report that was already filed.
+ * Six project-identification fields snapshotted from the saved proposal, so later
+ * proposal changes never rewrite an already-filed report.
  */
 export function proposalProjectInfo(proposal) {
   const p = proposal && typeof proposal === 'object' ? proposal : {}
@@ -65,10 +53,9 @@ export function proposalProjectInfo(proposal) {
 }
 
 /**
- * Fills only the snapshot fields a report is missing, from its proposal. Saved report
- * values always win, so opening a historical report never replaces what it recorded;
- * a blank field on a legacy report still gets the proposal value instead of staying
- * empty. Returns a new object and never modifies the proposal.
+ * Fills only snapshot fields missing from a report using its proposal. Saved report
+ * values win; blank fields on legacy reports fall back to the proposal. Returns a new
+ * object and never mutates the proposal.
  */
 export function withProposalProjectInfo(report, proposal) {
   const info = proposalProjectInfo(proposal)
@@ -96,11 +83,8 @@ export function seedOutputs() {
 }
 
 /**
- * The form state of a saved report - or of the blank report the Create workflow builds.
- * Every field the report carries is applied as it is; the form's defaults only fill what
- * the report does not provide, so a copied value is never replaced by an empty default.
- * Rows keep every property they carry, so a row field the form does not know yet is not
- * silently dropped.
+ * Form state of a saved report (or the Create workflow's blank report). Report values
+ * win over form defaults, and rows keep unknown properties so nothing is dropped.
  */
 export function reportFormState(report) {
   const r = report && typeof report === 'object' ? report : {}
@@ -135,10 +119,7 @@ export function reportFormState(report) {
   }
 }
 
-/**
- * The payload of the existing save/submit endpoints, built from the form state. It is the
- * same data the form displays - nothing is renamed, dropped or defaulted away.
- */
+/** Save/submit payload built from form state as-is: nothing renamed, dropped or defaulted. */
 export function reportPayload(form) {
   const f = form && typeof form === 'object' ? form : {}
 
@@ -173,9 +154,8 @@ export function emptyWorkplanObjective() {
 }
 
 /**
- * A saved workplan row with exactly twelve numeric month cells. The TOTAL is always
- * recalculated from the month cells, so an outdated or manipulated stored total is
- * never shown or sent back.
+ * Saved workplan row with twelve numeric month cells; TOTAL is recalculated so a stale
+ * or manipulated stored total is never shown or sent back.
  */
 export function normalizeWorkplanObjective(row) {
   const months = listOf(row?.months)
@@ -190,10 +170,8 @@ export function normalizeWorkplanObjective(row) {
 }
 
 /**
- * The editable Project Workplan of a report: the saved workplan when one exists, seeded
- * from the proposal otherwise. Saved values always win, so reopening a report restores
- * exactly what the proponent entered - and a copied workplan keeps its as-of date, header,
- * month cells and remarks.
+ * Editable Project Workplan: saved workplan when present, else seeded from the proposal.
+ * Saved values win, preserving entered (or copied) data.
  */
 export function workplanFormState(saved, proposal) {
   const objectives = listOf(saved?.objectives).map(normalizeWorkplanObjective)

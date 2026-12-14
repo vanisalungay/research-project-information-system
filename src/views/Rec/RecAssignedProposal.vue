@@ -6,7 +6,6 @@
     </header>
 
     <div class="end-card rec-assigned-card">
-      <!-- FILTER BAR -->
       <div class="end-toolbar rec-toolbar">
         <input
           v-model="search"
@@ -23,11 +22,9 @@
         </select>
       </div>
 
-      <!-- Loading / Error -->
       <p v-if="loading" class="rec-state">Loading proposals...</p>
       <p v-else-if="error" class="rec-state rec-error">{{ error }}</p>
 
-      <!-- TABLE -->
       <template v-else>
         <div
           class="end-table-scroll"
@@ -98,7 +95,6 @@
           </table>
         </div>
 
-        <!-- PAGINATION -->
         <PaginationBar
           v-if="filteredProposals.length"
           :page="page"
@@ -130,7 +126,6 @@ const error = ref(null)
 const search = ref('')
 const statusFilter = ref('ALL')
 
-/** One page of the filtered worklist. */
 const pageSize = ref(10)
 const page = ref(1)
 
@@ -284,15 +279,9 @@ const goToView = (id) => {
 </style>
 
 <style scoped>
-/* ============================================================================
-   Assigned Proposals presentation.
-
-   The shared .end-* layer (assets/endorsement.css) supplies the page, table,
-   badges, buttons and pager. These rules only tune the REC worklist: fixed
-   column proportions, a readable title/ID, a compact status badge and the
-   right-aligned action. The legacy global style block above is kept because
-   its class names are shared with other statically imported pages.
-   ============================================================================ */
+/* Shared .end-* layer supplies the page, table, badges, buttons and pager; these rules
+   only tune the REC worklist. The legacy global style block above is kept because its
+   class names are shared with other statically imported pages. */
 
 .rec-assigned-page {
   width: 100%;

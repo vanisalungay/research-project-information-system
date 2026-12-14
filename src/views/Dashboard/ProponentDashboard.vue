@@ -1,18 +1,12 @@
 <template>
   <!--
-    The Proponent's summary dashboard.
-
-    Everything shown here is a summary of records the Proponent already owns, read from the
-    endpoints the workflow pages use (proposals, Calls for Proposal, endorsement requests
-    and the shared notification store). The full lists, forms and histories stay on their
-    own pages: this screen answers "what needs my attention?" and links to them.
-
-    The page fills the whole content area beside the sidebar (.end-page--fluid), and its
-    sections pair up into columns only when there is real room for them (see
-    assets/dashboard.css).
+    The Proponent's summary dashboard: summaries of records the Proponent already owns,
+    read from the same endpoints the workflow pages use. Full lists, forms and histories
+    stay on their own pages. The page fills the content area beside the sidebar
+    (.end-page--fluid); sections pair into columns only when there is room
+    (assets/dashboard.css).
   -->
   <div class="end-page end-page--fluid dash-page">
-    <!-- ===================== WELCOME ===================== -->
     <section class="dash-banner">
       <span class="dash-avatar" aria-hidden="true">{{ initials }}</span>
       <div class="dash-banner-text">
@@ -24,7 +18,6 @@
       </div>
     </section>
 
-    <!-- ===================== FEATURED CALL + QUICK ACTIONS ===================== -->
     <div class="dash-row dash-row--main">
       <section class="dash-section dash-call">
         <header class="dash-section-head">
@@ -102,9 +95,8 @@
             <router-link class="end-btn is-primary" to="/proposals">Start a Proposal</router-link>
           </div>
 
-          <!-- The rest of the five-call dashboard preview. The full list is one click
-               away through View All, which opens every published call (open,
-               scheduled and closed). -->
+          <!-- The rest of the five-call preview; View All opens every published call
+               (open, scheduled and closed). -->
           <ul v-if="additionalCalls.length" class="dash-call-more">
             <li v-for="call in additionalCalls" :key="call.id">
               <router-link class="dash-call-more-link" :to="`/proponent-announcement/${call.id}`">
@@ -162,7 +154,6 @@
       </section>
     </div>
 
-    <!-- ===================== MY PROPOSALS ===================== -->
     <section class="dash-section">
       <header class="dash-section-head">
         <span class="dash-section-icon" v-html="icons.proposals"></span>
@@ -221,8 +212,6 @@
       </template>
     </section>
 
-
-    <!-- ===================== ENDORSEMENTS + NOTIFICATIONS ===================== -->
     <div class="dash-row dash-row--half">
       <section class="dash-section">
         <header class="dash-section-head">
@@ -356,10 +345,7 @@ import {
   revisionDaysLeftLabel,
 } from '@/utils/revisionDeadline.js'
 
-/**
- * The icons of the page. They are inline SVGs on purpose: the application ships no icon
- * dependency, and one helper keeps every icon the same size, stroke and alignment.
- */
+/** Inline SVGs because the app ships no icon dependency; presentation only. */
 const svg = (paths) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ` +
   `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
@@ -412,31 +398,26 @@ const initials = computed(() => {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 })
 
-// ===== Calls for Proposal =====
 const calls = ref([])
 const callsLoading = ref(true)
 const callsError = ref('')
 
-// ===== Proposals =====
 const proposals = ref([])
 const proposalsLoading = ref(true)
 const proposalsError = ref('')
 
-// ===== Endorsement requests =====
 const endorsements = ref([])
 const endorsementsLoading = ref(true)
 const endorsementsError = ref('')
 
 
 /**
- * The call to show: the open one, or - when nothing is open yet - the next scheduled one.
- * The order is the same rule the Create Proposal workflow uses, and the list itself is the
- * backend's (`/available` never returns a draft, closed or expired call).
+ * The call to show: the open one, or the next scheduled one when none is open; same rule
+ * as the Create Proposal workflow. `/available` never returns a draft, closed or expired call.
  */
 const sortedCalls = computed(() => sortCallsForDisplay(calls.value))
 const activeCall = computed(() => sortedCalls.value[0] ?? null)
-// The dashboard preview is at most five calls: the featured one plus four compact
-// rows. The full listing at /proponent-calls is never limited.
+// At most five calls: the featured one plus four compact rows; /proponent-calls is never limited.
 const previewCalls = computed(() => sortedCalls.value.slice(0, 5))
 const additionalCalls = computed(() => previewCalls.value.slice(1))
 const activeCallStatus = computed(() => announcementStatus(activeCall.value))
@@ -452,7 +433,6 @@ const deadlineSoon = computed(
   () => Boolean(activeCall.value) && isCallOpen(activeCall.value) && callDaysLeft.value <= 14,
 )
 
-/** The proposal cards, carrying the counts of the records the backend returned. */
 const proposalCounts = computed(() => proposalSummaryCounts(proposals.value))
 const proposalCards = computed(() =>
   PROPOSAL_SUMMARY_BUCKETS.map((bucket) => ({ ...bucket, value: proposalCounts.value[bucket.id] })),
@@ -505,8 +485,8 @@ const unreadCount = computed(() => notificationStore.unreadCount)
 const failureMessage = (reason, fallback) => reason?.response?.data?.error || fallback
 
 /**
- * Loads the three lists the summary is built from. They are requested together but handled
- * separately, so one unavailable endpoint leaves the rest of the dashboard usable.
+ * Loads the three lists together but handles them separately, so one unavailable endpoint
+ * leaves the rest of the dashboard usable.
  */
 async function load() {
   callsLoading.value = true
@@ -562,7 +542,6 @@ onMounted(load)
 
 
 <style scoped>
-/* The dashboard preview shows the featured call plus up to four compact rows. */
 .dash-call-more {
   list-style: none;
   margin: 14px 0 0;

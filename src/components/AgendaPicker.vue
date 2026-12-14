@@ -1,8 +1,6 @@
 <template>
   <div ref="rootRef" class="agenda-picker">
-    <!-- A real text input, because this field is meant to be searched: a native
-         <select> cannot filter its own options as the administrator types. The
-         options are the agenda records the page loaded from the API. -->
+    <!-- A real text input because a native <select> cannot filter options while typing. -->
     <input ref="inputRef" v-model="query" type="text" class="ap-input" role="combobox"
       aria-haspopup="listbox" :aria-expanded="open ? 'true' : 'false'" :aria-controls="listId"
       :aria-activedescendant="open && activeIndex >= 0 ? listId + '-' + activeIndex : undefined"
@@ -37,12 +35,8 @@ import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { createAgendaLabel, searchAgendas } from '@/utils/agendaPicker'
 
 /**
- * The searchable "existing agenda" dropdown of the Add Agenda form.
- *
- * Its options are the agenda records the page loaded from the API, so anything an
- * administrator saved earlier - in this framework or in another one - can be
- * searched and reused instead of retyped. Selecting a record only emits it: the form
- * owns the fields, the validation and the save.
+ * Searchable "existing agenda" dropdown fed by records loaded from the API. Selecting a
+ * record only emits it; the form owns the fields, validation and save.
  */
 
 /** How many matches are shown at once; the list scrolls beyond that. */
@@ -273,14 +267,8 @@ onBeforeUnmount(() => {
   color: #92400e;
 }
 
-/* ===========================================================================
-   Dark theme
-   ---------------------------------------------------------------------------
-   The field is a custom combobox, so the white menu and its chips kept their
-   light palette while base.css forced the option text to near-white. Surfaces,
-   borders and hover states are restated from the shared tokens; the "create"
-   action keeps the application's blue and the deprecation flag its amber.
-   =========================================================================== */
+/* Custom combobox: restate light surfaces from shared tokens or base.css forces
+   near-white option text. Create action keeps blue; deprecation flag keeps amber. */
 @media (prefers-color-scheme: dark) {
   .ap-input {
     background-color: var(--ui-surface-input) !important;

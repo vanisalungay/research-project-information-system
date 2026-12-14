@@ -17,10 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Verifies how the authenticated identity (as established by
- * {@code TokenAuthenticationFilter}) is resolved and used for proposal ownership.
- */
 class CurrentUserTest {
 
     private final CurrentUser currentUser = new CurrentUser();
@@ -78,7 +74,6 @@ class CurrentUserTest {
     void staffRetainBroadProposalAccess() {
         authenticate(2L, "RPS_STAFF");
         assertFalse(currentUser.isProponent());
-        // Staff may open any proposal, including one owned by someone else.
         currentUser.requireAccessTo(proposalOwnedBy(99L));
     }
 

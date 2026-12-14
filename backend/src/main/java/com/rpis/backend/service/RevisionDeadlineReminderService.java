@@ -17,13 +17,10 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Creates the opt-in revision-deadline reminders.
- *
- * <p>Only proposals with a real RPS-set revision deadline inside the configured window
- * are considered. Each reminder is idempotent: the dedupe key is the proposal and the
- * deadline date, and a PostgreSQL advisory lock serializes the sweep across instances.
- * A notification is produced only when the Proponent has explicitly selected
- * "Revision Deadline Reminders"; a missing preference is opt-out.
+ * Creates opt-in revision-deadline reminders for proposals with a real RPS-set revision
+ * deadline inside the configured window. Reminders are idempotent (dedupe key is proposal
+ * and deadline date), an advisory lock serializes sweeps across instances, and a missing
+ * Proponent preference is opt-out.
  */
 @Slf4j
 @Service

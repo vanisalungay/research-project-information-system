@@ -1,23 +1,19 @@
 <template>
   <div class="review-wrapper">
-    <!-- BREADCRUMB -->
     <p class="breadcrumb">
       Submitted Proposals / {{ proposal.title || 'Proposal' }} - 2024
       <span class="active">Review</span>
     </p>
 
-    <!-- LOADING / ERROR STATES -->
     <p v-if="loadingProposal" class="page-state">Loading proposal details…</p>
     <p v-else-if="loadError" class="page-state page-state-error">{{ loadError }}</p>
 
     <template v-else>
-      <!-- TITLE + DOWNLOAD BUTTON -->
       <div class="top-row">
         <h2 class="review-title">Proposal Info</h2>
         <button class="btn-view" @click="goToDetailed">VIEW</button>
       </div>
 
-      <!-- PROPOSAL INFO -->
       <div class="info-grid">
         <div>
           <label>Proposal ID</label>
@@ -55,7 +51,6 @@
         </div>
       </div>
 
-      <!-- SCORING GUIDE -->
       <h3 class="section-title">Scoring Guide</h3>
 
       <div class="table-scroll">
@@ -91,7 +86,6 @@
         </table>
       </div>
 
-      <!-- PART I -->
       <h3 class="section-title">I. Criteria for Evaluating Proposals</h3>
 
       <div class="table-scroll">
@@ -134,7 +128,6 @@
         </table>
       </div>
 
-      <!-- PART II -->
       <div class="evaluation-section">
         <h3 class="section-title">II. Evaluation Criteria</h3>
         <p class="evaluation-hint">
@@ -168,7 +161,6 @@
         </div>
       </div>
 
-      <!-- COMMENTS -->
       <label class="comment-label" for="overall-comments">Overall Comments</label>
       <textarea
         id="overall-comments"
@@ -182,7 +174,6 @@
         {{ approvalError }}
       </p>
 
-      <!-- DECISION SUBMISSION -->
       <h3 class="decision-title">Decision Submission</h3>
 
       <div class="decision-buttons">
@@ -204,7 +195,6 @@
       </div>
     </template>
 
-    <!-- FORWARDING CONFIRMATION MODAL -->
     <Teleport to="body">
       <div
         v-if="showApproveModal"
@@ -250,7 +240,6 @@
       </div>
     </Teleport>
 
-    <!-- SUCCESS MESSAGE -->
     <Teleport to="body">
       <div v-if="showSuccessMessage" class="confirm-scrim">
         <div
@@ -407,7 +396,6 @@ const SCORE_GROUPS = [
 const SCORE_FIELDS = SCORE_GROUPS.flatMap((group) => group.rows.map((row) => row.field))
 const SCORE_VALUES = [1, 2, 3, 4, 5]
 
-// ==== Evaluation state ====
 const scores = reactive(Object.fromEntries(SCORE_FIELDS.map((field) => [field, null])))
 const overallComments = ref('')
 
@@ -420,14 +408,12 @@ const approvalReady = computed(() =>
   isEvaluationApprovalReady(scores, SCORE_FIELDS, overallComments.value),
 )
 
-// ==== Modal / request state ====
 const showApproveModal = ref(false)
 const showSuccessMessage = ref(false)
 const isForwarding = ref(false)
 const approveSheet = ref(null)
 let redirectTimer = null
 
-// ==== Proposal state ====
 const proposal = ref({
   id: null,
   title: '',
@@ -656,7 +642,6 @@ onBeforeUnmount(() => {
   padding: var(--space-5, 20px) clamp(14px, 3vw, 25px);
 }
 
-/* Breadcrumb */
 .breadcrumb {
   font-size: var(--ui-font-body);
   color: var(--color-text-soft, #64748b);
@@ -669,7 +654,6 @@ onBeforeUnmount(() => {
   color: var(--color-primary, #2452ff);
 }
 
-/* Title + button */
 .top-row {
   display: flex;
   flex-wrap: wrap;
@@ -683,7 +667,6 @@ onBeforeUnmount(() => {
   margin: 0;
 }
 
-/* Info Grid */
 .info-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -715,14 +698,12 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 }
 
-/* Section title */
 .section-title {
   font-size: var(--ui-font-section-title);
   margin: var(--space-5, 20px) 0 var(--space-3, 12px);
   font-weight: var(--ui-weight-semibold);
 }
 
-/* Tables */
 .table-scroll {
   width: 100%;
   overflow-x: auto;
@@ -756,7 +737,6 @@ onBeforeUnmount(() => {
   vertical-align: top;
 }
 
-/* Evaluation */
 .evaluation-section {
   margin-top: var(--space-5, 20px);
 }
@@ -807,7 +787,6 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 }
 
-/* Circular score selector */
 .score-picker {
   display: flex;
   align-items: center;
@@ -873,7 +852,6 @@ onBeforeUnmount(() => {
   cursor: not-allowed;
 }
 
-/* Comments */
 .comment-label {
   display: block;
   font-weight: var(--ui-weight-semibold);
@@ -906,7 +884,6 @@ onBeforeUnmount(() => {
   line-height: var(--ui-line-snug);
 }
 
-/* Decision Submission */
 .decision-title {
   margin: var(--space-6, 24px) 0 var(--space-3, 12px);
   font-size: var(--ui-font-section-title);
@@ -924,7 +901,6 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-/* Loading / error states */
 .page-state {
   padding: var(--space-7, 32px) var(--space-4, 16px);
   text-align: center;
@@ -935,7 +911,6 @@ onBeforeUnmount(() => {
   color: var(--color-danger, #dc2626);
 }
 
-/* Confirmation / success modal */
 .confirm-scrim {
   position: fixed;
   inset: 0;

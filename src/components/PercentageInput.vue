@@ -35,13 +35,10 @@ import {
 } from '@/utils/percentageInput.js'
 
 /**
- * A percentage field of the Quarterly Progress Report.
- *
- * The proponent types only the number; the "%" sign is rendered beside it. Alphabetic
- * characters, a manually typed "%" and a second decimal point are prevented while
- * typing, and a value above 100 is reduced to 100. The model carries the numeric text
- * ("75", "75.5") - never the sign. An empty field stays empty, which is different from
- * 0 (0 means "reported 0%", empty means "not reported").
+ * Percentage field of the Quarterly Progress Report. The user types only the number; "%"
+ * is rendered beside it. Letters, a typed "%" and a second decimal point are blocked, and
+ * values above 100 are clamped. The model carries numeric text without the sign. Empty is
+ * distinct from 0 (not reported vs reported 0%).
  */
 const props = defineProps({
   modelValue: { type: [String, Number], default: '' },

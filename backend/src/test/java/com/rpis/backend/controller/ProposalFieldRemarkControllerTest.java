@@ -41,14 +41,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * HTTP-level wiring test for the field-level remark endpoints:
- * {@code PUT /api/proposals/{id}/field-remarks},
- * {@code DELETE /api/proposals/{id}/field-remarks/{remarkId}} and
- * {@code GET /api/proposals/{id}/field-remarks}.
- * <p>
- * Exercises the real controller + service + {@link CurrentUser} (mocked repository) so
- * the reviewer-only write guard and the per-proposal ownership check are proven from
- * the authenticated principal.
+ * HTTP-level wiring test for the field-level remark endpoints: the reviewer-only write
+ * guard and the per-proposal ownership check are enforced from the authenticated
+ * principal.
  */
 class ProposalFieldRemarkControllerTest {
 

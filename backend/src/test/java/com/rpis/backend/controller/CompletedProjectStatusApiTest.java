@@ -33,12 +33,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * The project completion status is stored on the proposal itself, so every role reads
- * the same COMPLETED value from the ordinary proposal endpoint. No role-specific
- * translation exists, and this guard proves it: the same completed proposal is read
- * back unchanged by a Proponent (its owner) and by each reviewing/administrative role.
- */
+/** Guards that every role reads the same COMPLETED status with no role-specific translation. */
 class CompletedProjectStatusApiTest {
 
     private static final Long PROPONENT_ID = 10L;
@@ -90,7 +85,6 @@ class CompletedProjectStatusApiTest {
         when(proposalRepository.findById(PROPOSAL_ID))
                 .thenReturn(Optional.of(completedProject()));
 
-        // The Proponent owner and each role that may view university-wide proposals.
         for (String role : List.of("PROPONENT", "RPS_ADMIN", "RPS_STAFF", "DEAN",
                 "REC", "OVCRIGE", "OC")) {
             authenticateAs(PROPONENT_ID, role);

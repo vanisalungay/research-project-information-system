@@ -1,25 +1,6 @@
 /**
- * statusCatalog.test.js
- * ---------------------------------------------------------------------------
- * Pins the canonical status vocabulary of RPIS.
- *
- * Stored values never change: these tests read the raw codes the API and the
- * database use and assert only the text rendered on screen. The critical rules
- * covered here are the ones a single global label map could never express:
- *
- *   1. FOR REVIEW and legacy SUBMITTED both read "For RPS Review".
- *   2. ENDORSED reads "Endorsed to OVCRIGE" (RPS forwarding, not the Dean).
- *   3. UNDER_REVIEW reads "Under Review by REC".
- *   4. APPROVED reads "Implementation Approved".
- *   5. COMPLETED reads "Completed".
- *   6. APPROVED and COMPLETED are never treated as equivalent.
- *   7. The OVCAF decision APPROVED_ENDORSED reads "Approved" in its own context.
- *   8. That OVCAF "Approved" is not the proposal's "Implementation Approved".
- *   9. RETURNED_TO_RPS, RPS_RETURNED and RETURNED stay distinct and each keeps the
- *      label of the office/person the proposal is returned to.
- *  10. QPR/Terminal Report statuses are separate from proposal statuses.
- *
- * Run with: npm test
+ * Pins the canonical RPIS status vocabulary. Stored codes never change; tests assert
+ * only rendered labels, including context-distinct labels a single global map cannot express.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

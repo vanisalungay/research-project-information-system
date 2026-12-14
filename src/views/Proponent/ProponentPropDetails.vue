@@ -1,7 +1,6 @@
 <template>
   <div class="proposal-page">
     <div class="top-grid">
-      <!-- Proposal Information -->
       <div class="card">
         <h2 class="title"> {{ proposal.project_title }}</h2>
         <p class="subtitle"> Proposal ID: {{ proposal.proposal_id || '—' }} </p>
@@ -33,9 +32,7 @@
       
     </div>
 
-    <!-- WORKFLOW + ATTACHMENTS -->
     <div class="mid-grid">
-      <!-- WORKFLOW TIMELINE -->
       <div class="card">
         <h3 class="section-title">Workflow Timeline</h3>
 
@@ -72,7 +69,6 @@
         </div>
       </div>
 
-      <!-- ATTACHMENTS -->
       <div class="card">
         <h3 class="section-title">Attachments</h3>
 
@@ -87,13 +83,11 @@
       </div>
     </div>
 
-    <!-- ERROR STATE -->
     <div v-if="error" class="error-state">
       <p>{{ error }}</p>
       <BackButton :navigate="false" @click="goBack" />
     </div>
 
-    <!-- ACTIVITY LOG -->
     <div v-if="!error" class="card">
       <h3 class="section-title">Activity Log</h3>
 
@@ -143,11 +137,9 @@ const loading = ref(false)
 const error = ref('')
 
 const proposal = ref({
-  // DATABASE
   id: null,
   proposal_id: '',
 
-  // PROJECT PROFILE
   program_title: '',
   project_title: '',
   project_leader: '',
@@ -162,16 +154,12 @@ const proposal = ref({
 
   other_projects_number: '',
 
-  // COOPERATING AGENCIES
   cooperating_agencies: '',
 
-  // IMPLEMENTATION SITES
   sites: [],
 
-  // TYPE OF RESEARCH
   research_type: '',
 
-  // PRIORITY AGENDA
   priority_agendas: {
     dagat: {
       selected: false,
@@ -195,7 +183,6 @@ const proposal = ref({
     }
   },
 
-  // TEXT FIELDS
   innovation_goals: '',
   sector_relevance: '',
   sustainable_development_goals: '',
@@ -222,14 +209,12 @@ const proposal = ref({
 
   literature_cited: '',
 
-  // TABLES
   logical_framework: [],
 
   personnel_requirements: [],
 
   other_projects: [],
 
-  // FILES
   review_of_literature_file: null,
   technology_roadmap_file: null,
   gad_score_file: null,
@@ -237,48 +222,16 @@ const proposal = ref({
 
   supporting_documents: [],
 
-  // DETAILS PAGE
   total_budget: 0,
   status: '',
   current_stage: '',
   pdf_url: '',
 
-  // WORKFLOW
-  workflow: [
-    // backend
-    // {
-    //   id: 1,
-    //   stage: '',
-    //   created_at: '',
-    //   action_by
-    //   remarks: '',
-    //   status: '' 
-    // }
-  ],
+  workflow: [],
 
-  // ATTACHMENTS
-  attachments: [
-    // backend
-    // {
-    //   id: null,
-    //   file_name: '',
-    //   file_path: '',
-    //   file_type: '',
-    //   uploaded_at: ''
-    // }
-  ],
+  attachments: [],
 
-  // ACTIVITY LOG
-  activity_logs: [
-    // backend
-    // {
-    //   id: 1,
-    //   title: '',
-    //   description: '',
-    //   created_at: '',
-    //   type: 'success'
-    // }
-  ],
+  activity_logs: [],
 })
 
 async function fetchProposal() {
@@ -295,7 +248,6 @@ async function fetchProposal() {
     const res = await api.get(`/api/proposals/${proposalId}`)
     const data = res.data
 
-    // Map backend data to frontend format
     proposal.value = {
       id: data.id,
       proposal_id: data.documentId || '',
@@ -303,11 +255,11 @@ async function fetchProposal() {
       project_title: data.projectTitle || '',
       project_leader: data.projectLeader || '',
       duration: data.duration || '',
-      total_budget: 0, // Not in current backend
+      total_budget: 0,
       status: data.status || '',
-      workflow: [], // Not implemented yet
-      attachments: [], // Not implemented yet
-      activity_logs: [] // Not implemented yet
+      workflow: [],
+      attachments: [],
+      activity_logs: []
     }
   } catch (err) {
     console.error(err)
@@ -322,7 +274,6 @@ function editProposal() {
 }
 
 async function viewDetails() {
-  // Use the fetched proposal ID from the data
   const proposalId = proposal.value.id || route.params.id || route.query.id
   if (proposalId) {
     router.push({ path: '/detailed-proposal', query: { id: proposalId } })
@@ -362,7 +313,6 @@ watch(() => route.params.id ?? route.query.id ?? null, () => fetchProposal())
   background: #f2f2f2;
 }
 
-/* GRID */
 .top-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -376,7 +326,6 @@ watch(() => route.params.id ?? route.query.id ?? null, () => fetchProposal())
   margin-top: 20px;
 }
 
-/* CARD */
 .card {
   background: #fff;
   border-radius: 8px;
@@ -384,7 +333,6 @@ watch(() => route.params.id ?? route.query.id ?? null, () => fetchProposal())
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
 }
 
-/* TEXT */
 .title {
   font-size: var(--ui-font-page-title);
   font-weight: var(--ui-weight-bold);
@@ -412,7 +360,6 @@ watch(() => route.params.id ?? route.query.id ?? null, () => fetchProposal())
   margin-bottom: 16px;
 }
 
-/* INFO */
 .info-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -420,7 +367,6 @@ watch(() => route.params.id ?? route.query.id ?? null, () => fetchProposal())
   margin-bottom: 20px;
 }
 
-/* BUTTONS */
 .actions {
   display: flex;
   gap: 10px;
@@ -436,7 +382,6 @@ watch(() => route.params.id ?? route.query.id ?? null, () => fetchProposal())
   transition: all 0.2s ease;
 }
 
-/* WORKFLOW */
 .workflow {
   display: flex;
   flex-direction: column;
@@ -496,7 +441,6 @@ watch(() => route.params.id ?? route.query.id ?? null, () => fetchProposal())
   font-weight: var(--ui-weight-semibold);
 }
 
-/* FILES */
 .files {
   list-style: none;
   padding: 0;
@@ -508,7 +452,6 @@ watch(() => route.params.id ?? route.query.id ?? null, () => fetchProposal())
   font-size: var(--ui-font-body);
 }
 
-/* ERROR STATE */
 .error-state {
   display: flex;
   flex-direction: column;
@@ -532,7 +475,6 @@ watch(() => route.params.id ?? route.query.id ?? null, () => fetchProposal())
   cursor: pointer;
 }
 
-/* ACTIVITY LOG */
 .activity-log {
   display: flex;
   flex-direction: column;

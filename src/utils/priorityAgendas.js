@@ -1,16 +1,7 @@
 /**
- * priorityAgendas.js
- * ---------------------------------------------------------------------------
  * Pure helpers behind section 05 (Priority Agenda) of the Create Proposal form and
- * the admin management page.
- *
- * The framework name, the coverage period and the list of agendas are master data
- * read from the API (`GET /api/priority-agendas/active`). Nothing in this module is
- * hard-coded, so a framework an administrator configures - "MSUN RIDE 2029-2032",
- * for example - is reflected by the form without any source change or redeployment.
- *
- * Keeping the rules here (instead of inside the views) makes them verifiable
- * without a browser - see priorityAgendas.test.js.
+ * the admin management page. Framework name, coverage period and agendas are master
+ * data read from the API (`GET /api/priority-agendas/active`), never hard-coded.
  */
 
 /** The heading shown beside "Priority Agenda", or '' when nothing is configured. */

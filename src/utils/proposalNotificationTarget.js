@@ -1,8 +1,6 @@
 /**
- * Compatibility facade for the old proposal-only resolver.
- *
- * `notificationDestination.js` is the single resolver; this module keeps the role
- * constants, the path constants and the two helper names the dashboards and tests use.
+ * Compatibility facade for the old proposal-only resolver; `notificationDestination.js`
+ * is the single resolver. Keeps the role/path constants and helper names in use.
  */
 import {
   proposalDestinationForRole,

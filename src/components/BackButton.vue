@@ -22,23 +22,12 @@ import { computed, useAttrs } from 'vue'
 import { useRouter } from 'vue-router'
 
 /**
- * The one Back control of RPIS.
- *
- * Default state: white pill, thin light-grey border, dark-navy circular icon with a
- * yellow left arrow, dark-navy label. Hover turns the icon circle yellow and the arrow
- * navy, and darkens the border. Keyboard focus keeps the default colours and adds a
- * bright-blue focus ring with a gap. Pressed uses a light-grey surface. The `navy`
- * variant is the same control for dark navy surfaces.
- *
- * Navigation:
- *   - `to`        go to that route (explicit destination).
- *   - otherwise   go back in history when there is a previous in-app entry, else go to
- *                 `fallback` (so a page opened directly by URL never leaves the user on a
- *                 dead end).
- *   - `navigate=false` leaves the click to the parent (`@click`), for pages whose Back
- *     button runs page logic (a wizard step, a component state change, a conditional
- *     destination). Passing `@click` without `navigate=false` also leaves it to the
- *     parent, so a custom handler can never be doubled.
+ * Shared Back control. Navigation:
+ *   - `to` goes to that route.
+ *   - otherwise goes back in history when there is a previous in-app entry, else to
+ *     `fallback` (so a directly opened URL never dead-ends).
+ *   - `navigate=false` or a parent `@click` leaves the click to the parent, for pages
+ *     whose Back button runs page logic; a custom handler is never doubled.
  */
 const props = defineProps({
   /** Visible label. Contextual labels are allowed (Back to Proposals, Back to Requests...). */
@@ -149,7 +138,6 @@ function onClick() {
   text-overflow: ellipsis;
 }
 
-/* Hover: yellow icon circle, navy arrow, darker outline. */
 .back-button:hover {
   border-color: var(--bb-navy-strong);
 }
@@ -159,13 +147,11 @@ function onClick() {
   color: var(--bb-navy);
 }
 
-/* Keyboard focus: keep the default colours and show a clear blue ring with a gap. */
 .back-button:focus-visible {
   outline: 2px solid var(--ui-focus-color, #2452ff);
   outline-offset: 3px;
 }
 
-/* Pressed: a quiet, light-grey surface and a slightly darker outline. */
 .back-button:active {
   background: #f3f4f6;
   border-color: #9aa1b2;
@@ -176,7 +162,6 @@ function onClick() {
   cursor: not-allowed;
 }
 
-/* ===== Navy-surface variant ===== */
 .back-button--navy {
   --bb-surface: rgba(255, 255, 255, 0.12);
   --bb-border: rgba(255, 255, 255, 0.28);

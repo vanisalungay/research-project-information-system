@@ -1,17 +1,9 @@
 /**
- * proposalStatus.js
- * Shared proposal-status helpers for the proponent interface.
- *
- * A Proponent submission is stored as `FOR REVIEW` (uppercase, with a space). Proposals
- * saved before that wording change carry the legacy `SUBMITTED` value, which means the
- * exact same workflow state: every helper here treats the two as equivalent, so old and
- * new rows display, filter and count the same way.
- *
- * `APPROVED` means approved for implementation; it is distinct from `COMPLETED`
- * (finished reporting). The stored value is left untouched - backend filters and status
- * history keep reading it - while the badge reads "Implementation Approved" and the
- * row action "Open". `FOR_OC_APPROVAL` / `FOR_OVCAF_APPROVAL` are still pending and keep
- * their own wording.
+ * Shared proposal-status helpers for the proponent interface. A submission is stored
+ * as `FOR REVIEW`; legacy rows carry `SUBMITTED`, which is the same state and treated
+ * as equivalent. `APPROVED` (approved for implementation) is distinct from `COMPLETED`
+ * (finished reporting); the stored value is left untouched for backend filters and
+ * history. Pending approval statuses keep their own wording.
  */
 import { statusLabel } from './statusLabel.js'
 import {
@@ -84,15 +76,10 @@ export function proposalActionLabel(status) {
 }
 
 /**
- * The statuses whose proposal content may be reused through "Make a Copy".
- *
- * Every status is copyable. The copy is a brand-new DRAFT with its own proposal
- * code / document id that inherits none of the original's workflow state (status,
- * review comments, decision history, endorsement/approval records, SO number,
- * signatures, reports or submission timestamps), and the proponent must review
- * and submit it through the normal workflow. So reusing the content of a rejected,
- * pending, under-review, approved, returned-for-revision or completed proposal is
- * always allowed - the action never depends on where the proposal stands.
+ * The statuses whose proposal content may be reused through "Make a Copy". Every
+ * status is copyable because the copy is a fresh DRAFT inheriting no workflow state
+ * (status, comments, history, approvals, SO number, signatures, reports, timestamps)
+ * and must go through the normal workflow.
  */
 export const COPYABLE_STATUSES = [...PROPOSAL_STATUSES]
 

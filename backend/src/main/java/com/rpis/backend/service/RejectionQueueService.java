@@ -20,20 +20,11 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Read model for the ORPS Rejected Proposals tab.
- *
- * <p>The tab contains both shapes of a rejection:
- * <ul>
- *   <li>a reviewing office handed the proposal to ORPS ({@code RETURNED_TO_RPS} with
- *       {@code return_kind = REJECTION});</li>
- *   <li>ORPS has already finalized it ({@code REJECTED}).</li>
- * </ul>
- * Ordinary revision returns also use {@code RETURNED_TO_RPS}, so the return kind - not
- * the status alone - decides whether a row belongs here.
- *
- * <p>The Date Processed value comes from the audited status history: the transition into
- * {@code RETURNED_TO_RPS} for a pending hand-off, and the transition into
- * {@code REJECTED} for a finalized one. No unrelated timestamp is substituted.
+ * Read model for the ORPS Rejected Proposals tab. It contains pending hand-offs
+ * ({@code RETURNED_TO_RPS} with {@code return_kind = REJECTION}) and finalized rows
+ * ({@code REJECTED}); return kind, not status alone, distinguishes rejection from ordinary
+ * revision returns. Date Processed comes from audited history: the transition into
+ * {@code RETURNED_TO_RPS} or {@code REJECTED}, with no unrelated timestamp substituted.
  */
 @Service
 @RequiredArgsConstructor

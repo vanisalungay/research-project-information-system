@@ -1,15 +1,6 @@
 /**
- * rpsSubmittedProposals.test.js
- * ---------------------------------------------------------------------------
- * The RPS Staff "Submitted Proposals" list must be ordered by the real submission
- * event. `created_at` is when the draft row was first saved, so it is the wrong value
- * both for ordering and for the "Date Submitted" column.
- *
- * The ordering itself lives on the server (ProposalService), where it applies to the
- * whole result set; this test guards the request that asks for it and the column that
- * displays it.
- *
- * Run with: npm test
+ * RPS Submitted Proposals must order and show by submission event, not `created_at`
+ * (draft creation). Server ordering is guarded via the request and Date Submitted column.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

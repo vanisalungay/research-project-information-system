@@ -77,15 +77,10 @@ const submitting = ref(false)
 const error = ref('')
 const success = ref('')
 
-/**
- * Everything the form needs before it can be sent: a current password, a new
- * password that satisfies every listed requirement, and a matching confirmation.
- */
 const isComplete = computed(
   () => currentPassword.value !== '' && passwordFormReady(newPassword.value, confirmPassword.value),
 )
 
-/** The first unmet requirement, used only if the form is submitted without the button. */
 const hint = computed(() => passwordPolicyMessage(newPassword.value))
 
 const submit = async () => {
@@ -186,7 +181,6 @@ const submit = async () => {
   gap: 8px;
 }
 
-/* The shared password control fills the row; its own eye button sits inside it. */
 .cp-row > .password-field {
   flex: 1;
   min-width: 0;

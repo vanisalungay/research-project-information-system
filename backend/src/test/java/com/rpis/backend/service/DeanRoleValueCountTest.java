@@ -16,19 +16,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Proves that no stored role value still uses the retired Dean spelling.
- *
- * <p>A constant rename changes no row. {@code users.role} is free text, so a database
- * that still holds {@code RPS_DEAN} keeps working only for the routes that merely
- * require authentication: the login endpoint compares the submitted role with the
- * stored one, and the security configuration compares the authority derived from it, so
- * an unmigrated Dean can neither sign in as a Dean nor decide an endorsement.
- *
- * <p>The audit columns are included because the role is displayed from them (the Dean's
- * request timeline renders {@code actor_role} as-is), so a stale value is visible to
- * users even though no authorization decision reads it.
- *
- * <p>Runs against the isolated {@code rpis_test} database only.
+ * Proves that no stored role value still uses the retired {@code RPS_DEAN} spelling
+ * after the rename migration. {@code users.role} and the audit columns are free text,
+ * so stale values would break login/authorization and render visibly in the Dean's
+ * request timeline.
  */
 @SpringBootTest
 @ActiveProfiles("test")

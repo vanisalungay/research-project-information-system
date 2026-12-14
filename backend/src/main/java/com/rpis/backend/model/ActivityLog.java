@@ -11,20 +11,12 @@ import java.time.LocalDateTime;
 /**
  * One entry of an administrator's activity history.
  *
- * <p>An entry answers four questions about one action the signed-in RPS
- * administrator actually performed: what was done ({@link #action} and
- * {@link #description}), in which part of RPIS ({@link #module}), with what
- * supporting information ({@link #details}), and when ({@link #createdAt}).
- *
  * <p>The actor is always taken from the authenticated principal, never from a
- * request body, so an entry cannot be attributed to somebody else. Rows are only
- * ever inserted: no service updates or deletes them, and no endpoint exposes
- * either operation.
+ * request body. Rows are append-only: no service updates or deletes them, and
+ * no endpoint exposes either operation.
  *
- * <p>Nothing sensitive is stored here. A password, a temporary password, an
- * authentication token or a signature never reaches {@link #details} - the
- * recording methods take plain descriptive text and the callers pass only the
- * account name, the module object's name, or a status change.
+ * <p>Nothing sensitive is stored here; passwords, tokens and signatures never
+ * reach {@link #details}.
  */
 @Entity
 @Table(name = "activity_logs", indexes = {
@@ -36,7 +28,6 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class ActivityLog {
 
-    // ---- Actions -----------------------------------------------------------------
     public static final String ACTION_ACCOUNT_CREATED = "ACCOUNT_CREATED";
     public static final String ACTION_ACCOUNT_UPDATED = "ACCOUNT_UPDATED";
     public static final String ACTION_ACCOUNT_APPROVED = "ACCOUNT_APPROVED";
@@ -63,7 +54,6 @@ public class ActivityLog {
     public static final String ACTION_AGENDA_ACTIVATED = "AGENDA_ACTIVATED";
     public static final String ACTION_AGENDA_DEACTIVATED = "AGENDA_DEACTIVATED";
 
-    // ---- Modules -----------------------------------------------------------------
     public static final String MODULE_USER_ACCOUNTS = "User Accounts";
     public static final String MODULE_DEAN_ROLE_MANAGEMENT = "Dean Role Management";
     public static final String MODULE_PRIORITY_AGENDA = "Priority Agenda";
@@ -71,7 +61,6 @@ public class ActivityLog {
     public static final String MODULE_CALLS_FOR_PROPOSAL = "Calls for Proposal";
     public static final String MODULE_SYSTEM_SETTINGS = "System Settings";
 
-    // ---- Status ------------------------------------------------------------------
     public static final String STATUS_SUCCESS = "SUCCESS";
     public static final String STATUS_FAILED = "FAILED";
 
@@ -95,7 +84,6 @@ public class ActivityLog {
     @Column(name = "description", nullable = false, columnDefinition = "TEXT")
     private String description;
 
-    /** The RPIS module the action happened in. */
     @Column(name = "module", nullable = false)
     private String module;
 

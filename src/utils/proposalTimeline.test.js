@@ -1,11 +1,6 @@
 /**
- * proposalTimeline.test.js
- * ---------------------------------------------------------------------------
- * The OVCRIGE Status Timeline must be newest-first by the real event timestamp, keep
- * every milestone and history record, and never use a formatted date string or a
- * BASELINE_SEED row to decide the order.
- *
- * Run with: npm test
+ * The OVCRIGE Status Timeline must order newest-first by raw event timestamp, keep
+ * every milestone and history record, and ignore formatted dates and BASELINE_SEED rows.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -118,7 +113,7 @@ test('undated intermediate milestones still sort in workflow order', () => {
     submittedAt: '2026-11-01T09:00:00',
     endorsedAt: '2026-11-02T10:00:00',
   }
-  // No history rows at all: REC review and REC approval have no recorded timestamps.
+  // No history rows: REC review and approval have no recorded timestamps.
   const timeline = buildProposalTimeline(proposal, [])
   assert.deepEqual(
     timeline.map((entry) => entry.label),
@@ -130,7 +125,6 @@ test('undated intermediate milestones still sort in workflow order', () => {
       'Proposal Submitted',
     ],
   )
-  // The undated milestones keep their status text, not a made-up date.
   assert.equal(timeline[1].timestamp, null)
   assert.equal(timeline[1].detail, 'Completed')
 })

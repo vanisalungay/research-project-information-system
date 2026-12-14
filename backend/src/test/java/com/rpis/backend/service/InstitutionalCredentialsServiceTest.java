@@ -8,12 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The temporary password an administrator-created account is issued.
- *
- * <p>The format is {@code [first initial][surname]123}, lower case and without spaces, so the
- * administrator who creates the account can read the value out to whoever will own it. These
- * tests pin the format down; the create-account tests verify that the stored value is a BCrypt
- * hash that verifies against exactly this password.
+ * Temporary password for an administrator-created account: {@code [first initial][surname]123},
+ * lower case and without spaces so it can be read aloud to the owner. The create-account tests
+ * verify the stored BCrypt hash against this password.
  */
 class InstitutionalCredentialsServiceTest {
 

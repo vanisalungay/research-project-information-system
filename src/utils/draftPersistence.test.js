@@ -1,19 +1,8 @@
 /**
- * draftPersistence.test.js
- * ---------------------------------------------------------------------------
- * Guards the create-proposal draft flow end to end, at the source level:
- *
- *  - a draft saved from any step stores everything typed so far, including files that
- *    were already stored (an empty file input never deletes one);
- *  - the one save path creates the draft first, uploads the attachments, then writes the
- *    requested status - so a submission snapshot sees the uploaded paths, and a repeated
- *    save updates the same draft instead of creating a duplicate;
- *  - the GAD checklist is sent as structured data (not a required file) and the budget /
- *    certification validation accepts what a reopened draft already stores;
- *  - the reviewer and detail views show the literature text, the logical framework, the
- *    budget document and the certification instead of reporting a missing file.
- *
- * Run with: npm test
+ * Source-level guards for the create-proposal draft flow: saved drafts keep typed
+ * values and already stored files, one save path creates then updates the draft,
+ * attachments upload before the final status write, and GAD/certification
+ * validation accepts what a reopened draft stores.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -30,8 +19,6 @@ const DETAIL = read('../views/Proponent/ProponentDetiailedProp.vue')
 const OVC = read('../views/Ovc/OvcReviewProposal.vue')
 const REGISTRY = read('./proposalFields.js')
 const FIELD_SECTION = read('../components/ProposalFieldSection.vue')
-
-// --------------------------------------------------------------- Proposal Details
 
 test('the details step emits its whole form for the workflow to save', () => {
   assert.ok(STEP1.includes("emit('savedraft', { ...proposal })"),
@@ -68,8 +55,6 @@ test('the line-item budget is optional in the details step', () => {
   assert.ok(STEP1.includes('Line-Item Budget Requirement'),
     'the upload stays available when the proponent wants to attach one')
 })
-
-// --------------------------------------------------------------- Certification
 
 test('the certification step saves a draft through the workflow', () => {
   assert.ok(STEP2.includes("const saveDraft = () => emit('savedraft', getCertificationData())"),
@@ -154,8 +139,6 @@ test('the certification step restores and accepts the stored submitted signature
     'the certification fields restore when a draft is reopened')
 })
 
-// --------------------------------------------------------------- Review & Submit
-
 test('the review payload carries the checklist, the stored names and the certification', () => {
   assert.ok(STEP3.includes('gadChecklistPayloadForSave(data.gad_checklist, data.gad_checklist_saved)'),
     'the checklist is sent as structured data')
@@ -221,8 +204,6 @@ test('an empty cooperating-agency snapshot preserves the stored selection', () =
     'the checklist loads asynchronously, so an empty snapshot must mean "preserve"')
 })
 
-// --------------------------------------------------------------- the workflow
-
 test('the workflow binds Save as Draft on the steps that offer it', () => {
   assert.ok(WORKFLOW.includes('@savedraft="handleStep1SaveDraft"'))
   assert.ok(WORKFLOW.includes('@savedraft="handleStep2SaveDraft"'))
@@ -249,8 +230,6 @@ test('reopening a draft restores the certification and the stored signature', ()
   assert.ok(WORKFLOW.includes(':saved-submitted-signature-file-path='),
     'the stored signature path is handed back to the step')
 })
-
-// --------------------------------------------------------------- the registry
 
 test('the field registry treats the literature and GAD document as optional', () => {
   assert.ok(REGISTRY.includes(
@@ -284,8 +263,6 @@ test('the shared field section renders the checklist and hides missing optional 
   assert.ok(missing >= 0 && optional > missing,
     'the empty-file message belongs to the mandatory file branch only')
 })
-
-// --------------------------------------------------------------- detail / review
 
 test('a stored budget document is named even when only its path survived', () => {
   assert.ok(STEP1.includes('budgetDocumentNameFromPath(proposal.budget_file_path)'),

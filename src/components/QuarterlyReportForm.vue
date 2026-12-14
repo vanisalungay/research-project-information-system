@@ -1,11 +1,7 @@
 <template>
   <div class="qpr-doc">
-    <!-- ==================== PAGE 1 ==================== -->
-    <!-- The proponent's 3-step report wizard renders one page at a time through
-         the `page` prop. The form state lives in this component's setup scope,
-         so hiding a page never clears what was already entered. -->
+    <!-- The 3-step wizard renders one page at a time; form state lives here so hiding a page keeps input. -->
     <section v-if="showsPage(1)" class="qpr-doc-page">
-      <!-- Reporting period controls: only when the host allows changing it. -->
       <div v-if="!readonly && !lockPeriod" class="qr-period-row">
         <label class="qr-period-field">
           <span>Reporting Quarter</span>
@@ -22,7 +18,6 @@
         </label>
       </div>
 
-      <!-- (1)-(6) Project information -->
       <article class="qpr-card">
         <header class="qpr-card-head qpr-card-head--navy">
           <span class="qpr-head-icon qpr-head-icon--navy" aria-hidden="true">
@@ -38,9 +33,7 @@
           <div class="qpr-field-grid">
             <div class="qpr-field qpr-field--span2">
               <span class="qpr-label">Project Title</span>
-              <!-- The project identification fields are snapshots of the saved
-                   proposal. They are read-only here so the report can never
-                   disagree with the project it belongs to. -->
+              <!-- Snapshots of the saved proposal; read-only so the report cannot disagree with it. -->
               <span
                 class="qpr-value qpr-value--source"
                 title="From the saved proposal"
@@ -110,7 +103,6 @@
         </div>
       </article>
 
-      <!-- (7) Major accomplishments -->
       <article class="qpr-card">
         <header class="qpr-card-head">
           <span class="qpr-head-icon qpr-head-icon--green" aria-hidden="true">
@@ -234,7 +226,6 @@
         </div>
       </article>
 
-      <!-- B. Catch-up plan -->
       <article class="qpr-card">
         <header class="qpr-card-head">
           <span class="qpr-head-icon qpr-head-icon--amber" aria-hidden="true">
@@ -258,9 +249,7 @@
       </article>
     </section>
 
-    <!-- ==================== PAGE 2 ==================== -->
     <section v-if="showsPage(2)" class="qpr-doc-page">
-      <!-- C. Expected outputs / 6Ps -->
       <article class="qpr-card">
         <header class="qpr-card-head qpr-card-head--navy">
           <span class="qpr-head-icon qpr-head-icon--navy" aria-hidden="true">
@@ -317,7 +306,6 @@
       </article>
 
       <div class="qpr-two-col">
-        <!-- (8) Problems / concerns -->
         <article class="qpr-card qpr-card--fill">
           <header class="qpr-card-head">
             <span class="qpr-head-icon qpr-head-icon--red" aria-hidden="true">
@@ -340,7 +328,6 @@
           </div>
         </article>
 
-        <!-- (9) Suggested solutions -->
         <article class="qpr-card qpr-card--fill">
           <header class="qpr-card-head">
             <span class="qpr-head-icon qpr-head-icon--green" aria-hidden="true">
@@ -381,24 +368,16 @@ const props = defineProps({
   report: { type: Object, default: null },
   readonly: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },
-  // When true the reporting quarter is fixed to the current reporting stage and
-  // cannot be changed by the proponent (the backend validates the stage too).
+  // When true the quarter is fixed to the current reporting stage; backend validates it too.
   lockPeriod: { type: Boolean, default: false },
-  // Wizard page gating used by the proponent's 3-step report form:
-  //   1 = Quarterly Progress Report, 2 = continuation of the report.
-  // When null (the default, used by the read-only viewers) the complete
-  // document - both report pages - is rendered exactly as before.
+  // Wizard page gating: 1 = progress report, 2 = continuation; null renders both pages.
   page: { type: Number, default: null },
-  // Field-level validation messages shown next to the field they belong to,
-  // keyed by field name (e.g. { projectEndDate: '...' }). The rules themselves
-  // live in the host page, which owns the wizard navigation.
+  // Validation messages keyed by field name; rules live in the host page owning navigation.
   errors: { type: Object, default: () => ({}) },
 })
 const emit = defineEmits(['save-draft', 'submit', 'cancel'])
 
-// The form state itself (defaults, the report → form mapping and the save payload) lives
-// in utils/quarterlyReportFormState.js, so the values shown in the form and the values
-// that are saved come from one tested place.
+// Displayed and saved values share one tested state/mapping/payload module.
 const form = reactive(reportFormState(null))
 
 function applyReport(r) {
@@ -407,21 +386,15 @@ function applyReport(r) {
 
 watch(() => props.report, (r) => applyReport(r), { immediate: true })
 
-// Reporting period shown in the document header badge, taken from the saved report.
 const periodLabel = computed(() => `${form.period || '—'} ${form.year || ''}`.trim())
 
-// Word count of the catch-up plan. It is display guidance only: the report keeps
-// accepting a longer plan, exactly as it did before.
+// Display guidance only: the report still accepts a longer plan.
 const catchUpWordCount = computed(() => {
   const text = (form.catchUpPlan || '').trim()
   return text ? text.split(/\s+/).length : 0
 })
 
-/**
- * Tone of a percentage value, used only for its on-screen colour. It never
- * changes the stored value or the arithmetic: a reported percentage is
- * highlighted green when it is on track and amber when it needs attention.
- */
+/** On-screen tone only; never changes the stored value or arithmetic. */
 function percentTone(value) {
   if (value === '' || value === null || value === undefined) return ''
   const number = Number(value)
@@ -429,8 +402,6 @@ function percentTone(value) {
   return number >= 75 ? 'is-good' : 'is-warn'
 }
 
-// Page gating for the proponent's 3-step report wizard. Without a `page` prop
-// (read-only viewers) the whole document is rendered, exactly as before.
 function showsPage(n) {
   return props.page == null || props.page === n
 }
@@ -448,20 +419,11 @@ function buildPayload() {
   return reportPayload(form)
 }
 
-// The stage action buttons (Cancel / Save Draft / Submit Report) are rendered by
-// the parent page next to the Project Workplan form, so the parent reads the
-// current quarterly progress report payload through this exposed method. The
-// reporting period label is exposed too so the wizard header can show the
-// quarter the proponent is reporting on without duplicating the form state.
+// Parent renders the stage actions and wizard header, so it reads the payload and period here.
 defineExpose({ buildPayload, periodLabel })
 </script>
 
 <style scoped>
-/* ============================================================
-   Quarterly Progress Report pages (1 and 2)
-   Clean institutional cards: navy section headers, white bodies,
-   thin blue-grey borders and compact, legible controls.
-   ============================================================ */
 .qpr-doc {
   display: flex;
   flex-direction: column;
@@ -488,7 +450,6 @@ defineExpose({ buildPayload, periodLabel })
   flex-direction: column;
 }
 
-/* ---------- Card headers ---------- */
 .qpr-card-head {
   display: flex;
   align-items: center;
@@ -609,7 +570,6 @@ defineExpose({ buildPayload, periodLabel })
   background: #f1fbf6;
 }
 
-/* ---------- Card bodies ---------- */
 .qpr-card-body {
   padding: 16px 18px 18px;
 }
@@ -624,7 +584,6 @@ defineExpose({ buildPayload, periodLabel })
   flex-direction: column;
 }
 
-/* ---------- Project basic details ---------- */
 .qpr-field-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -688,7 +647,6 @@ defineExpose({ buildPayload, periodLabel })
   font-weight: var(--ui-weight-semibold);
 }
 
-/* ---------- Tables ---------- */
 .qpr-table-scroll {
   overflow-x: auto;
 }
@@ -780,8 +738,7 @@ defineExpose({ buildPayload, periodLabel })
   text-align: center;
 }
 
-/* The percentage fields keep the numeric model; the box, the aligned sign and
-   the tone colour are presentation only. */
+/* Numeric model stays; box, aligned sign and tone colour are presentation only. */
 .qpr-pct-box {
   display: flex;
   align-items: center;
@@ -868,7 +825,6 @@ defineExpose({ buildPayload, periodLabel })
   padding: 0 18px 12px;
 }
 
-/* ---------- Expected outputs ---------- */
 .qpr-outputs-table {
   min-width: 700px;
 }
@@ -891,7 +847,6 @@ defineExpose({ buildPayload, periodLabel })
   white-space: nowrap;
 }
 
-/* ---------- Narrative cards ---------- */
 .qpr-two-col {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -933,7 +888,6 @@ defineExpose({ buildPayload, periodLabel })
   overflow-wrap: anywhere;
 }
 
-/* ---------- Optional reporting-period controls ---------- */
 .qr-period-row {
   display: flex;
   flex-wrap: wrap;
@@ -965,7 +919,6 @@ defineExpose({ buildPayload, periodLabel })
   outline: none;
 }
 
-/* ---------- Validation ---------- */
 .field-error {
   display: block;
   margin-top: 5px;
@@ -975,7 +928,6 @@ defineExpose({ buildPayload, periodLabel })
   color: #c0392b;
 }
 
-/* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .qpr-field-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

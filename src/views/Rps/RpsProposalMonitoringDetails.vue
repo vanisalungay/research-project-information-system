@@ -1,6 +1,5 @@
 <template>
   <div class="page">
-    <!-- Back Navigation -->
     <div class="details-nav">
       <BackButton label="Back to Proposals List" to="/rps-proposal-monitoring" />
       <span class="view-indicator-pill">Monitoring Details Mode</span>
@@ -11,7 +10,6 @@
     </div>
 
     <div v-else-if="proposal" class="details-content">
-      <!-- Overall Summary Section (Top Section) -->
       <div class="summary-section">
         <div class="summary-grid">
           <div class="summary-info">
@@ -49,7 +47,6 @@
             </div>
           </div>
 
-          <!-- Circular Progress Gauge -->
           <div class="progress-gauge-container">
             <div class="circular-progress">
               <svg class="progress-ring" width="125" height="125">
@@ -93,7 +90,6 @@
       <ProposalWorkflowHistory v-if="proposal.id" :proposal="proposal" />
     </div>
 
-    <!-- Error State -->
     <div v-else class="error-card">
       <div class="error-icon">⚠️</div>
       <h3>Proposal Not Found</h3>

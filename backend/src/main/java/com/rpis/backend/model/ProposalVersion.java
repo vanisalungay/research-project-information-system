@@ -10,12 +10,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * Immutable snapshot of a single proposal submission/revision.
- * <p>
- * Each time a proposal is submitted (original submission or a revision after a
- * "returned for revision"), a new row is appended here. The live {@link Proposal}
- * row always reflects the latest/current version, while this table preserves the
- * complete, non-overwriting history of every submission.
+ * Immutable snapshot of a single proposal submission/revision. A new row is appended on
+ * every submission while the live {@link Proposal} row reflects the current version.
  */
 @Entity
 @Table(name = "proposal_versions", uniqueConstraints = @UniqueConstraint(

@@ -1,23 +1,15 @@
--- =============================================================================
 -- Rollback for NORM-03 (foreign-key consolidation) - rpis_db
--- =============================================================================
--- Removes the one object NORM-03 ADDS:
+-- Removes the one object NORM-03 added:
 --   notifications.proposal_announcement_id -> proposal_announcements(id)
 --
--- It deliberately does NOT recreate the duplicate foreign keys NORM-03 removed
+-- Deliberately does not recreate the duplicate foreign keys NORM-03 removed
 -- (fk_qpr_proposal's anonymous twin on quarterly_progress_reports.proposal_id,
 -- and the duplicate created_by / submitted_by constraints). Those duplicates
--- were a defect: they enforced the same relationship twice and the
--- proposal_id twin disagreed on the delete action (CASCADE vs RESTRICT).
--- To recover the exact pre-NORM-03 catalog, restore the pre-migration backup
--- instead of adding redundant constraints back.
---
--- The rename convergence (an anonymous <table>_<column>_fkey that NORM-03
--- renamed to the agreed name) is likewise not undone: the relationship and its
--- delete action are unchanged by a rename.
---
+-- enforced the same relationship twice, and the proposal_id twin disagreed on
+-- the delete action (CASCADE vs RESTRICT). Restore the pre-migration backup
+-- for the exact pre-NORM-03 catalog. Rename convergence is also not undone:
+-- the relationship and its delete action are unchanged by a rename.
 -- No table, column or row is touched. Safe to run repeatedly.
--- =============================================================================
 \set ON_ERROR_STOP on
 BEGIN;
 

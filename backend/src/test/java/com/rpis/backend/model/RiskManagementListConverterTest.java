@@ -8,10 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The persistence round-trip of the structured Risk Management Plan (section 21): what is
- * written to the {@code risk_management_json} column is exactly what is read back, and a
- * proposal that predates the table (NULL, or an unreadable value) simply has no structured
- * entries instead of failing.
+ * Round trip of the structured Risk Management Plan JSON; a legacy NULL or unreadable
+ * value yields no entries instead of failing.
  */
 class RiskManagementListConverterTest {
 

@@ -11,39 +11,19 @@ import java.util.Locale;
 /**
  * Refuses to let a data-writing bootstrap step run against the wrong database.
  *
- * <p>The RPIS repository contains several start-up steps that create rows
- * (default accounts, version backfill) and one developer-facing step that creates
- * a whole synthetic data set. Those steps must never be able to write into the
- * live {@code rpis_db}. Each of them asks this guard first, so a mis-typed
- * configuration or a forgotten profile fails loudly instead of silently
- * polluting production data.
- *
- * <p>The guard reads the URL from the {@link DataSource} itself rather than from
- * configuration properties, so it cannot be fooled by a property that is
- * overridden later in the start-up sequence. This is the same technique already
- * used by {@code ProposalConcurrencyPostgresTest}, which refuses to run unless it
- * is connected to {@code rpis_test}.
- *
- * <p>Nothing here ever writes, truncates or drops anything: the guard is a pure
- * read of the connection metadata.
+ * <p>Reads the live connection metadata rather than configuration properties, so an
+ * overridden property cannot fool it. Nothing here writes, truncates or drops
+ * anything.
  */
 public final class DatabaseSafetyGuard {
 
     private DatabaseSafetyGuard() {
-        // Utility class.
     }
 
-    /**
-     * The database the automated tests and the synthetic data set are allowed to
-     * write to. Anything else is treated as production.
-     */
+    /** The only database tests and synthetic data may write to; anything else is production. */
     public static final String TEST_DATABASE_MARKER = "rpis_test";
 
-    /**
-     * Returns the JDBC URL the given data source is actually connected to.
-     *
-     * @throws IllegalStateException when the connection metadata cannot be read
-     */
+    /** Returns the JDBC URL the data source is actually connected to. */
     public static String currentUrl(DataSource dataSource) {
         if (dataSource == null) {
             throw new IllegalStateException("No DataSource is available to verify the target database.");
@@ -56,10 +36,7 @@ public final class DatabaseSafetyGuard {
         }
     }
 
-    /**
-     * True when the data source points at a database whose URL contains
-     * {@code marker} (case-insensitive).
-     */
+    /** True when the connected URL contains {@code marker} (case-insensitive). */
     public static boolean targetsDatabase(DataSource dataSource, String marker) {
         if (marker == null || marker.isBlank()) {
             return false;
@@ -69,14 +46,8 @@ public final class DatabaseSafetyGuard {
     }
 
     /**
-     * Fails unless the data source points at the isolated test database.
-     *
-     * <p>Used by every synthetic-data entry point. The returned URL is handy for
-     * logging, so callers can record which database they actually seeded.
-     *
-     * @throws ResponseStatusException with 403 when the target is not the test
-     *                                 database, so an accidental HTTP trigger of a
-     *                                 seeding endpoint cannot mutate production
+     * Fails with 403 unless connected to the isolated test database; returns the URL
+     * for logging.
      */
     public static String requireTestDatabase(DataSource dataSource, String action) {
         String url = currentUrl(dataSource);
@@ -89,10 +60,7 @@ public final class DatabaseSafetyGuard {
         return url;
     }
 
-    /**
-     * Describes the target database for an audit/log line. The URL is trimmed to
-     * its database name so credentials embedded in a URL are never logged.
-     */
+    /** Trims the URL to the database name so credentials are never logged. */
     public static String describe(DataSource dataSource) {
         String url = currentUrl(dataSource);
         if (url == null) {
@@ -103,16 +71,8 @@ public final class DatabaseSafetyGuard {
     }
 
     /**
-     * Fails unless the database the data source is actually connected to is the one
-     * this configuration expects.
-     *
-     * <p>The check reads the live connection metadata, so it cannot be satisfied by a
-     * configuration value that disagrees with reality. An empty expectation disables
-     * the guard, which keeps a profile that has not set {@code rpis.db.expected-name}
-     * working exactly as before.
-     *
-     * @return the actual database name, so callers can log what was verified
-     * @throws IllegalStateException when the live connection reports another database
+     * Fails unless the live connection reports the expected database. An empty
+     * expectation disables the check.
      */
     public static String requireExpectedDatabase(DataSource dataSource, String expectedDatabaseName, String action) {
         String actual = currentDatabaseName(dataSource);
@@ -129,12 +89,9 @@ public final class DatabaseSafetyGuard {
     }
 
     /**
-     * Returns the database the data source is actually connected to, read with
-     * {@code SELECT current_database()} rather than parsed out of the JDBC URL.
-     *
-     * <p>Reading it from the server is what makes the comparison reliable: a URL that
-     * carries extra parameters (for example {@code ?sslmode=require}) would otherwise
-     * make a name comparison fail even though the target is correct.
+     * Reads {@code current_database()} from the server rather than parsing the JDBC URL,
+     * whose extra parameters (for example {@code ?sslmode=require}) would break a name
+     * comparison.
      */
     public static String currentDatabaseName(DataSource dataSource) {
         if (dataSource == null) {

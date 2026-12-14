@@ -1,12 +1,8 @@
 /**
- * reviewScores.test.js
- * ---------------------------------------------------------------------------
- * Guards the arithmetic used on the evaluation page of the OC proposal-details
- * document. The 15 stored criteria are averaged per weighted group; a group with
- * no scores is skipped and the remaining weights are renormalized, so a partly
- * filled review still prints a meaningful score instead of a misleading zero.
- *
- * Run with: npm test
+ * Arithmetic on the evaluation page of the OC proposal-details document: the 15 stored
+ * criteria are averaged per weighted group; a group with no scores is skipped and the
+ * remaining weights renormalized, so a partly filled review prints a meaningful score
+ * instead of a misleading zero.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -55,18 +51,16 @@ test('group averages ignore blank and out-of-range values', () => {
 })
 
 test('the overall score is weighted, not a flat mean of the groups', () => {
-  // Soundness (20%) = 2, Suitability (30%) = 4, Significance (30%) = 4, Competence (20%) = 2
   const review = {}
   REVIEW_GROUPS.forEach((group, index) => {
     const value = index === 0 || index === 3 ? 2 : 4
     for (const field of group.fields) review[field] = value
   })
-  // 2*.2 + 4*.3 + 4*.3 + 2*.2 = 0.4 + 1.2 + 1.2 + 0.4 = 3.2
   assert.equal(reviewWeightedScore(review), 3.2)
 })
 
 test('a partly filled review renormalizes the weights it does carry', () => {
   const review = {}
-  for (const field of REVIEW_GROUPS[0].fields) review[field] = 5 // Soundness only
+  for (const field of REVIEW_GROUPS[0].fields) review[field] = 5
   assert.equal(reviewWeightedScore(review), 5)
 })

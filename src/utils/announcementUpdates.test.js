@@ -1,11 +1,6 @@
 /**
- * announcementUpdates.test.js
- * Verifies the deadline extension notice of a Call for Proposal: the previous deadline is
- * the deadline recorded for THAT extension event (never the new deadline and never an
- * older event's deadline), each extension keeps its own dates, and a call that was never
- * extended - or is no longer open - shows no notice.
- *
- * Run with: npm test
+ * Deadline extension notices: each extension uses the deadline its own event recorded
+ * (never the new deadline or an older event's), and non-open or unextended calls show none.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -101,8 +96,6 @@ test('a call that was never extended has no extension', () => {
   assert.equal(latestDeadlineExtension({ id: 1 }), null)
 })
 
-// Verification 1: the first extension (November 12 -> November 20) announces the new
-// deadline and the deadline it replaced.
 test('the first extension shows the previous deadline and the new deadline', () => {
   const notice = extensionNotice(extendedOpenCall, '2026-11-15')
 
@@ -123,8 +116,8 @@ test("the previous deadline is never the extension's own new deadline", () => {
   assert.equal(notice.previousDeadlineMessage, 'Previous deadline: November 12, 2026')
 })
 
-// Verification 2: a second extension (November 20 -> November 25) announces its own
-// previous deadline, not the call's first deadline.
+// A second extension announces its own previous deadline, not the call's first. (Keep this
+// test distinct from the regression above where only a single extension event is stored.)
 test('a second extension shows the deadline the first extension had set', () => {
   const twiceExtended = {
     ...extendedOpenCall,
@@ -138,7 +131,7 @@ test('a second extension shows the deadline the first extension had set', () => 
   assert.equal(notice.previousDeadline, '2026-11-20')
 })
 
-// Verification 3: an earlier extension keeps its own dates after a later extension.
+// An earlier extension keeps its own dates after a later extension.
 test('an earlier extension keeps the dates of its own event', () => {
   const first = latestDeadlineExtension({ updates: [published, firstExtension] })
   const second = latestDeadlineExtension({

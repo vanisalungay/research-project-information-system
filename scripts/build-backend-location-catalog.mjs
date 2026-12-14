@@ -1,37 +1,12 @@
 /**
- * scripts/build-backend-location-catalog.mjs
- * ---------------------------------------------------------------------------
- * Builds the server-side copy of the Philippine administrative hierarchy that
- * the backend uses to validate the structured address of a proposal
- * (com.rpis.backend.service.PhilippineAddressCatalog).
- *
- * Why a second copy
- *   The browser reads the hierarchy from public/locations/ph (served by Vite),
- *   which is not part of the Spring Boot jar. The server needs the same
- *   relationships to reject an address whose parts do not belong together (a
- *   province of another region, a city of another province, a district of
- *   another area), so the extract is written a second time, trimmed to the
- *   fields that check needs:
- *
- *   backend/src/main/resources/locations/ph-address-catalog.json
- *     country    "Philippines"
- *     countries  ISO 3166-1 list, taken from src/utils/countries.js (the same
- *                list the Country dropdown is built from)
- *     regions    [{ code, name, regionName }]
- *     provinces  [{ code, name, regionCode }]
- *     districts  [{ code, name, regionCode }]            (NCR only)
- *     cities     [{ code, name, regionCode, provinceCode, districtCode }]
- *
- *   Barangays are not included: the 42,046 records are only ever needed to fill
- *   one dropdown, and the client already loads them per region. The server
- *   therefore validates the parent chain down to the municipality / city and
- *   only requires the barangay to be present.
- *
- * Source of truth: the bundled dataset written by scripts/fetch-psgc-data.mjs,
- * so run this script after refreshing that one:
- *
- *     node scripts/fetch-psgc-data.mjs
- *     node scripts/build-backend-location-catalog.mjs
+ * Builds backend/src/main/resources/locations/ph-address-catalog.json for
+ * PhilippineAddressCatalog, which validates proposal address parent relationships
+ * server-side (the browser copy under public/locations/ph is not in the jar).
+ * Includes countries (from src/utils/countries.js), regions, provinces, districts
+ * and cities, but omits barangays since the client loads those per region.
+ * Run after refreshing the bundled dataset:
+ *   node scripts/fetch-psgc-data.mjs
+ *   node scripts/build-backend-location-catalog.mjs
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'

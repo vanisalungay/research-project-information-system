@@ -1,16 +1,10 @@
--- Migration: record the actual RPS endorsement timestamp
---
--- `submitted_at` is when the proponent submitted; `updated_at` keeps moving through every
--- later office. Neither is the RPS endorsement event, which is what the Endorsed
--- Proposals list orders by.
---
--- New endorsements are written by ProposalService when the proposal enters ENDORSED.
--- Existing rows are backfilled from the best recorded event available:
---   1. an ENDORSED transition in the status-history audit, then
---   2. the RPS review record (its creation is the review that accompanied endorsement),
---   3. last-known modification for legacy rows that predate both records.
--- The third fallback is only for history that cannot be reconstructed exactly; from this
--- migration onward the column is written at the event itself.
+-- Migration: record the actual RPS endorsement timestamp.
+-- submitted_at is the proponent submission and updated_at moves through later
+-- offices; neither is the RPS endorsement event used to order Endorsed Proposals.
+-- New endorsements are written by ProposalService on entering ENDORSED. Existing
+-- rows are backfilled in order: 1) ENDORSED status-history transition, 2) RPS
+-- review record, 3) updated_at only for legacy rows predating both; thereafter
+-- the column is written at the event itself.
 
 ALTER TABLE proposals
     ADD COLUMN IF NOT EXISTS endorsed_at TIMESTAMP WITHOUT TIME ZONE;

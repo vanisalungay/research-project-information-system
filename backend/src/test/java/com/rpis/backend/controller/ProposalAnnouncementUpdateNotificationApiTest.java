@@ -32,19 +32,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * HTTP-level integration test for the "Call for Proposals updated" notification: an
- * ORPS (RPS) Admin or Staff member edits an existing announcement through the real
- * {@code PUT /api/proposal-announcements/{id}} endpoint, and the eligible proponents can
- * then read the resulting notification through the very endpoint their notification page
- * already calls ({@code GET /api/notifications}).
- * <p>
- * The service-level test ({@code ProposalAnnouncementUpdateNotificationPostgresTest})
- * proves the trigger rules; this test proves the full request path - controller, security
- * filter chain, persisted announcement, persisted notification and the notification
- * listing API - including that ineligible accounts never see the notification and that a
- * {@code Scheduled} announcement is excluded from the new behaviour.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * HTTP-level test for the "Call for Proposals updated" notification through the real
+ * {@code PUT /api/proposal-announcements/{id}} and {@code GET /api/notifications} path:
+ * controller, security filter chain, persisted announcement/notification and recipient
+ * rules, including that ineligible accounts never see it and a Scheduled announcement is
+ * excluded. Service-level trigger rules live in
+ * {@code ProposalAnnouncementUpdateNotificationPostgresTest}. Runs against the isolated
+ * {@code rpis_test} database.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -112,14 +106,12 @@ class ProposalAnnouncementUpdateNotificationApiTest {
         return LocalDate.now().plusDays(days).toString();
     }
 
-    /** The exact payload shape the Proposal Announcements edit form sends. */
     private static String announcementBody(String name, String start, String end, String status) {
         return "{\"name\":\"" + name + "\",\"startDate\":\"" + start + "\",\"endDate\":\"" + end
                 + "\",\"status\":\"" + status + "\",\"priorityAgendas\":[],\"reminderIds\":[],"
                 + "\"additionalAnnouncement\":\"\"}";
     }
 
-    /** Creates an announcement through the real endpoint and returns its database id. */
     private Long createAnnouncement(String token, String name, String start, String end,
             String status) throws Exception {
         mockMvc.perform(post("/api/proposal-announcements")
@@ -131,12 +123,10 @@ class ProposalAnnouncementUpdateNotificationApiTest {
                 "SELECT id FROM proposal_announcements WHERE name = ?", Long.class, name);
     }
 
-    /** An ACTIVE announcement whose window contains today, i.e. shown as Open. */
     private Long createOpenAnnouncement(String name) throws Exception {
         return createAnnouncement(rpsAdminToken, name, daysFromToday(-1), daysFromToday(5), "ACTIVE");
     }
 
-    /** An ACTIVE announcement starting in the future, i.e. shown as Scheduled. */
     private Long createScheduledAnnouncement(String name) throws Exception {
         return createAnnouncement(rpsAdminToken, name, daysFromToday(10), daysFromToday(20), "ACTIVE");
     }
@@ -158,8 +148,6 @@ class ProposalAnnouncementUpdateNotificationApiTest {
         return notificationsOf(user).stream().anyMatch(n -> title.equals(n.getTitle()));
     }
 
-    // 1. Editing an Open call: the proponent reads the update notification from the
-    //    existing listing endpoint, and the announcement update itself still succeeds.
     @Test
     void editingAnOpenCallNotifiesTheProponentThroughTheExistingNotificationEndpoint()
             throws Exception {
@@ -194,14 +182,10 @@ class ProposalAnnouncementUpdateNotificationApiTest {
                         .value(hasItem(notNullValue())))
                 .andExpect(jsonPath("$[?(@.title == '" + EXTENDED_TITLE + "')].message")
                         .value(hasItem(containsString("Open Call"))))
-                // The reference the Proponent notification list navigates with: the exact
-                // announcement this notification was raised for.
                 .andExpect(jsonPath("$[?(@.title == '" + EXTENDED_TITLE + "')].proposalAnnouncementId")
                         .value(hasItem(id.intValue())));
     }
 
-    // 2. Closing an Open call keeps the specific "closed" notification, visible to the
-    //    proponent through the same endpoint.
     @Test
     void closingAnOpenCallNotifiesTheProponentThatTheCallWasClosed() throws Exception {
         Long id = createOpenAnnouncement("Closing Call");
@@ -216,8 +200,6 @@ class ProposalAnnouncementUpdateNotificationApiTest {
         assertFalse(hasNotification(proponent, UPDATE_TITLE));
     }
 
-    // 3. A Scheduled announcement is excluded from the new behaviour, even when the same
-    //    edit changes its deadline (and it becomes Open).
     @Test
     void editingAScheduledCallNotifiesNobody() throws Exception {
         Long id = createScheduledAnnouncement("Scheduled Call");
@@ -234,9 +216,6 @@ class ProposalAnnouncementUpdateNotificationApiTest {
                 .andExpect(jsonPath("$[*].title").value(not(hasItem(CLOSED_TITLE))));
     }
 
-
-    // 4. Recipient correctness at the API level: every approved proponent sees the update
-    //    notification exactly once, and staff / pending accounts never see it.
     @Test
     void onlyEligibleProponentsSeeTheUpdateNotification() throws Exception {
         Long id = createOpenAnnouncement("Shared Call");
@@ -260,8 +239,6 @@ class ProposalAnnouncementUpdateNotificationApiTest {
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
-    // 5. The update notification keeps the existing unread/read behaviour of the
-    //    notification API.
     @Test
     void theProponentCanMarkTheUpdateNotificationAsRead() throws Exception {
         Long id = createOpenAnnouncement("Readable Call");
@@ -287,16 +264,12 @@ class ProposalAnnouncementUpdateNotificationApiTest {
                         .value(hasItem(true)));
     }
 
-    // 6. The notification listing stays protected: it is never readable anonymously.
     @Test
     void theNotificationListingRequiresAuthentication() throws Exception {
         mockMvc.perform(get("/api/notifications"))
                 .andExpect(status().isForbidden());
     }
 
-    // 7. A deadline that is moved without being extended (brought forward) keeps the
-    //    general "submission deadline updated" title, so the extension wording is never
-    //    used for a shorter window.
     @Test
     void movingTheDeadlineEarlierKeepsTheGeneralDeadlineNotification() throws Exception {
         Long id = createAnnouncement(rpsAdminToken, "Shortened Call", daysFromToday(-1),

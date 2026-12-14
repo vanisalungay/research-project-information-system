@@ -1,9 +1,7 @@
 <template>
   <div class="auth-page">
-    <!-- Left: the shared, dark-navy MSU-Naawan branding panel. -->
     <AuthBrandingPanel />
 
-    <!-- Right: the sign-in form. -->
     <main class="auth-right">
       <div class="auth-form auth-form--signin">
         <header class="auth-header">
@@ -11,7 +9,6 @@
           <p class="auth-subtitle">Choose your role, then sign in to open your dashboard.</p>
         </header>
 
-        <!-- Role Selection Cards -->
         <div class="auth-roles" role="group" aria-label="Select your role">
           <button
             v-for="role in roles"
@@ -68,7 +65,6 @@
           </button>
         </div>
 
-        <!-- Error Message -->
         <div v-if="errorMessage" class="auth-error" role="alert">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10" />
@@ -78,7 +74,6 @@
           <span>{{ errorMessage }}</span>
         </div>
 
-        <!-- Inputs Form -->
         <form class="auth-form__fields" @submit.prevent="handleLogin">
           <div class="auth-field">
             <label for="email" class="auth-label">Email</label>
@@ -149,8 +144,7 @@ const router = useRouter()
 const email = ref('')
 const password = ref('')
 const errorMessage = ref('')
-// A UI state only: the submit handler and the store call are unchanged, but the button
-// cannot send a second sign-in request while the first one is in flight.
+// Prevent a second sign-in request while one is in flight.
 const submitting = ref(false)
 
 const roles = [
@@ -161,7 +155,7 @@ const roles = [
   { name: 'Dean', desc: 'College Endorsement', value: UserRole.DEAN, next: '/dean-dashboard' },
   { name: 'ORPS', desc: 'Technical & Admin', value: UserRole.RPS_STAFF, next: '/proponent-dashboard' },
   { name: 'OVCRIGE', desc: 'Research VC', value: UserRole.OVCRIGE, next: '/proponent-dashboard' },
-  { name: 'REC', desc: 'Evaluation Committee', value: UserRole.REC, next: '/proponent-dashboard' },
+  { name: 'REC', desc: 'Ethics Committee', value: UserRole.REC, next: '/proponent-dashboard' },
   { name: 'OVCAF', desc: 'Finance VC', value: UserRole.OVCAF, next: '/proponent-dashboard' },
   { name: 'Chancellor (OC)', desc: 'Chancellor Office', value: UserRole.OC, next: '/proponent-dashboard' },
 ]

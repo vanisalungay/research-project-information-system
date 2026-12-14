@@ -24,9 +24,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Historical notification rows are zone-less wall-clock values. The API must keep that
- * wall-clock part intact and append the configured offset; converting the stored value
- * would silently move every old notification by hours.
+ * Historical notification rows are zone-less wall-clock values: keep the wall-clock part
+ * intact and append the configured offset, since converting would shift old notifications.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

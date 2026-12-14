@@ -1,94 +1,71 @@
--- =============================================================================
 -- RPIS Migration NORM-04: proposal status foreign keys - rpis_db
--- =============================================================================
 -- Adds exactly three foreign keys:
+--   proposals.status                    -> proposal_statuses.code (fk_proposals_status)
+--   proposal_status_history.from_status -> proposal_statuses.code (fk_psh_from_status)
+--   proposal_status_history.to_status   -> proposal_statuses.code (fk_psh_to_status)
+-- All use ON DELETE RESTRICT / ON UPDATE NO ACTION / MATCH SIMPLE and are NOT
+-- DEFERRABLE. A status code is reference data: a code still used by a proposal or
+-- history row must not be deleted, and codes are not renamed by the application.
 --
---   proposals.status                     -> proposal_statuses.code
---        fk_proposals_status
---   proposal_status_history.from_status  -> proposal_statuses.code
---        fk_psh_from_status
---   proposal_status_history.to_status    -> proposal_statuses.code
---        fk_psh_to_status
+-- PREREQUISITE LOOKUP ROW:
+--   The backend persists a Proponent submission as literal 'FOR REVIEW'
+--   (ProposalStatus.toStoredStatus maps client 'SUBMITTED' to 'FOR REVIEW') and
+--   records that value in proposal_status_history. The status table seeded by
+--   migration-03 has legacy 'SUBMITTED' but not 'FOR REVIEW'; without a lookup row
+--   the new FKs would reject every new submission. Section 3 adds that ONE row,
+--   INSERT-only with ON CONFLICT (code) DO NOTHING, so existing lookup rows,
+--   proposals and history rows are never touched. 'SUBMITTED' stays as it is;
+--   existing proposals keep their stored values.
 --
--- All three use ON DELETE RESTRICT / ON UPDATE NO ACTION / MATCH SIMPLE and are
--- NOT DEFERRABLE. A status code is reference data: a code still used by a
--- proposal or by a history row must not be deleted, and codes are not renamed by
--- the application.
+-- EXISTING FOREIGN KEYS:
+--   Compared by ACTUAL DEFINITION, not name: referencing schema/table/column,
+--   referenced schema/table/column, ON DELETE, ON UPDATE, MATCH, deferrability,
+--   validation state.
+--   * One equivalent FK with matching definition: kept; renamed to the agreed
+--     NORM-04 name if needed (never dropped/recreated just for its name).
+--   * One equivalent FK with incompatible definition (e.g. ON DELETE CASCADE,
+--     ON UPDATE CASCADE, MATCH FULL, DEFERRABLE or NOT VALID): replaced.
+--   * More than one equivalent FK: explicit abort (will not drop duplicates it
+--     cannot safely restore).
+--   * FK on the same child column referencing a different parent: explicit abort.
+--   * A different constraint occupying the agreed name: explicit abort.
 --
--- PREREQUISITE LOOKUP ROW
---   The current backend persists a Proponent submission as the literal code
---   'FOR REVIEW' (ProposalStatus.toStoredStatus maps the client's 'SUBMITTED'
---   to 'FOR REVIEW'), and records that value in proposal_status_history. The
---   status table seeded by migration-03 contains the legacy 'SUBMITTED' spelling
---   but not 'FOR REVIEW'. Without a lookup row for the current spelling, the new
---   FKs would reject every new submission.
+-- ROLLBACK REGISTRY:
+--   Section 2 creates public.database_migration_rollback_log. Every constraint
+--   NORM-04 creates, renames or replaces - and every index it creates - is
+--   recorded there, including original name, definition and comment for replaced
+--   constraints. The rollback reads it to restore the pre-NORM-04 state exactly,
+--   then drops the registry.
 --
---   Section 3 therefore adds that ONE reference row. It is INSERT-only and uses
---   ON CONFLICT (code) DO NOTHING, so it never updates an existing lookup row and
---   never touches a proposal, a proposal status or a history row. 'SUBMITTED'
---   is left exactly as it is; existing proposals keep their stored values.
+-- INDEXES:
+--   Existing indexes accepted only when actual definition is a plain, valid,
+--   non-unique btree on the expected public table/column. A same-named index with
+--   a different definition is an explicit abort. Created indexes are recorded in
+--   the registry so rollback can remove them; pre-existing indexes are never
+--   dropped by rollback.
 --
--- EXISTING FOREIGN KEYS
---   An existing FK is compared by its ACTUAL DEFINITION, not by its name:
---   referencing schema/table/column, referenced schema/table/column, ON DELETE,
---   ON UPDATE, MATCH type, deferrability and validation state.
+-- WHAT THIS MIGRATION DOES NOT DO:
+--   * No proposal, history or lookup row is deleted, overwritten or changed.
+--   * No canonical status code is renamed or changed.
+--   * Does not touch user status, certification status, endorsement request status
+--     or quarterly report status; does not modify an existing migration.
 --
---   * Exactly one equivalent FK whose definition already matches is kept. If it
---     has a different name it is renamed to the agreed NORM-04 name, so a valid
---     constraint is never dropped and recreated merely because of its name.
---   * Exactly one equivalent FK whose definition is incompatible (for example
---     ON DELETE CASCADE, ON UPDATE CASCADE, MATCH FULL, DEFERRABLE or NOT VALID)
---     is replaced with the intended definition.
---   * More than one equivalent FK is an explicit abort: the migration will not
---     silently drop duplicates it cannot safely restore.
---   * A foreign key on the same child column that references a different parent
---     is an explicit abort (conflicting relationship).
---   * A different constraint already occupying the agreed name is an explicit
---     abort.
---
--- ROLLBACK REGISTRY
---   Section 2 creates public.database_migration_rollback_log, a small bookkeeping table.
---   Every constraint NORM-04 creates, renames or replaces - and every index it
---   creates - is recorded there, including the original name, definition and
---   comment for a replaced constraint. The rollback reads this table to restore
---   the pre-NORM-04 state exactly. The rollback drops the registry at the end.
---
--- INDEXES
---   Existing indexes are accepted only when their actual definition is a plain,
---   valid, non-unique btree on the expected public table and column. A same-named
---   index with a different definition is an explicit abort, never silently
---   accepted. An index NORM-04 creates is recorded in the registry so the
---   rollback can remove it; a pre-existing index is never dropped by rollback.
---
--- WHAT THIS MIGRATION DOES NOT DO
---   * It does not delete, overwrite or change any proposal, history or lookup row.
---   * It does not rename or change any canonical status code.
---   * It does not touch user status, certification status, endorsement request
---     status or quarterly report status.
---   * It does not modify an existing migration.
---
--- SAFETY
+-- SAFETY:
 --   * Additive only: one lookup row, one registry table, three constraints and
 --     the missing child indexes. No proposal/history row is rewritten.
 --   * Preconditions abort before any constraint/index DDL if a non-NULL status
---     value has no matching proposal_statuses.code. Existing data is verified,
---     never repaired.
---   * Idempotent: the lookup insert conflicts on the primary key, constraints are
---     detected by full relationship/definition, and indexes by name AND structure.
---     Re-running the file is a no-op.
+--     value has no matching proposal_statuses.code. Data is verified, never repaired.
+--   * Idempotent: lookup insert conflicts on PK, constraints detected by full
+--     relationship/definition, indexes by name AND structure. Re-running is a no-op.
 --
--- ORDER
---   Run after migration-03-db-audit-status-history.sql (creates the lookup and
---   history tables) and after migration-norm-03-fk-consolidation.sql. It does not
---   depend on any other NORM migration.
--- =============================================================================
+-- ORDER: run after migration-03-db-audit-status-history.sql (creates lookup and
+-- history tables) and after migration-norm-03-fk-consolidation.sql. No dependency
+-- on any other NORM migration.
 \set ON_ERROR_STOP on
 BEGIN;
 
--- ===========================================================================
 -- SECTION 1 - STRUCTURE PRECONDITIONS
 -- Abort with a readable message instead of a raw "relation does not exist".
--- ===========================================================================
 DO $norm04_tables$
 BEGIN
     IF to_regclass('public.proposal_statuses') IS NULL THEN
@@ -102,12 +79,10 @@ BEGIN
     END IF;
 END $norm04_tables$;
 
--- ===========================================================================
 -- SECTION 2 - ROLLBACK REGISTRY
--- Records exactly what NORM-04 created, renamed or replaced so the rollback can
--- restore the prior state. This table holds migration metadata only; it is
--- dropped by rollback-norm-04-proposal-status-fks.sql.
--- ===========================================================================
+-- Records what NORM-04 created, renamed or replaced so rollback can restore the
+-- prior state. Migration metadata only; dropped by
+-- rollback-norm-04-proposal-status-fks.sql.
 CREATE TABLE IF NOT EXISTS public.database_migration_rollback_log (
     id                  BIGSERIAL PRIMARY KEY,
     object_kind         VARCHAR(10) NOT NULL
@@ -125,27 +100,21 @@ CREATE TABLE IF NOT EXISTS public.database_migration_rollback_log (
         UNIQUE (object_kind, child_table, agreed_name)
 );
 
--- ===========================================================================
--- SECTION 3 - THE CURRENT APPLICATION SPELLING MUST BE A VALID CODE
--- Same stage as SUBMITTED: "For RPS Review" (the label every screen shows for
--- both spellings). order 20 keeps it beside the legacy code; bucket submitted.
--- ON CONFLICT DO NOTHING means an existing row - including one an operator has
--- already added with different descriptive text - is left untouched.
--- ===========================================================================
+-- SECTION 3 - CURRENT APPLICATION SPELLING MUST BE A VALID CODE
+-- Same stage as SUBMITTED: "For RPS Review" (label shown for both spellings).
+-- order 20 keeps it beside the legacy code; bucket submitted. ON CONFLICT DO
+-- NOTHING leaves an existing row (even with different descriptive text) untouched.
 INSERT INTO public.proposal_statuses (code, stage_label, stage_order, bucket, active, notes)
 VALUES
     ('FOR REVIEW', 'For RPS Review', 20, 'submitted', TRUE,
      'Current application spelling of the legacy SUBMITTED state. Added by NORM-04 so the proposal status foreign keys accept new submissions.')
 ON CONFLICT (code) DO NOTHING;
 
--- ===========================================================================
 -- SECTION 4 - DATA PRECONDITION
--- Every NON-NULL value in the three columns must already resolve to a lookup
--- code before a constraint is added. The migration never repairs data: if this
--- aborts, an owner must decide what the unmatched value should be, and no
--- constraint, index or row has been changed (the transaction rolls back).
--- NULL is allowed by all three relationships and is not counted here.
--- ===========================================================================
+-- Every NON-NULL value in the three columns must resolve to a lookup code before
+-- a constraint is added. Data is never repaired: if this aborts, an owner must
+-- decide the unmatched value, and nothing was changed (transaction rolls back).
+-- NULL is allowed by all three relationships and not counted here.
 DO $norm04_guard$
 DECLARE
     r   record;
@@ -176,24 +145,16 @@ BEGIN
     RAISE NOTICE 'NORM-04 preconditions OK: every non-NULL status value resolves to proposal_statuses.code.';
 END $norm04_guard$;
 
--- ===========================================================================
 -- SECTION 5 - THE THREE FOREIGN KEYS
--- Detection is by relationship AND full definition:
---   child schema/table/column, parent schema/table/column,
---   ON DELETE = RESTRICT, ON UPDATE = NO ACTION, MATCH = SIMPLE,
---   NOT DEFERRABLE, validated.
---
--- Actions:
---   0 equivalent FKs  -> create the agreed constraint (recorded as 'created').
---   1 equivalent FK, definition matches, agreed name -> keep (no record).
---   1 equivalent FK, definition matches, other name  -> rename (recorded as
---                                                       'renamed').
---   1 equivalent FK, definition differs              -> replace (recorded as
---                                                       'replaced', with the
---                                                       original name/definition
---                                                       so rollback can restore).
---   >1 equivalent FKs                                -> explicit abort.
--- ===========================================================================
+-- Detection by relationship AND full definition (child/parent schema/table/column,
+-- ON DELETE RESTRICT, ON UPDATE NO ACTION, MATCH SIMPLE, NOT DEFERRABLE,
+-- validated).
+--   0 equivalent FKs -> create agreed constraint (recorded 'created').
+--   1 equivalent FK, matching definition, agreed name -> keep (no record).
+--   1 equivalent FK, matching definition, other name  -> rename ('renamed').
+--   1 equivalent FK, definition differs -> replace ('replaced', recording original
+--       name/definition so rollback can restore).
+--   >1 equivalent FKs -> explicit abort.
 DO $norm04_fks$
 DECLARE
     e                 record;
@@ -375,19 +336,16 @@ BEGIN
     END LOOP;
 END $norm04_fks$;
 
--- ===========================================================================
 -- SECTION 6 - CHILD-COLUMN INDEXES
--- PostgreSQL does not index a foreign key's child columns automatically. Each
--- existing index is accepted only if its ACTUAL definition is a plain btree on
--- the expected public table and column: same table, single key column, not
--- partial, not an expression, valid, non-unique. A same-named index with any
--- other definition is an explicit abort.
---
--- At the current table sizes (29 proposals / 35 history rows) a plain CREATE
--- INDEX is instant. On a large production table, build them separately with
--- CREATE INDEX CONCURRENTLY before applying this file; the verified-existence
--- branch then keeps them and records nothing.
--- ===========================================================================
+-- PostgreSQL does not index FK child columns automatically. An existing index is
+-- accepted only if its ACTUAL definition is a plain btree on the expected public
+-- table and column: same table, single key column, not partial, not expression,
+-- valid, non-unique. A same-named index with another definition is an explicit
+-- abort.
+-- At current sizes (29 proposals / 35 history rows) plain CREATE INDEX is instant.
+-- On a large production table, build them separately with CREATE INDEX
+-- CONCURRENTLY first; the verified-existence branch then keeps them and records
+-- nothing.
 DO $norm04_indexes$
 DECLARE
     e          record;
@@ -458,12 +416,10 @@ END $norm04_indexes$;
 
 COMMIT;
 
--- ===========================================================================
 -- VERIFICATION (read-only, after COMMIT)
--- ===========================================================================
 
--- 1) The three relationships, exactly as the database enforces them. The parent
---    schema is checked explicitly, not inferred from the table name.
+-- 1) The three relationships as the database enforces them; the parent schema is
+--    checked explicitly, not inferred from the table name.
 SELECT tn.nspname            AS child_schema,
        t.relname             AS child_table,
        a.attname             AS child_column,

@@ -1,15 +1,8 @@
 /**
- * ovcafFinancialValidationUi.test.js
- * ---------------------------------------------------------------------------
- * Guards the OVCAF financial-validation form:
- *  - Submit starts disabled and only enables for a complete checklist (approval)
- *    or written remarks (return/rejection);
- *  - the remaining checklist items are explained;
- *  - the decision is view-only once the project is Implementation Approved;
- *  - return/rejection copy states the ORPS hand-off;
- *  - no emoji remains in the page.
- *
- * Run with: npm test
+ * OVCAF financial-validation form source-text checks: Submit stays disabled until the
+ * chosen decision is complete (full checklist for approval, remarks for return), missing
+ * checklist items are explained, the decision locks at Implementation Approved,
+ * return/rejection copy states the ORPS hand-off, and no emoji remains.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

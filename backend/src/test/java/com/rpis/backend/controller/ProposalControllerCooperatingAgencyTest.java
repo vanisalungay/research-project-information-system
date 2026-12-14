@@ -45,14 +45,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * HTTP-level test for {@code POST /api/proposals} with the Create Proposal form's
- * cooperating agency checklist: the JSON the form sends carries the ids of the
- * agencies selected from the shared directory, the selection is handed to the
- * directory service (never stored as free text) and the text column every existing
- * screen reads is derived from the resolved names.
- * <p>
- * Uses the real controller + service with mocked repositories, so no database and no
- * credentials are involved.
+ * HTTP-level test for {@code POST /api/proposals} with the cooperating agency
+ * checklist: selected agencies are resolved through the directory service (never
+ * stored as free text), and the text column existing screens read is derived from the
+ * resolved names.
  */
 class ProposalControllerCooperatingAgencyTest {
 

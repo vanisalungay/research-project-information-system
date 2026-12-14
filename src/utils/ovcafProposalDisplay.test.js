@@ -1,16 +1,8 @@
 /**
- * ovcafProposalDisplay.test.js
- * ---------------------------------------------------------------------------
- * The OVCAF proposal card used to show a "Proposed Budget" amount and a "Funding Source"
- * - values that came from the legacy amount table (always ₱0/"Not specified" for proposals
- * created since section 25 became a file upload). OVCAF must instead see the actual
- * uploaded Line-Item Budget document, and the proponent must be the name typed into the
- * proposal form, not the generic login account.
- *
- * The pages are validated at the source level, the technique the other guard tests use,
- * because they import Vite `?inline` assets that Node cannot resolve.
- *
- * Run with: npm test
+ * OVCAF proposal views must show the uploaded Line-Item Budget document and the Project
+ * Leader typed on the form, not the legacy Proposed Budget/Funding Source values (always
+ * ₱0/"Not specified" after section 25 became a file upload) or the generic login account.
+ * Scanned as source because Vite `?inline` imports cannot resolve in Node.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

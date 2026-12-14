@@ -1,6 +1,5 @@
 <template>
   <div class="revision-page">
-    <!-- HEADER -->
     <header class="page-header">
       <div class="header-left">
         <BackButton fallback="/revisions" />
@@ -11,13 +10,11 @@
       </div>
     </header>
 
-    <!-- REVISION DEADLINE -->
     <div v-if="revisionDeadline" class="deadline-banner" :style="deadlineStyle">
       <strong>Revision Deadline:</strong> {{ formatDeadline(revisionDeadline) }}
       <span v-if="isPastDeadline"> (deadline passed)</span>
     </div>
 
-    <!-- DEADLINE PASSED NOTICE -->
     <div v-if="isPastDeadline" class="error-banner">
       <svg class="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="10"></circle>
@@ -27,7 +24,6 @@
       <span>The revision deadline has passed. Revision submission is no longer available.</span>
     </div>
 
-    <!-- ERROR MESSAGE -->
     <div v-if="error" class="error-banner">
       <svg class="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="10"></circle>
@@ -37,7 +33,6 @@
       <span>{{ error }}</span>
     </div>
 
-    <!-- SUCCESS MESSAGE -->
     <div v-if="successMessage" class="success-banner">
       <svg class="success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
@@ -46,7 +41,6 @@
       <span>{{ successMessage }}</span>
     </div>
 
-    <!-- SECTION REMARKS SUMMARY -->
     <div v-if="flaggedSections.length > 0" class="remarks-summary">
       <div class="remarks-summary-head">
         <span class="remarks-summary-count">{{ flaggedSections.length }}</span>
@@ -76,19 +70,15 @@
 
     <p v-if="remarksError" class="remarks-error">{{ remarksError }}</p>
 
-    <!-- LOADING STATE -->
     <div v-if="loading" class="loading-state">
       <div class="spinner"></div>
       <p>Loading proposal details...</p>
     </div>
 
-    <!-- REVISION FORM -->
     <template v-else-if="proposalId">
       <div class="content-grid">
-        <!-- LEFT COLUMN -->
         <div class="main-content">
           <div class="modal-body">
-            <!-- 1. Project Profile -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">01</span>
@@ -163,7 +153,6 @@
               </div>
             </section>
 
-            <!-- 2. Cooperating Agency/ies -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">02</span>
@@ -183,7 +172,6 @@
               </div>
             </section>
 
-            <!-- 3. Sites of Implementation -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">03</span>
@@ -230,7 +218,6 @@
               </div>
             </section>
 
-            <!-- 4. Type of Research -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">04</span>
@@ -258,8 +245,7 @@
               </div>
             </section>
 
-            <!-- 5. Priority Agenda. The framework heading and the agenda list are master
-                 data configured by an administrator, so they are read from the backend. -->
+            <!-- Priority agenda heading and list are administrator-managed backend master data. -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">05</span>
@@ -305,7 +291,6 @@
               </div>
             </section>
 
-            <!-- 6–9: Text Sections -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">06</span>
@@ -366,7 +351,6 @@
               </div>
             </section>
 
-            <!-- 10. INTRODUCTION -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">10</span>
@@ -401,7 +385,6 @@
               </div>
             </section>
 
-            <!-- 11. Review of Literature -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">11</span>
@@ -439,7 +422,6 @@
               </div>
             </section>
 
-            <!-- 12. Methodology -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">12</span>
@@ -453,7 +435,6 @@
               </div>
             </section>
 
-            <!-- 13. Technology Roadmap -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">13</span>
@@ -481,7 +462,6 @@
               </div>
             </section>
 
-            <!-- 14–16: Outputs, Outcomes, Impacts -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">14</span>
@@ -528,7 +508,6 @@
               </div>
             </section>
 
-            <!-- 17. Target Beneficiaries -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">17</span>
@@ -542,7 +521,6 @@
               </div>
             </section>
 
-            <!-- 18. Sustainability Plan -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">18</span>
@@ -556,7 +534,6 @@
               </div>
             </section>
 
-            <!-- 19. GAD Score -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">19</span>
@@ -583,7 +560,6 @@
               </div>
             </section>
 
-            <!-- 20. Limitations -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">20</span>
@@ -597,7 +573,6 @@
               </div>
             </section>
 
-            <!-- 21. Risk Management Plan (structured table) -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">21</span>
@@ -617,7 +592,6 @@
               </div>
             </section>
 
-            <!-- 22. Logical Framework -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">22</span>
@@ -652,7 +626,6 @@
               </div>
             </section>
 
-            <!-- 23. Literature Cited -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">23</span>
@@ -666,7 +639,6 @@
               </div>
             </section>
 
-            <!-- 24. Personnel -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">24</span>
@@ -714,7 +686,6 @@
               </div>
             </section>
 
-            <!-- 25. Budget -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">25</span>
@@ -753,7 +724,6 @@
               </div>
             </section>
 
-            <!-- 26. Other Projects -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">26</span>
@@ -796,7 +766,6 @@
               </div>
             </section>
 
-            <!-- 27. Other Supporting Documents -->
             <section class="form-section">
               <div class="section-header">
                 <span class="section-number">27</span>
@@ -810,7 +779,6 @@
           </div>
         </div>
 
-        <!-- SIDEBAR -->
         <aside class="sidebar">
           <div class="sidebar-card">
             <h3>Revision Information</h3>
@@ -936,9 +904,8 @@ import { PROPOSAL_SECTIONS, activeRemarksBySection, previousRounds, sectionLabel
 import { buildFieldRemarkIndex } from '@/utils/proposalFields'
 import { joinAgencyNames, normalizeSelectedIds } from '@/utils/cooperatingAgencies'
 import { formatPersonName } from '@/utils/personName'
-// Section 21: the structured Risk Management Plan (one row per identified risk with its
-// likelihood, impact and mitigation measure) and the rule that keeps an incomplete row out
-// of a resubmission. A proposal saved before the table existed keeps its single-text plan.
+// Section 21: structured Risk Management Plan; incomplete rows block resubmission, while a
+// proposal saved before the table keeps its single-text plan.
 import {
   blankRiskEntry,
   ensureRiskRows,
@@ -948,8 +915,7 @@ import {
   riskEntriesPayload,
   validateRiskPlan
 } from '@/utils/riskManagement'
-// Section 24: the "% Time Devoted" column accepts a number only (the % symbol is shown
-// beside the field) and is normalized to a value between 0 and 100.
+// Section 24: "% Time Devoted" is numeric only and normalized to 0–100.
 import {
   TIME_DEVOTED_CLAMPED_NOTICE,
   TIME_DEVOTED_HINT,
@@ -959,8 +925,7 @@ import {
   timeDevotedPayload,
   validateTimeDevotedRows
 } from '@/utils/personnelTime'
-// Section 05: the framework heading and the agenda list are administrator-managed
-// master data read from the backend (see the Priority Agendas admin page).
+// Section 05: framework heading and agenda list are administrator-managed backend master data.
 import { usePriorityAgenda } from '@/composables/usePriorityAgenda'
 import { agendaPayload, mergeAgendaState } from '@/utils/priorityAgendas'
 
@@ -980,10 +945,7 @@ const documentId = ref('')
 const revisionNumber = ref(0)
 const revisionDeadline = ref<string | null>(null)
 
-// ===== Reviewer remarks per proposal section =====
-// Remarks are loaded from the backend (GET /api/proposals/{id}/section-remarks) and
-// rendered beside the section they belong to. They are stored in their own table, so
-// editing and resubmitting this proposal never clears them.
+// Remarks come from the backend and live in their own table, so resubmitting never clears them.
 const sectionRemarks = ref<any>(null)
 const remarksLoading = ref(false)
 const remarksError = ref('')
@@ -1061,9 +1023,7 @@ const proposal = ref({
   end_date: '',
   department: '',
   address: '',
-  // Section 02: the free text a proposal saved before the checklist carries, plus the
-  // ids of the agencies selected from the shared directory and their names (used for
-  // the legacy text column).
+  // Section 02: legacy free text plus directory ids/names used to derive the legacy text column.
   cooperating_agencies: '',
   cooperating_agency_ids: [] as number[],
   cooperating_agency_names: [] as string[],
@@ -1084,8 +1044,7 @@ const proposal = ref({
   target_beneficiaries: '',
   sustainability_plan: '',
   limitations: '',
-  // Section 21: the structured Risk Management Plan (one row per identified risk). A
-  // proposal that predates the table keeps its single text in `risks_assumptions`.
+  // Section 21 structured rows; pre-table proposals keep their single text in `risks_assumptions`.
   risk_management: [] as {
     identifiedRisks: string
     likelihood: string
@@ -1116,15 +1075,12 @@ const proposal = ref({
   personnel_requirements: [],
   other_projects: [],
 
-  // Section 05: populated from the Priority Agenda master data (see resetAgendaState).
+  // Section 05: populated from Priority Agenda master data (see resetAgendaState).
   priority_agendas: {}
 })
 
-/* ===== SECTION 21: RISK MANAGEMENT PLAN =====
-   The plan is a table now (see RiskManagementTable.vue): one row per identified risk with
-   its likelihood, its impact and its mitigation measure. The rows live in the same
-   proposal ref as every other section. The single-text plan below is kept for a proposal
-   that was saved before the table existed. */
+/* Section 21 rows live in the proposal ref; the single-text plan is kept for proposals
+   saved before the table existed. */
 const riskValidationShown = ref(false)
 const riskError = ref('')
 
@@ -1135,10 +1091,8 @@ const legacyRiskPlan = computed(() => {
   return isBlankText(proposal.value.risks_assumptions) ? '' : proposal.value.risks_assumptions
 })
 
-/* ===== SECTION 24: "% TIME DEVOTED" =====
-   The proponent types a number only; the % symbol is shown beside the field. Every
-   keystroke is sanitized (letters, a typed "%" and a minus sign are dropped) and a value
-   above 100 is capped at 100 with a note saying why. */
+/* Section 24: number only (% symbol is shown beside the field); input is sanitized and
+   values above 100 are capped with a notice. */
 const timeDevotedNotice = ref('')
 
 const onTimeDevotedInput = (row, event) => {
@@ -1153,10 +1107,6 @@ const timeDevotedErrors = computed(() => validateTimeDevotedRows(proposal.value.
 
 const timeDevotedErrorFor = (index) => timeDevotedErrors.value[index] || ''
 
-/* The repeated rows of the revision form (Logical Framework, Personnel, Other Projects)
-   were addressed by the template but the two helpers themselves were never defined, so
-   "+ Add Row" and the remove button did nothing. They are defined here, next to the rows
-   they operate on. */
 const ROW_TEMPLATES = {
   logical_framework: () => ({ outcome_indicator: '', output_indicator: '' }),
   personnel_requirements: () => ({ position: '', effort: '', responsibilities: '' }),
@@ -1185,10 +1135,8 @@ const addSite = () => {
   })
 }
 
-/* ===== PRIORITY AGENDA (section 05) =====
-   The framework heading and the agenda checkboxes come from the Priority Agenda master
-   data an administrator maintains on the Priority Agendas page - never a hard-coded
-   list. A failed load shows an error and never falls back to built-in agendas. */
+/* Section 05: heading and agendas come from administrator master data; a failed load
+   shows an error and never falls back to built-in agendas. */
 const {
   agendaPrograms,
   agendaLabel,
@@ -1200,7 +1148,6 @@ const {
 /** True while the agenda of this key is checked (false when it is not rendered at all). */
 const isAgendaSelected = (key) => Boolean(proposal.value.priority_agendas?.[key]?.selected)
 
-/** Checks / unchecks one agenda, creating its entry when it is missing. */
 const toggleAgenda = (key, checked) => {
   if (!proposal.value.priority_agendas[key]) {
     proposal.value.priority_agendas[key] = { selected: false, value: '' }
@@ -1209,9 +1156,8 @@ const toggleAgenda = (key, checked) => {
 }
 
 /**
- * The selections saved on this proposal whose framework is no longer offered. They stay
- * in the submitted payload (history is never silently rewritten) but are shown
- * read-only, because an inactive agenda must not be selectable for a new submission.
+ * Saved selections whose framework is no longer offered: kept in the payload (history is
+ * never silently rewritten) but shown read-only.
  */
 const historicalAgendas = computed(() => {
   const activeKeys = new Set(agendaPrograms.value.map((program) => program.key))
@@ -1262,12 +1208,10 @@ const fetchProposal = async () => {
     const res = await api.get(`/api/proposals/${proposalId.value}`)
     const data = res.data
 
-    // Set document ID and revision number from API response
     documentId.value = data.documentId || ''
     revisionNumber.value = data.revisionNumber || 0
     revisionDeadline.value = data.revisionDeadline || null
 
-    // Map API response (camelCase) to form model (snake_case)
     proposal.value = {
       program_title: data.programTitle || '',
       project_title: data.projectTitle || '',
@@ -1278,9 +1222,7 @@ const fetchProposal = async () => {
       end_date: data.endDate || '',
       department: data.college || '',
       address: data.address || '',
-      // Section 02: the free text of a proposal saved before the checklist is kept
-      // (the checklist shows it until the agencies are selected); the saved selection
-      // itself is restored by the checklist from the proposal's own endpoint.
+      // Section 02: legacy free text is kept; saved selections are restored by the checklist.
       cooperating_agencies: data.cooperatingAgencies || '',
       cooperating_agency_ids: [] as number[],
       cooperating_agency_names: [] as string[],
@@ -1361,11 +1303,9 @@ const fetchProposal = async () => {
           }))
           : [],
 
-      // Section 05: rebuilt below, once the active configuration is merged with the
-      // proposal's own saved rows (so an agenda of an older framework is preserved).
+      // Section 05: rebuilt below by merging saved rows with active configuration.
       priority_agendas: {}
     }
-    // Section 05: merge the proposal's saved rows with the active configuration.
     resetAgendaState(data.priorityAgendas)
   } catch (err) {
     console.error(err)
@@ -1376,10 +1316,8 @@ const fetchProposal = async () => {
 }
 
 /**
- * The ProposalRequest payload for this revision. `status` decides what the save does:
- * 'SUBMITTED' resubmits the revision, while null keeps the proposal in its current
- * revision state and only stores the edits (Save Draft). The backend applies the same
- * rule: a save without a submission status never advances the revision.
+ * `status`: 'SUBMITTED' resubmits, null only stores edits (Save Draft); the backend
+ * never advances the revision without a submission status.
  */
 const buildRevisionPayload = (status, proponentId) => {
   const data = proposal.value || {}
@@ -1394,9 +1332,8 @@ const buildRevisionPayload = (status, proponentId) => {
     endDate: data.end_date || '',
     college: data.department || '',
     address: data.address || '',
-    // Section 02: the checklist selection travels as directory ids and the legacy text
-    // column is derived from the selected names (the backend derives it from the ids
-    // again, so the text and the relation can never drift apart).
+    // Section 02: send directory ids plus derived legacy text (backend re-derives from ids
+    // so text and relation cannot drift apart).
     cooperatingAgencies: joinAgencyNames(data.cooperating_agency_names) || data.cooperating_agencies || '',
     cooperatingAgencyIds: normalizeSelectedIds(data.cooperating_agency_ids),
     reviewFileName: data.review_of_literature_file?.name || '',
@@ -1422,9 +1359,8 @@ const buildRevisionPayload = (status, proponentId) => {
     beneficiaries: data.target_beneficiaries || '',
     sustainability: data.sustainability_plan || '',
     risks: data.risks_assumptions || '',
-    // Section 21: the structured Risk Management Plan of this resubmission. The legacy text
-    // above is kept (the backend derives it from these entries when they exist, and leaves
-    // a hand-written plan alone when they do not).
+    // Section 21: backend derives legacy text from entries when present, else keeps the
+    // hand-written plan.
     riskManagement: riskEntriesPayload(data.risk_management),
     otherProjectsNumber: data.other_projects_number || '',
     status,
@@ -1436,8 +1372,8 @@ const buildRevisionPayload = (status, proponentId) => {
       municipality: s.municipality || '',
       barangay: s.barangay || ''
     })),
-    // Section 05: every rendered agenda is sent (selected or not); the backend validates
-    // each key against the active master data.
+    // Section 05: every rendered agenda is sent (selected or not); backend validates each
+    // key against active master data.
     priorityAgenda: agendaPayload(data.priority_agendas),
     logFrame: (data.logical_framework || []).map(lf => ({
       outcome: lf.outcome_indicator || '',
@@ -1472,9 +1408,8 @@ const submitRevision = async () => {
     return
   }
 
-  // Section 21: the same rule the Create Proposal form applies - every risk entry the
-  // proponent started must be complete. A plan that is only the single text of a proposal
-  // saved before the table existed stays valid, so an older record is never blocked.
+  // Section 21: every started risk entry must be complete, but a legacy single-text plan
+  // stays valid so older records are never blocked.
   const riskPlan = validateRiskPlan(proposal.value.risk_management, {
     legacyText: proposal.value.risks_assumptions
   })
@@ -1487,9 +1422,8 @@ const submitRevision = async () => {
   riskValidationShown.value = false
   riskError.value = ''
 
-  // Section 24: "% Time Devoted" is a percentage - it must be a number between 0 and
-  // 100. The field only accepts a number, so this catches a legacy value (e.g. prose
-  // saved before the field was numeric) before the proposal is resubmitted.
+  // Section 24: must be a number between 0 and 100; catches legacy non-numeric values
+  // before resubmission.
   const personnelTime = validateTimeDevotedRows(proposal.value.personnel_requirements)
   if (!personnelTime.valid) {
     error.value = personnelTime.message
@@ -1513,7 +1447,6 @@ const submitRevision = async () => {
   error.value = ''
   successMessage.value = ''
 
-  // Build payload matching ProposalRequest DTO (camelCase)
   const payload = buildRevisionPayload('SUBMITTED', proponentId)
 
   try {
@@ -1533,10 +1466,8 @@ const submitRevision = async () => {
 }
 
 /**
- * Stores the current edits without resubmitting the revision. The payload carries no
- * submission status, so the backend keeps the proposal in its revision state and only
- * saves the fields: the proponent can come back, keep editing, and submit later.
- * A draft is still allowed after the deadline (only the final submission is not).
+ * Saves edits without resubmitting: no status means the backend keeps the revision state.
+ * Drafts are still allowed after the deadline (only final submission is not).
  */
 const saveDraft = async () => {
   if (!proposalId.value) {
@@ -1579,7 +1510,6 @@ const goBack = () => {
 onMounted(() => {
   fetchProposal()
   fetchSectionRemarks()
-  // Section 05: the framework heading and the agenda list come from the master data.
   loadAgendaConfig()
 })
 </script>
@@ -1591,7 +1521,6 @@ onMounted(() => {
   min-height: 100%;
 }
 
-/* HEADER */
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -1619,7 +1548,6 @@ onMounted(() => {
   margin: 0;
 }
 
-/* ERROR & SUCCESS BANNERS */
 .error-banner,
 .success-banner {
   display: flex;
@@ -1650,7 +1578,6 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
-/* LOADING STATE */
 .loading-state {
   display: flex;
   flex-direction: column;
@@ -1675,7 +1602,6 @@ onMounted(() => {
   }
 }
 
-/* CONTENT GRID */
 .content-grid {
   display: grid;
   grid-template-columns: 1fr 320px;
@@ -1688,7 +1614,6 @@ onMounted(() => {
   gap: 20px;
 }
 
-/* CONTENT CARD */
 .content-card {
   background: #fff;
   border-radius: 12px;
@@ -1730,7 +1655,6 @@ onMounted(() => {
   padding: 20px;
 }
 
-/* INFO GRID */
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1776,7 +1700,6 @@ onMounted(() => {
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
 }
 
-/* FORM GROUP */
 .form-group {
   margin-bottom: 20px;
 }
@@ -1860,7 +1783,6 @@ onMounted(() => {
   vertical-align: middle;
 }
 
-/* SIDEBAR */
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -1883,7 +1805,6 @@ onMounted(() => {
   letter-spacing: var(--ui-tracking-caps);
 }
 
-/* INFO LIST */
 .info-list {
   display: flex;
   flex-direction: column;
@@ -1918,7 +1839,6 @@ onMounted(() => {
   font-weight: var(--ui-weight-semibold);
 }
 
-/* INSTRUCTIONS */
 .instructions-list {
   list-style: none;
   padding: 0;
@@ -1942,7 +1862,6 @@ onMounted(() => {
   font-weight: var(--ui-weight-bold);
 }
 
-/* ACTION CARD */
 .action-card {
   display: flex;
   flex-direction: column;
@@ -1967,7 +1886,6 @@ onMounted(() => {
   cursor: not-allowed;
 }
 
-/* NO PROPOSAL MESSAGE */
 .no-proposal-message {
   display: flex;
   flex-direction: column;
@@ -1991,7 +1909,6 @@ onMounted(() => {
   cursor: pointer;
 }
 
-/* RESPONSIVE */
 @media (max-width: 1024px) {
   .content-grid {
     grid-template-columns: 1fr;
@@ -2014,11 +1931,6 @@ onMounted(() => {
   }
 }
 
-/* =========================
-   ADDITIONAL FORM STYLES
-========================= */
-
-/* ===== SECTION REMARKS ===== */
 .remarks-summary {
   background: #fffbeb;
   border: 1px solid #fcd34d;
@@ -2312,10 +2224,6 @@ onMounted(() => {
   color: var(--ui-text-muted);
 }
 
-/* =========================
-   TABLES
-========================= */
-
 .table-wrapper {
   overflow-x: auto;
 }
@@ -2354,10 +2262,6 @@ onMounted(() => {
   font-weight: var(--ui-weight-semibold);
   width: 50px;
 }
-
-/* =========================
-   BUTTONS
-========================= */
 
 /* Layout only; the action colours come from assets/actions.css. */
 .btn-add {
@@ -2403,10 +2307,6 @@ onMounted(() => {
   cursor: pointer;
   font-size: var(--ui-control-font-lg);
 }
-
-/* =========================
-   FILE UPLOAD
-========================= */
 
 .file-upload {
   display: flex;
@@ -2455,10 +2355,6 @@ onMounted(() => {
   border-radius: 8px;
   padding: 12px 16px;
 }
-
-/* =========================
-   RADIO CARDS
-========================= */
 
 .radio-group {
   display: flex;
@@ -2626,20 +2522,12 @@ onMounted(() => {
   font-size: var(--ui-field-font);
 }
 
-/* =========================
-   BUDGET
-========================= */
-
 .budget-actions {
   display: flex;
   gap: 16px;
   flex-wrap: wrap;
   align-items: center;
 }
-
-/* =========================
-   RESPONSIVE
-========================= */
 
 @media (max-width: 768px) {
 
@@ -2668,9 +2556,8 @@ onMounted(() => {
     align-items: stretch;
   }
 }
-/* ===== SECTION 21: RISK MANAGEMENT PLAN =====
-   A proposal saved before the table existed keeps its single-text plan: it is shown,
-   never lost, and is replaced only when the proponent adds structured entries. */
+/* A proposal saved before the risk table existed keeps its single-text plan: shown, never
+   lost, and replaced only when the proponent adds structured entries. */
 .risk-legacy-note {
   margin: 14px 0 0;
   padding: 10px 14px;
@@ -2689,8 +2576,7 @@ onMounted(() => {
   color: #1e293b;
 }
 
-/* ===== SECTION 24: "% TIME DEVOTED" =====
-   A number field with the % symbol shown beside it: the symbol is never typed, and the
+/* A number field with the % symbol shown beside it: the symbol is never typed, and the
    value stays a plain number between 0 and 100. */
 .percent-cell {
   min-width: 130px;

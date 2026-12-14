@@ -6,7 +6,6 @@
 
     <p class="subtitle">Proposal ID #1</p>
 
-    <!-- 1. Project Profile -->
     <section>
       <h2>(1) PROJECT PROFILE</h2>
       <p><strong>Program Title:</strong> Community-Based Water Sustainability Program</p>
@@ -26,13 +25,11 @@
       </p>
     </section>
 
-    <!-- 2. Cooperating Agencies -->
     <section>
       <h2>(2) COOPERATING AGENCY / IES</h2>
       <p>Local Government Unit of Marawi City; Department of Health – Region X</p>
     </section>
 
-    <!-- 3. Sites of Implementation -->
     <section>
       <h2>(3) SITE(S) OF IMPLEMENTATION</h2>
       <table>
@@ -61,13 +58,11 @@
       </table>
     </section>
 
-    <!-- 4. Type of Research -->
     <section>
       <h2>(4) TYPE OF RESEARCH</h2>
       <p>Applied</p>
     </section>
 
-    <!-- 5. Priority Agenda -->
     <section>
       <h2>(5) PRIORITY AGENDA</h2>
       <ul>
@@ -76,7 +71,6 @@
       </ul>
     </section>
 
-    <!-- 6–9 -->
     <section>
       <h2>(6) INNOVATION GOALS</h2>
       <p>Introduce cost-effective water filtration systems in rural communities.</p>
@@ -98,7 +92,6 @@
       </p>
     </section>
 
-    <!-- 10. Introduction -->
     <section>
       <h2>(10) INTRODUCTION</h2>
       <h3>10.1 Rationale / Significance</h3>
@@ -124,7 +117,6 @@
       </p>
     </section>
 
-    <!-- 11. Review of Literature -->
     <section>
       <h2>(11) REVIEW OF LITERATURE</h2>
       <p>
@@ -133,7 +125,6 @@
       </p>
     </section>
 
-    <!-- 12. Methodology -->
     <section>
       <h2>(12) METHODOLOGY</h2>
       <p>
@@ -142,7 +133,6 @@
       </p>
     </section>
 
-    <!-- 13–27 Simplified for brevity -->
     <section>
       <h2>(13) TECHNOLOGY ROADMAP</h2>
       <p>Prototype development → Pilot deployment → Scaling</p>
@@ -232,7 +222,6 @@
 </template>
 
 <script setup>
-// This component is read-only, no props or reactive data needed.
 import BackButton from '@/components/BackButton.vue'
 </script>
 

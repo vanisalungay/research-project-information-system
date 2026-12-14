@@ -32,14 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PostgreSQL-backed tests for the two new features, exercising real
- * persistence:
- * duplicating a rejected proposal must produce a fully independent draft, and
- * section-specific revision remarks must survive editing/resubmission while
- * each
- * revision round keeps its own history.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * PostgreSQL-backed tests against {@code rpis_test}: duplicating a proposal produces a
+ * fully independent draft (no copied history, attachments, or review fields) and never
+ * mutates the original.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -85,10 +80,6 @@ class ProposalDuplicatePostgresTest {
         SecurityContextHolder.clearContext();
     }
 
-    /**
-     * The Call for Proposal the proponent selects in the "Make a Copy" picker: it is
-     * open today, which is the rule the backend enforces before a copy is created.
-     */
     private ProposalAnnouncement openCall() {
         ProposalAnnouncement announcement = new ProposalAnnouncement();
         announcement.setName("Copy Call for Proposal");
@@ -150,7 +141,6 @@ class ProposalDuplicatePostgresTest {
         assertNull(copy.getRoadmapFileName());
         assertNull(copy.getGadFileName());
 
-        // Child rows are real, separate rows bound to the duplicate.
         assertEquals(1, copy.getSites().size());
         assertEquals(1, copy.getBudget().size());
         assertNotEquals(source.getSites().get(0).getId(), copy.getSites().get(0).getId());
@@ -161,7 +151,6 @@ class ProposalDuplicatePostgresTest {
         assertEquals(versionsBefore, proposalVersionRepository.count());
         assertTrue(sectionRemarkRepository.findByProposalIdOrderByRoundDescIdAsc(copy.getId()).isEmpty());
 
-        // The original proposal is unchanged, including its children and status.
         Proposal reloaded = proposalRepository.findById(source.getId()).orElseThrow();
         assertEquals("REJECTED", reloaded.getStatus());
         assertEquals("Original Rejected Project", reloaded.getProjectTitle());
@@ -205,7 +194,6 @@ class ProposalDuplicatePostgresTest {
         Proposal original = proposalRepository.findById(source.getId()).orElseThrow();
         Proposal reloadedCopy = proposalRepository.findById(copy.getId()).orElseThrow();
         assertEquals("Edited Duplicate", reloadedCopy.getProjectTitle());
-        // The call association survives editing the copy.
         assertEquals(call.getId(), reloadedCopy.getProposalAnnouncementId());
         assertEquals("Original Rejected Project", original.getProjectTitle());
         assertNull(original.getProposalAnnouncementId(),

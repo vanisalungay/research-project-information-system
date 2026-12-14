@@ -1,12 +1,7 @@
 /**
- * manageDeanModal.test.js
- * ---------------------------------------------------------------------------
- * The Manage Dean modal on Dean Role Management. It shows the selected Dean's real
- * appointment/account values and offers exactly one management action - Replace Dean -
- * without any in-place editing control. Revocation is automatic as part of the replacement,
- * so there is no standalone Revoke action.
- *
- * Run with: npm test
+ * Manage Dean modal: shows the selected Dean's actual appointment/account values
+ * and offers only Replace Dean (which revokes automatically), with no in-place
+ * editing or standalone Revoke action.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

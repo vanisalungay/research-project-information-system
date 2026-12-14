@@ -1,21 +1,7 @@
 /**
- * rpsProposalMonitoring.test.js
- * ---------------------------------------------------------------------------
- * Source-level guard for the RPS Proposal Monitoring list (RPS Staff,
- * /rps-proposal-monitoring).
- *
- * The page crashed for every user before this test existed: the template called
- * the imported proposalStatusLabel() to build the status-filter labels, but the
- * Options API `methods` block never registered it. Vue therefore rendered no
- * page at all - only the shell - and logged
- *   Property "proposalStatusLabel" was accessed during render but is not
- *   defined on instance.
- * A source check catches that class of mistake without booting a browser.
- *
- * The other assertions keep the API payload defensive: one malformed row or a
- * non-string field must not take down the whole list.
- *
- * Run with: npm test
+ * Source-level guard for RpsProposalMonitoring.vue. Imported template helpers must be
+ * registered in Options API `methods` or Vue fails to render (e.g. proposalStatusLabel);
+ * other assertions keep malformed rows or non-string fields from breaking the list.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -1,23 +1,9 @@
 /**
- * ovcafDashboard.test.js
- * ---------------------------------------------------------------------------
- * Guards the OVCAF dashboard's structure (src/views/Dashboard/OvcafDashboard.vue)
- * under the corrected approval workflow.
- *
- * OVCRIGE - not OVCAF and not the Chancellor's Office - decides the budget route.
- * OVCAF validates the budget of a proposal OVCRIGE forwarded to it, then forwards it
- * to the Chancellor's Office, which makes the final approval. Two mistakes this file
- * must catch are the ones the old dashboard made: queueing proposals only after an OC
- * approval and Special Order existed (OVCAF acts before either), and describing the
- * queue as if the Chancellor had forwarded it.
- *
- * The page is a Vue component, so nothing type-checks the things a redesign can break:
- * a statistic turned into a hardcoded number, a status filter dropped from the fetch, a
- * table column renamed, or a row action that loses its route. The file is read as text
- * here - the technique the other dashboard tests use - and each check states the
- * mistake it prevents.
- *
- * Run with: npm test
+ * OVCAF dashboard (OvcafDashboard.vue) source-text checks under the corrected workflow:
+ * OVCRIGE decides the budget route, OVCAF validates and forwards to the Chancellor's
+ * Office, which makes final approval. Catches the old dashboard's mistakes - queueing
+ * only after an OC approval/Special Order and describing the queue as if the Chancellor
+ * forwarded it - plus hardcoded stats, dropped filters, renamed columns and lost routes.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

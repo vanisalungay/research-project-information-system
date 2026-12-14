@@ -1,19 +1,7 @@
 /**
- * navigation.test.js
- * ---------------------------------------------------------------------------
- * Guards the side navigation (src/components/NavMenu.vue).
- *
- * The navigation items live inside a Vue component, so nothing type-checks or tests
- * them: an item can be dropped by a bad merge or a careless edit and the page it
- * points at simply becomes unreachable, with no error anywhere. That already happened
- * once to the Proponent's endorsement links, so the definition is read here as text
- * and asserted for every role that needs a specific link.
- *
- * The role vocabulary is read from the same place the component reads it from
- * (src/stores/userData.js), so a link can never be attached to a role that does not
- * exist - a mistyped role silently hides the item forever.
- *
- * Run with: npm test
+ * Side navigation (NavMenu.vue) read as source text: a dropped or mistyped item
+ * makes a page unreachable with no error, as happened to the Proponent endorsement
+ * links. The role vocabulary is read from src/stores/userData.js.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -67,7 +55,6 @@ function navItems() {
   return items
 }
 
-/** The paths a role can reach from the navigation. */
 function pathsFor(role) {
   return navItems()
     .filter((item) => item.roles.includes(role))
@@ -183,7 +170,6 @@ test('the Proponent reaches the whole endorsement workflow through one sidebar i
 test('the consolidated endorsement page is the only endorsement route left', () => {
   const source = readFileSync(ROUTER_FILE, 'utf8')
 
-  // The page and the per-request detail route it links to.
   assert.match(
     source,
     /path:\s*'endorsements',\s*\n\s*name:\s*'ProponentEndorsements',\s*\n\s*component:\s*ProponentEndorsements/,

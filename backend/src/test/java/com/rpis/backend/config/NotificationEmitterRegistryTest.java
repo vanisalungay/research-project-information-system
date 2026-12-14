@@ -11,17 +11,12 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/**
- * The in-memory SSE registry: several tabs per account, cleanup when a stream dies, and
- * no failure leaking into another stream.
- */
 class NotificationEmitterRegistryTest {
 
     private NotificationEmitterRegistry registry;
 
     @BeforeEach
     void setUp() {
-        // heartbeat disabled in tests; the registry itself is exercised synchronously.
         registry = new NotificationEmitterRegistry(true, 60_000, 0);
     }
 
@@ -56,7 +51,6 @@ class NotificationEmitterRegistryTest {
 
         registry.deliverToUser(7L, "notification", java.util.Map.of("id", 1L));
 
-        // register() sends "connected" once, deliverToUser() adds one more frame.
         assertEquals(2, first.sent.size());
         assertEquals(2, second.sent.size());
         assertEquals(2, registry.connectionCount(7L));

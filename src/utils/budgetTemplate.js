@@ -1,21 +1,7 @@
 /**
- * budgetTemplate.js
- * ---------------------------------------------------------------------------
- * Official Line-Item Budget template of the Create Proposal form (section 25 -
- * "Line-Item Budget Requirement").
- *
- * The official template is managed dynamically by the administrator ("Proposal Form
- * Management" -> Line-Item Budget Template) and fetched from the backend
- * (`/api/document-templates/lib`), so a replacement is live immediately and no file
- * shipped with the frontend is ever the source of truth. The proponent never has to
- * download the file to read it: the Create Proposal form shows the active template
- * inside a modal (components/LineItemBudgetTemplateModal.vue) through the browser's
- * own PDF viewer, and the modal still offers the Download action.
- *
- * The labels are kept here (and not inline in the form) so the instruction text and
- * the button label can be verified without a browser - see budgetTemplate.test.js.
- *
- * Run the rules with: npm test
+ * Labels for the Line-Item Budget section of the Create Proposal form (section 25).
+ * The official template is managed by the administrator and fetched from
+ * `/api/document-templates/lib`; no frontend file is the source of truth.
  */
 
 /** Exact instruction shown above the "View Line-Item Budget Template" button. */

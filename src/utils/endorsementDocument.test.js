@@ -1,13 +1,7 @@
 /**
- * endorsementDocument.test.js
- * ---------------------------------------------------------------------------
- * The "Endorsed By" upload of the Certification & Endorsement step: the endorsement
- * document is a PDF only. These are executed assertions on the real rules - the label and
- * the helper line, the 10 MB limit (the limit itself is still accepted), the extension
- * and declared-MIME checks, and - the important part - the content check that rejects a
- * PNG/JPG/DOCX, and an image renamed to ".pdf" because its bytes are not a PDF.
- *
- * Run with: npm test
+ * "Endorsed By" upload rules for the Certification & Endorsement step: PDF-only
+ * label/limit/extension/MIME checks plus content verification that rejects
+ * PNG/JPG/DOCX bytes, including an image renamed to ".pdf".
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -48,20 +42,15 @@ const STEP2 = read('../views/Proponent/ProponentSubmitProp2.vue')
 const STEP4 = read('../views/Proponent/ProponentSubmitProp3.vue')
 const PARENT = read('../views/Proponent/ProponentProposals.vue')
 
-/** A file-like object; the rules only use `name`, `size`, `type` and `slice`. */
 const fileOf = (bytes, name, type = '') => new File([new Uint8Array(bytes)], name, { type })
 
-/** A PDF starts with "%PDF-1.4". */
 const pdfBytes = (extra = 0) => [
   0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, ...new Array(extra).fill(0),
 ]
-/** A PNG signature - a real image. */
 const pngBytes = (extra = 0) => [
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Array(extra).fill(0),
 ]
-/** A JPEG starts with FF D8 FF. */
 const jpegBytes = (extra = 0) => [0xff, 0xd8, 0xff, 0xe0, ...new Array(extra).fill(0)]
-/** A DOCX is an OOXML package: a ZIP archive ("PK" + the local file header). */
 const docxBytes = (extra = 0) => [0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, ...new Array(extra).fill(0)]
 const textBytes = (text) => [...new TextEncoder().encode(text)]
 
@@ -210,8 +199,6 @@ test('a failed upload reports the backend reason when there is one', () => {
   )
   assert.match(endorsementDocumentUploadError(new Error('boom')), /could not be uploaded/)
 })
-
-// ======================= how the field is wired =======================
 
 test('the form asks for the endorsement document and filters the dialog for PDFs', () => {
   // The template half, so every assertion below is about what the proponent actually

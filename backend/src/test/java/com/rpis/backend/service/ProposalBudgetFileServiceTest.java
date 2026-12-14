@@ -34,17 +34,9 @@ import static org.mockito.Mockito.when;
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * Unit tests for the Line-Item Budget file upload of the Create Proposal form
- * (section 25).
- * <p>
- * They cover the rules the form relies on: only a real PDF or DOCX is stored (a
- * text file renamed to .pdf is rejected), the 10 MB limit is enforced again on the
- * server, the document is attached to the caller's own proposal only, the
- * proponent's own file name is kept for display while the stored file gets a
- * generated name, and replacing the file removes the previous one.
- * <p>
- * No database is required: the repositories are mocked and every file the service
- * writes is removed again after each test.
+ * Line-Item Budget file upload: real PDF/DOCX content validation, server-side 10 MB
+ * limit, ownership check, generated stored name with the original kept for display,
+ * and replacement cleanup. Repositories are mocked.
  */
 class ProposalBudgetFileServiceTest {
 
@@ -88,19 +80,16 @@ class ProposalBudgetFileServiceTest {
         storedPaths.clear();
     }
 
-    /** Tracks the file the service just wrote so the test can clean it up. */
     private void rememberStoredFile() {
         if (proposal.getBeneficiariesFilePath() != null) {
             storedPaths.add("uploads/" + proposal.getBeneficiariesFilePath());
         }
     }
 
-    /** The file on disk of a stored path ("budget-files/x.pdf"). */
     private Path storedFile(String storedPath) {
         return Paths.get("uploads", storedPath);
     }
 
-    /** A PDF: "%PDF-1.4" followed by filler bytes. */
     private byte[] pdfBytes(int totalLength) {
         byte[] bytes = new byte[totalLength];
         byte[] header = { 0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34 };
@@ -108,7 +97,6 @@ class ProposalBudgetFileServiceTest {
         return bytes;
     }
 
-    /** A DOCX: an OOXML package, i.e. a ZIP archive ("PK" + the local file header). */
     private byte[] docxBytes(int totalLength) {
         byte[] bytes = new byte[totalLength];
         byte[] header = { 0x50, 0x4b, 0x03, 0x04, 0x14, 0x00 };
@@ -121,9 +109,8 @@ class ProposalBudgetFileServiceTest {
     }
 
     /**
-     * A draft save that does not mention the budget document (the proponent reopened the
-     * draft and saved again without choosing a new file) must preserve the stored
-     * reference. The null-preserving DTO rule is what keeps the file downloadable.
+     * A draft save that omits the budget document must preserve the stored reference;
+     * the null-preserving DTO rule keeps the file downloadable.
      */
     @Test
     void savingTheDraftWithoutMentioningTheBudgetKeepsTheStoredDocument() {
@@ -185,7 +172,6 @@ class ProposalBudgetFileServiceTest {
 
     @Test
     void acceptsAFileOfExactlyTenMegabytes() throws IOException {
-        // 10 MB is the limit itself, not one byte below it.
         MockMultipartFile file = upload("limit.pdf", PDF_TYPE,
                 pdfBytes((int) ProposalService.BUDGET_FILE_MAX_BYTES));
 

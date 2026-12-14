@@ -51,7 +51,6 @@ public class UserController {
         // Management reads, so the two screens report the same Active / Revoked state.
         deanAccountService.attachDeanStatuses(users);
 
-        // Hide passwords before returning response
         users.forEach(user -> user.setPassword(null));
 
         return ResponseEntity.ok(users);
@@ -62,7 +61,6 @@ public class UserController {
         try {
             User createdUser = userService.createUser(user);
 
-            // Hide password in response
             createdUser.setPassword(null);
 
             return new ResponseEntity<>(createdUser, HttpStatus.CREATED);
@@ -75,14 +73,11 @@ public class UserController {
     }
 
     /**
-     * The institutional address a self-registration with this name would receive.
-     *
-     * <p>It is the same derivation and the same duplicate rule an administrator-created
-     * account uses ({@link InstitutionalCredentialsService#availableEmailFor}), so the
-     * sign-up form can show the address the server will actually assign - including the
-     * numbered suffix when the plain address is already taken. The endpoint is public
-     * because the registration form is public; it returns only the next free candidate
-     * for the submitted name, never an existing account's details.
+     * The institutional address a self-registration with this name would receive, using
+     * the same derivation and duplicate rule as an administrator-created account
+     * ({@link InstitutionalCredentialsService#availableEmailFor}). Public because the
+     * sign-up form is public; returns only the next free candidate, never existing
+     * account details.
      */
     @GetMapping("/registration-email")
     public ResponseEntity<?> registrationEmail(
@@ -97,7 +92,6 @@ public class UserController {
     @GetMapping("/pending")
     public ResponseEntity<List<User>> getPendingUsers() {
         List<User> users = userService.getPendingUsers();
-        // Hide passwords before returning response
         users.forEach(user -> user.setPassword(null));
         return ResponseEntity.ok(users);
     }
@@ -117,18 +111,10 @@ public class UserController {
     }
 
     /**
-     * Authenticates an account and issues a bearer token.
-     *
-     * <p>The password is verified in exactly one place
-     * ({@link UserService#login}). This method previously performed its own plain-text
-     * comparison of the stored and submitted passwords before delegating, so there were
-     * two comparison sites to keep correct - and both compared raw values.
-     *
-     * <p>The HTTP answers are unchanged: a pending or rejected account whose
-     * credentials are correct still gets 403 with the same message it always did, and
-     * everything else gets 401. A wrong password and an unknown e-mail address are
-     * deliberately indistinguishable, so this endpoint cannot be used to enumerate
-     * accounts.
+     * Authenticates an account and issues a bearer token. The password is verified only
+     * in {@link UserService#login}. A pending or rejected account with valid credentials
+     * gets 403; a wrong password and an unknown e-mail are deliberately indistinguishable
+     * (401) so the endpoint cannot be used to enumerate accounts.
      */
     @PostMapping("/login")
     public ResponseEntity<?> login(
@@ -170,11 +156,10 @@ public class UserController {
     }
 
     /**
-     * The account as the browser should see this session: the same real account data, with
-     * {@code role} set to the role selected at sign-in. The stored account keeps its
-     * primary role, so a Proponent who is also a Dean signs in as whichever role was
-     * selected and still appears in both role-specific lists. The stored password hash is
-     * never copied to the response.
+     * The account as the browser should see this session: real account data with
+     * {@code role} set to the role selected at sign-in, leaving the stored account's
+     * primary role unchanged so multi-role accounts keep appearing in every role-specific
+     * list. The password hash is never copied.
      */
     private static User sessionView(User account, String selectedRole) {
         User view = new User();
@@ -209,16 +194,9 @@ public class UserController {
     }
 
     /**
-     * Ends the current session.
-     *
-     * <p>The bearer token itself stays valid until it expires; what changes is the
-     * account's token version, which every instance reads from the shared database.
-     * Incrementing it makes the presented token - and every other token already
-     * issued to this account - stop authenticating, so it cannot be replayed after
-     * logout.
-     *
-     * <p>The response has no body: the client discards its stored session whether or
-     * not this call succeeded, and repeating it is harmless.
+     * Ends the current session by incrementing the account's token version, invalidating
+     * this and every other previously issued token on all instances (the token itself
+     * would otherwise remain valid until expiry). Idempotent and returns no body.
      */
     @PostMapping("/logout")
     public ResponseEntity<Void> logout() {
@@ -281,27 +259,10 @@ public class UserController {
         }
     }
 
-    // The POST /seed route moved to DevSeedController: it is now opt-in, restricted
-    // to RPS_ADMIN and refuses to write unless the target is the isolated test
-    // database.
-
     /**
-     * Creates an account with the role the administrator selected.
-     *
-     * <p>The Dean role is the single exception: it carries an endorsement scope, so it is
-     * provisioned by {@link DeanAccountService} - the one implementation of the Dean
-     * rules - which validates the payload, hashes the initial password, records the
-     * account as approved and writes the assignment to the audit trail. That service also
-     * refuses any caller who is not an RPS administrator, so sharing this route with the
-     * Dean role does not let an RPS Staff account mint one. Every other role keeps going
-     * through the general service, unchanged.
-     */
-    /**
-     * Changes the signed-in account's password.
-     *
-     * <p>The account is taken from the authenticated principal, never from the body, so one
-     * account can never change another's password. Nothing password-shaped is ever returned:
-     * only a message.
+     * Changes the signed-in account's password. The account is taken from the
+     * authenticated principal, never the body, so one account can never change another's
+     * password. Only a message is returned.
      */
     @PutMapping("/change-password")
     public ResponseEntity<?> changePassword(
@@ -341,15 +302,12 @@ public class UserController {
     }
 
     /**
-     * Provisions a Dean through the existing Dean account service, so the standard Create
-     * Account form and the Dean-specific validation, password hashing, college scope and
-     * audit trail can never drift apart. No {@code userId} is set, so this always creates
-     * a new account and never promotes an existing one by accident; the service itself
-     * enforces that only an RPS administrator may reach it (403 otherwise).
+     * Provisions a Dean through the existing Dean account service so Dean-specific
+     * validation, password hashing, college scope and audit trail cannot drift. No
+     * {@code userId} is set, so this always creates a new account; only an RPS
+     * administrator may reach it.
      */
     private ResponseEntity<?> createDeanAccount(User user) {
-        // The Dean keeps its own validation, hashing, college scope and audit trail; only the
-        // credentials are generated here, the same way they are for every other role.
         if (user.getName() == null || user.getName().isBlank()) {
             throw new IllegalArgumentException("A full name is required.");
         }
@@ -383,32 +341,25 @@ public class UserController {
     }
 
     /**
-     * Reads one account.
-     *
-     * <p>Data isolation: a caller who is not one of the privileged review/administrative
-     * roles may only read their own account. The route used to be reachable by any
-     * authenticated user with any id, so one account could enumerate every other
-     * account's profile. The password is never serialized ({@code @JsonProperty(WRITE_ONLY)}).
+     * Reads one account. Data isolation: callers outside the privileged
+     * review/administrative roles may only read their own account. The password is never
+     * serialized ({@code @JsonProperty(WRITE_ONLY)}).
      */
     @GetMapping("/{id}")
     public ResponseEntity<User> getUserById(@PathVariable Long id) {
         currentUser.requireSelfOrPrivileged(id);
         return userService.getUserById(id)
                 .map(user -> {
-                    user.setPassword(null); // Hide password for safety
+                    user.setPassword(null);
                     return ResponseEntity.ok(user);
                 })
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // ===== Dean / Department Chair accounts (RPS_ADMIN only) =====
     // The Dean is an ordinary RPIS account with the Dean role, so these routes extend
-    // the existing account management instead of introducing a second account system.
-    // The standard Create Account route (/admin/create) also accepts the Dean role, but
-    // it delegates to DeanAccountService rather than provisioning a Dean itself, so there
-    // is exactly one implementation of the Dean rules. SecurityConfig restricts these
-    // routes to RPS_ADMIN and the service re-checks the role, so the Dean role can never
-    // be granted by a caller who is not an administrator.
+    // the existing account management. Create Account (/admin/create) delegates the Dean
+    // role to DeanAccountService, keeping exactly one implementation of the Dean rules.
+    // SecurityConfig restricts these routes to RPS_ADMIN and the service re-checks the role.
 
     /** The Dean accounts, for the administrator's list. */
     @GetMapping("/deans")
@@ -530,20 +481,15 @@ public class UserController {
     }
 
     /**
-     * Updates an account.
-     *
-     * <p>Data isolation: a caller who is not one of the privileged review/administrative
-     * roles may only update their own account, so a Proponent can no longer rewrite
-     * another account's name, e-mail or password by changing the id in the URL. The
-     * administrative account-management screen keeps working because the
-     * administrative roles are privileged.
+     * Updates an account. Data isolation: callers outside the privileged
+     * review/administrative roles may only update their own account.
      */
     @PutMapping("/{id}")
     public ResponseEntity<?> updateUser(@PathVariable Long id, @RequestBody User user) {
         currentUser.requireSelfOrPrivileged(id);
         try {
             User updated = userService.updateUser(id, user);
-            updated.setPassword(null); // Hide password for safety
+            updated.setPassword(null);
             return ResponseEntity.ok(updated);
         } catch (IllegalArgumentException e) {
             if ("User not found".equals(e.getMessage())) {
@@ -555,8 +501,7 @@ public class UserController {
         }
     }
 
-    // ===== Electronic signature (Manage Profile -> Electronic Signature) =====
-    // Every route is scoped to the authenticated caller: the user id is resolved
+    // Every signature route is scoped to the authenticated caller: the user id is resolved
     // from the bearer token (CurrentUser), never from the request, so one account
     // can never read, replace or delete another account's signature.
 

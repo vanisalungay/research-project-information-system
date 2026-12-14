@@ -1,16 +1,9 @@
 <template>
-  <!-- The proposal header every review / detailed-proposal page shows: the way back, the
-       title, the proposal id, the workflow status and the download action. The page keeps
-       its own handlers; it only borrows the chrome. -->
   <header class="rv-header">
-    <!-- 1. Navigation: always its own area, so the standard Back control cannot
-         compete with the title for space. -->
     <nav class="rv-header-nav" aria-label="Proposal navigation">
       <BackButton :navigate="false" @click="$emit('back')" />
     </nav>
 
-    <!-- 2. Identification: the title is the page's primary heading, with the saved
-         reference and workflow status as secondary metadata beneath it. -->
     <div class="rv-identification">
       <h1 class="rv-title">{{ title || 'Proposal Details' }}</h1>
       <div v-if="documentId || status" class="rv-heading-meta">
@@ -22,7 +15,6 @@
       </div>
     </div>
 
-    <!-- 3. Actions: the page's own controls in one aligned group, then Download. -->
     <div class="rv-header-actions">
       <slot name="actions" />
       <button v-if="showDownload" type="button" class="rv-download" :disabled="downloadLoading"
@@ -50,10 +42,8 @@ import '@/assets/review.css'
 import { reviewStatusLabel, reviewStatusTone } from '@/utils/reviewStatus'
 
 /**
- * The shared proposal header of the review and detailed-proposal pages.
- *
- * It renders what every role's page shows and nothing else: the page passes the values it
- * already loaded and keeps its own back / download behaviour through the two events.
+ * Shared proposal header of the review and detailed-proposal pages. The page passes the
+ * values and keeps its own back / download behaviour through the two events.
  */
 const props = defineProps({
   /** The proposal title, shown prominently. */

@@ -16,17 +16,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * The signed-in RPS administrator's own activity history.
- *
- * <p>Read-only by design. There is no POST, PUT or DELETE route, so an activity
- * record cannot be created, altered or removed through the API - entries are
- * written only by the business services as their operations succeed.
- *
- * <p>Every response is scoped to the authenticated principal inside
- * {@link ActivityLogService}: the controller accepts no user id at all, so there is
- * nothing a caller could change to reach another administrator's history.
- * {@code SecurityConfig} additionally restricts this whole path to
- * {@code RPS_ADMIN}.
+ * The signed-in RPS administrator's own activity history. Read-only by design:
+ * entries are written only by business services. Responses are scoped to the
+ * authenticated principal in {@link ActivityLogService}; {@code SecurityConfig}
+ * restricts the path to {@code RPS_ADMIN}.
  */
 @RestController
 @RequestMapping("/api/activity-logs")

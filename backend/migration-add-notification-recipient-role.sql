@@ -1,27 +1,17 @@
--- =============================================================================
--- RPIS migration: role context on notifications
--- =============================================================================
--- A notification belonged only to the account, so a Proponent who was also a
--- Dean saw every role's notifications in both interfaces. This adds the role the
--- notification was raised for, which the API uses to filter the list, the unread
--- count and the read actions by the caller's current role.
---
--- Back-fill rules (only for rows that have no role yet):
---   1. an account that currently holds exactly one role -> that role;
---   2. Dean role appointment/revocation -> DEAN;
---   3. "New endorsement request" -> DEAN; an endorsement decision/letter to the
---      Proponent -> PROPONENT;
---   4. a workflow notification -> the recipient's reviewing-office role when the
---      account holds one (RPS admin/staff, OVCRIGE, REC, OVCAF, OC), otherwise
---      PROPONENT;
---   5. a Proponent-facing announcement/status -> PROPONENT;
---   6. anything that cannot be attributed safely stays NULL. Such a row is
---      served only to an account that holds a single role, never guessed into a
---      multi-role account's interface.
---
--- No existing row is deleted or duplicated; a row that already has a role is
--- left alone, so the migration is idempotent.
--- =============================================================================
+-- RPIS migration: role context on notifications.
+-- Adds the role a notification was raised for so the API filters list, unread
+-- count and read actions by the caller's current role.
+-- Back-fill rules (rows without a role only):
+--   1. single-role account -> that role;
+--   2. Dean appointment/revocation -> DEAN;
+--   3. "New endorsement request" -> DEAN; endorsement decision/letter -> PROPONENT;
+--   4. workflow notification -> reviewing-office role if held (RPS admin/staff,
+--      OVCRIGE, REC, OVCAF, OC), otherwise PROPONENT;
+--   5. Proponent-facing announcement/status -> PROPONENT;
+--   6. anything not safely attributable stays NULL, served only to single-role
+--      accounts and never guessed into a multi-role account's interface.
+-- Idempotent: no row is deleted or duplicated; rows already having a role are
+-- left alone.
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -86,9 +76,7 @@ UPDATE notifications n
 
 COMMIT;
 
--- ===========================================================================
--- VERIFICATION (read-only)
--- ===========================================================================
+-- Verification (read-only).
 SELECT 'notifications with a role context' AS check_name, count(*)::text AS value
   FROM notifications
  WHERE recipient_role IS NOT NULL

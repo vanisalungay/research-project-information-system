@@ -2,46 +2,27 @@
   <div class="proposal-detail-page rv-page">
     <!-- HEADER: the shared review header - Back, title, id, status and DOWNLOAD. The
          handlers stay this page's own; only the chrome is shared. -->
-    <ProposalReviewHeader
-      :title="proposal.projectTitle"
-      :document-id="proposal.documentId || proposal.proposalCode"
-      :status="proposal.status"
-      @back="goBack"
-      :download-loading="downloadLoading"
-      @download="downloadProposal"
-    />
-    <!-- Loading State -->
+    <ProposalReviewHeader :title="proposal.projectTitle" :document-id="proposal.documentId || proposal.proposalCode"
+      :status="proposal.status" @back="goBack" :download-loading="downloadLoading" @download="downloadProposal" />
     <div v-if="loading" class="loading-state">
       <div class="spinner"></div>
       <p>Loading proposal details...</p>
     </div>
 
-    <!-- Error State -->
     <div v-else-if="error" class="error-state">
       <p>{{ error }}</p>
       <BackButton :navigate="false" @click="goBack" />
     </div>
 
-    <!-- Content -->
     <template v-else-if="proposal.id">
       <div class="rv-body">
-        <!-- LEFT COLUMN: Main Content -->
         <div class="rv-main">
           <!-- Every reviewable field, rendered from the shared field registry
                (src/utils/proposalFields.js) so each field has its own remark control and
                the correct entity/DTO key. Sections 01-27 are covered exhaustively. -->
-          <ProposalFieldSection
-            v-for="section in PROPOSAL_FIELD_SECTIONS"
-            :key="section.key"
-            :section="section"
-            :proposal="proposal"
-            :proposal-id="$route.params.id"
-            :remark-index="remarkIndex"
-            :editable="true"
-            @download="downloadFile"
-            @remark-saved="onRemarkSaved"
-            @remark-removed="onRemarkRemoved"
-          />
+          <ProposalFieldSection v-for="section in PROPOSAL_FIELD_SECTIONS" :key="section.key" :section="section"
+            :proposal="proposal" :proposal-id="$route.params.id" :remark-index="remarkIndex" :editable="true"
+            @download="downloadFile" @remark-saved="onRemarkSaved" @remark-removed="onRemarkRemoved" />
 
           <!-- Section 19: the completed GAD Checklist 2 (read-only). Every reviewer sees the
                17 responses, their scores, the comments and the total GAD score. -->
@@ -50,27 +31,16 @@
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: Sidebar -->
         <aside class="rv-aside">
           <!-- Proposal Status, Quick Information and Review Information: the shared summary
                cards. The values are the ones this page already loaded. -->
-          <ProposalReviewSidebar
-            :status="proposal.status"
-            :created-at="proposal.createdAt"
-            :updated-at="proposal.updatedAt"
-            :quick="quickRows"
-            :review="reviewRows"
-          />
+          <ProposalReviewSidebar :status="proposal.status" :created-at="proposal.createdAt"
+            :updated-at="proposal.updatedAt" :quick="quickRows" :review="reviewRows" />
 
-          <!-- Status Timeline -->
           <div class="sidebar-card">
             <h3>Status Timeline</h3>
             <ul class="timeline">
-              <li
-                v-for="entry in timeline"
-                :key="entry.key"
-                :class="{ active: entry.state === 'active' }"
-              >
+              <li v-for="entry in timeline" :key="entry.key" :class="{ active: entry.state === 'active' }">
                 <span class="dot" :class="{ completed: entry.state === 'completed' }"></span>
                 <div>
                   <strong>{{ entry.label }}</strong>
@@ -87,7 +57,6 @@
             </ul>
           </div>
 
-          <!-- OVCRIGE Actions -->
           <div class="sidebar-card action-card">
             <h3>OVCRIGE Actions</h3>
             <button v-if="proposal.status === 'ENDORSED'" class="btn-action btn-primary" @click="forwardToRec"
@@ -118,25 +87,21 @@
             </button>
             <div v-if="canReject" class="reject-remarks">
               <label for="rejectRemarks">Rejection Reason <span>(required)</span></label>
-              <textarea
-                id="rejectRemarks"
-                v-model="rejectRemarks"
-                rows="3"
-                placeholder="Explain why this proposal is rejected. ORPS reviews this reason before forwarding it to the proponent."
-              ></textarea>
+              <textarea id="rejectRemarks" v-model="rejectRemarks" rows="3"
+                placeholder="Explain why this proposal is rejected. ORPS reviews this reason before forwarding it to the proponent."></textarea>
             </div>
             <button v-if="canReject" class="btn-action btn-danger" @click="rejectProposal" :disabled="actionLoading">
               {{ actionLoading ? 'Processing...' : 'Reject Proposal' }}
             </button>
           </div>
 
-          <!-- Attachments -->
           <div class="sidebar-card">
             <h3>Attachments</h3>
             <ul class="files-list">
               <li v-if="proposal.reviewFileName" class="file-item">
                 <span>📄 Review of Literature</span>
-                <button class="download-btn btn-download" @click="downloadFile(proposal.reviewFileName)">DOWNLOAD</button>
+                <button class="download-btn btn-download"
+                  @click="downloadFile(proposal.reviewFileName)">DOWNLOAD</button>
               </li>
               <li v-if="proposal.roadmapFileName" class="file-item">
                 <span>📄 Technology Roadmap</span>
@@ -173,7 +138,6 @@
       </div>
     </template>
 
-    <!-- SUCCESS MODAL -->
     <div v-if="showSuccess" class="modal-overlay">
       <div class="modal-box">
         <p>{{ successMessage }}</p>
@@ -181,7 +145,6 @@
       </div>
     </div>
 
-    <!-- ERROR MODAL -->
     <div v-if="showError" class="modal-overlay">
       <div class="modal-box">
         <p class="error-text">{{ errorMessage }}</p>
@@ -189,7 +152,6 @@
       </div>
     </div>
 
-    <!-- CONFIRM DIALOG -->
     <ConfirmDialog v-if="dialogState.show" v-bind="dialogState" @confirm="dialogState.onConfirm"
       @cancel="dialogState.onCancel" @close="dialogState.show = false" />
   </div>
@@ -274,12 +236,10 @@ const loadProposal = async () => {
   }
 }
 
-// ===== Field-level remarks (active revision round) =====
 const remarksResponse = ref(null)
 const remarksError = ref('')
 const remarkIndex = computed(() => buildFieldRemarkIndex(remarksResponse.value))
 
-// ===== Audited status history =====
 const statusHistory = ref([])
 const timeline = computed(() => buildProposalTimeline(proposal.value, statusHistory.value))
 
@@ -348,8 +308,8 @@ const proposalLabel = () => {
 const forwardToRec = async () => {
   if (actionLoading.value) return
   const confirmed = await showConfirm(
-    `Forward ${proposalLabel()} to the Research Evaluation Committee (REC) for evaluation? ` +
-      'The proposal will leave the OVCRIGE queue and move to REC review.',
+    `Forward ${proposalLabel()} to the Research Ethics Committee (REC) for evaluation? ` +
+    'The proposal will leave the OVCRIGE queue and move to REC review.',
     { title: 'Forward to REC', type: 'warning', confirmText: 'Forward to REC' },
   )
   if (!confirmed) return
@@ -392,8 +352,8 @@ const forwardToOvcaf = async () => {
   if (actionLoading.value) return
   const confirmed = await showConfirm(
     `Forward ${proposalLabel()} to OVCAF for budget validation? OVCRIGE is recording that this ` +
-      'proposal needs a budget review. OVCAF validates the budget and then forwards the proposal ' +
-      "to the Chancellor's Office for final approval.",
+    'proposal needs a budget review. OVCAF validates the budget and then forwards the proposal ' +
+    "to the Chancellor's Office for final approval.",
     { title: 'Forward to OVCAF', type: 'warning', confirmText: 'Forward to OVCAF' },
   )
   if (!confirmed) return
@@ -424,7 +384,7 @@ const forwardToOc = async () => {
   if (actionLoading.value) return
   const confirmed = await showConfirm(
     `Forward ${proposalLabel()} straight to the Office of the Chancellor for final approval? ` +
-      'OVCRIGE is recording that this proposal needs no budget validation, so OVCAF is skipped.',
+    'OVCRIGE is recording that this proposal needs no budget validation, so OVCAF is skipped.',
     { title: 'Forward to OC', type: 'warning', confirmText: 'Forward to OC' },
   )
   if (!confirmed) return
@@ -463,7 +423,7 @@ const rejectProposal = async () => {
   }
   const confirmed = await showConfirm(
     `Reject ${proposalLabel()} and return it to ORPS? ORPS will review the rejection and ` +
-      'inform the proponent. The proposal is not closed as rejected until ORPS processes it.',
+    'inform the proponent. The proposal is not closed as rejected until ORPS processes it.',
     {
       title: 'Reject and Return to ORPS',
       type: 'danger',
@@ -494,12 +454,8 @@ const downloadFile = (fileName) => {
 }
 
 /**
- * The DOWNLOAD action of the header: the complete proposal document, built and printed by
- * the same shared helper every other role's page uses (proposalDetailsDocument.js).
- *
- * This page used to only fire the four attachment downloads here, so on a proposal without
- * those attachments the button did nothing at all - no document, no error, no feedback. The
- * attachments themselves are still downloadable, one by one, from the cards below.
+ * Downloads the complete proposal document through the shared proposalDetailsDocument.js
+ * helper; individual attachments remain downloadable from the cards.
  */
 const downloadProposal = async () => {
   if (!proposal.value?.id) {
@@ -523,8 +479,7 @@ const downloadProposal = async () => {
 }
 
 /**
- * The summary rows the shared sidebar shows. Everything here is a value this page already
- * loaded - the component drops a row that has nothing to show, so no card is ever empty.
+ * Summary rows for the shared sidebar, built from values this page already loaded.
  */
 const quickRows = computed(() => [
   { label: 'Project Leader', value: proposal.value.projectLeader || 'N/A' },
@@ -557,8 +512,7 @@ const formatDate = (dateString) => {
 }
 
 /**
- * The timeline orders by the raw timestamp; this only formats it for display. Showing
- * the time of day makes two events recorded on the same day visibly ordered.
+ * Formats timeline timestamps with the time of day so same-day events stay visibly ordered.
  */
 const formatTimelineTime = (value) => {
   if (!value) return ''
@@ -622,13 +576,11 @@ const formatReviewerPosition = (position) => {
   outline-offset: 1px;
 }
 
-/* The shell supplies the content padding and the lavender content background; a page-level
-   background and a 100vh minimum only fought with it. */
+/* The shell supplies the content padding and background. */
 .proposal-detail-page {
   width: 100%;
 }
 
-/* HEADER */
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -667,8 +619,7 @@ const formatReviewerPosition = (position) => {
   font-family: var(--ui-font-mono);
 }
 
-/* The header and sidebar render the status through the shared .rv-status classes
-   (assets/status.css); the old page-local .status-badge palette is gone. */
+/* Status is rendered through the shared .rv-status classes (assets/status.css). */
 .header-actions {
   display: flex;
   gap: 10px;
@@ -683,7 +634,6 @@ const formatReviewerPosition = (position) => {
   cursor: pointer;
 }
 
-/* LOADING & ERROR */
 .loading-state,
 .error-state {
   display: flex;
@@ -714,7 +664,6 @@ const formatReviewerPosition = (position) => {
   font-size: var(--ui-font-small);
 }
 
-/* CONTENT GRID */
 .content-grid {
   display: grid;
   grid-template-columns: 1fr 340px;
@@ -727,7 +676,6 @@ const formatReviewerPosition = (position) => {
   gap: 20px;
 }
 
-/* CONTENT CARD */
 .content-card {
   background: #fff;
   border-radius: 12px;
@@ -769,7 +717,6 @@ const formatReviewerPosition = (position) => {
   padding: 20px;
 }
 
-/* INFO GRID */
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -803,7 +750,6 @@ const formatReviewerPosition = (position) => {
   margin: 0;
 }
 
-/* TEXT CONTENT */
 .text-content {
   font-size: var(--ui-font-body);
   color: #334155;
@@ -817,7 +763,6 @@ const formatReviewerPosition = (position) => {
   font-size: var(--ui-font-small);
 }
 
-/* TABLES */
 .table-wrapper {
   overflow-x: auto;
 }
@@ -845,7 +790,6 @@ const formatReviewerPosition = (position) => {
   color: #334155;
 }
 
-/* SUBSECTIONS */
 .subsection {
   margin-bottom: 20px;
 }
@@ -872,7 +816,6 @@ const formatReviewerPosition = (position) => {
   margin-bottom: 4px;
 }
 
-/* TYPE BADGE */
 .type-badge {
   display: inline-block;
   padding: 6px 14px;
@@ -891,7 +834,6 @@ const formatReviewerPosition = (position) => {
   color: #166534;
 }
 
-/* AGENDA LIST */
 .agenda-list {
   display: flex;
   flex-direction: column;
@@ -909,7 +851,6 @@ const formatReviewerPosition = (position) => {
   color: #4f46e5;
 }
 
-/* FILE ATTACHMENT */
 .file-attachment {
   display: flex;
   align-items: center;
@@ -948,7 +889,6 @@ const formatReviewerPosition = (position) => {
   cursor: pointer;
 }
 
-/* SIDEBAR */
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -977,7 +917,6 @@ const formatReviewerPosition = (position) => {
   margin: 4px 0;
 }
 
-/* QUICK INFO */
 .quick-info-list {
   display: flex;
   flex-direction: column;
@@ -1004,7 +943,6 @@ const formatReviewerPosition = (position) => {
   color: #1e293b;
 }
 
-/* REVIEW INFO */
 .review-info-card {
   background: #f0fdf4;
   border-color: #86efac;
@@ -1038,7 +976,6 @@ const formatReviewerPosition = (position) => {
   color: #4f46e5;
 }
 
-/* TIMELINE */
 .timeline {
   list-style: none;
   padding: 0;
@@ -1110,7 +1047,6 @@ const formatReviewerPosition = (position) => {
   overflow-wrap: anywhere;
 }
 
-/* ACTION CARD */
 .action-card {
   display: flex;
   flex-direction: column;
@@ -1150,7 +1086,6 @@ const formatReviewerPosition = (position) => {
   color: #475569;
 }
 
-/* FILES LIST */
 .files-list {
   list-style: none;
   padding: 0;
@@ -1182,7 +1117,6 @@ const formatReviewerPosition = (position) => {
   padding: 8px 0;
 }
 
-/* MODALS */
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -1214,7 +1148,6 @@ const formatReviewerPosition = (position) => {
   color: #dc2626;
 }
 
-/* RESPONSIVE */
 @media (max-width: 1024px) {
   .content-grid {
     grid-template-columns: 1fr;

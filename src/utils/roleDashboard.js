@@ -1,13 +1,6 @@
 /**
- * roleDashboard.js
- * ---------------------------------------------------------------------------
- * The dashboard each role lands on once it is fully signed in.
- *
- * The login page and the change-password page both need this, and a user who has just
- * changed a temporary password must land in exactly the same place as a user who logged in
- * normally - so the mapping lives in one place instead of being repeated per page.
- *
- * Verifiable without a browser - see roleDashboard.test.js.
+ * Dashboard each role lands on after sign-in, shared by the login and change-password
+ * pages so both send the user to the same place.
  */
 export const ROLE_DASHBOARDS = {
   PROPONENT: '/proponent-dashboard',

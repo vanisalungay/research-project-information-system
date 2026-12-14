@@ -1,13 +1,6 @@
-/**
- * deanAttention.js (store)
- * ---------------------------------------------------------------------------
- * The Dean's pending endorsement-request count, shared by the sidebar badge and the Dean
- * dashboard.
- *
- * It reads the same endpoint the endorsement pages read (GET /api/endorsements), which the
- * backend already scopes to the signed-in Dean's college, so a Dean can never count another
- * college's requests. Nothing is hardcoded and no new endpoint is introduced.
- */
+/* The Dean's pending endorsement-request count, shared by the sidebar badge and
+   Dean dashboard. It reads GET /api/endorsements, which the backend scopes to the
+   signed-in Dean's college so no Dean can count another college's requests. */
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
@@ -21,11 +14,8 @@ export const useDeanAttentionStore = defineStore('deanAttention', () => {
 
   const hasPending = computed(() => pendingCount.value > 0)
 
-  /**
-   * Re-reads the pending requests of the signed-in Dean. Only a Dean has endorsement
-   * requests to decide, so any other role (and a signed-out shell) resolves to zero
-   * without a request. A failure keeps the last known count instead of showing a wrong 0.
-   */
+  /* Only a Dean has endorsement requests to decide, so other roles resolve to zero
+     without a request. A failure keeps the last known count instead of a wrong 0. */
   async function refresh(role = null) {
     if (role !== UserRole.DEAN) {
       pendingCount.value = 0
@@ -48,10 +38,8 @@ export const useDeanAttentionStore = defineStore('deanAttention', () => {
     pendingCount.value = 0
   }
 
-  /**
-   * The Dean dashboard already loads the Dean's requests, so it publishes the count it
-   * computed from that same response instead of triggering a second request.
-   */
+  /* The Dean dashboard publishes the count from the requests it already loaded
+     instead of triggering a second request. */
   function setPendingCount(value) {
     const n = Number(value)
     pendingCount.value = Number.isFinite(n) && n > 0 ? Math.trunc(n) : 0

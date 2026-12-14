@@ -1,20 +1,14 @@
--- ===========================================================================
 -- DEVELOPMENT RESET SCRIPT - DO NOT RUN AGAINST A REAL DATABASE
--- ===========================================================================
--- This file drops and recreates the RPIS schema from scratch. It exists to give
--- a developer a clean local database.
+-- Drops and recreates the RPIS schema for a clean local development database.
 --
 --   ***  IT DESTROYS EVERY ROW OF EVERY TABLE IT TOUCHES.  ***
 --   ***  NEVER RUN IT AGAINST rpis_db OR ANY OTHER DATABASE WITH REAL DATA. ***
 --
--- A real database is provisioned with the additive, idempotent migrations in
--- backend/migration-*.sql, which are safe to re-run and never drop anything.
--- The check below stops an accidental run against anything that is not a
--- database whose name ends in "_dev" or "_test".
---
+-- Real databases use the additive, idempotent backend/migration-*.sql scripts,
+-- which are safe to re-run and never drop anything. The check below only allows
+-- database names ending in "_dev" or "_test".
 -- Usage (development only):
 --   psql -h localhost -U postgres -d rpis_dev -f schema.sql
--- ===========================================================================
 
 DO $$
 BEGIN
@@ -27,9 +21,6 @@ BEGIN
 END
 $$;
 
--- PostgreSQL Database Schema for Research Project Information System (RPIS)
-
--- Drop tables if they exist to start fresh (useful for development/testing)
 DROP TABLE IF EXISTS quarterly_progress_reports CASCADE;
 DROP TABLE IF EXISTS project_reports CASCADE;
 DROP TABLE IF EXISTS notifications CASCADE;
@@ -50,7 +41,6 @@ DROP TABLE IF EXISTS cooperating_agencies CASCADE;
 DROP TABLE IF EXISTS proposals CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 
--- 1. Users Table
 CREATE TABLE users (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -67,7 +57,6 @@ CREATE TABLE users (
     token_version INTEGER NOT NULL DEFAULT 0
 );
 
--- 2. Proposals Table
 CREATE TABLE proposals (
     id BIGSERIAL PRIMARY KEY,
     proponent_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
@@ -84,9 +73,8 @@ CREATE TABLE proposals (
     end_date DATE,
     college VARCHAR(255),
     address TEXT,
-    -- Structured address + contact of the Create Proposal form's "Address *" and
-    -- "Contact *" sections (section 01). `address` above keeps the combined
-    -- "Address / Contact" text so every existing screen keeps working.
+    -- Structured section 01 address/contact; `address` above keeps the combined
+    -- text for existing screens.
     address_country VARCHAR(120),
     address_region VARCHAR(120),
     address_province VARCHAR(120),
@@ -118,17 +106,12 @@ CREATE TABLE proposals (
     beneficiaries TEXT,
     beneficiaries_file_name VARCHAR(255),
     beneficiaries_file_path VARCHAR(500),   -- stored Line-Item Budget file, relative to "uploads"
-    -- Endorsement document uploaded in the Certification & Endorsement step ("Endorsed
-    -- By"): the display name and the stored PDF, relative to "uploads". NULL for every
-    -- proposal submitted before the document was uploadable, which keeps old records
-    -- working unchanged.
+    -- Endorsement PDF display name + path (relative to "uploads"); NULL for
+    -- proposals predating upload support.
     endorsement_file_name VARCHAR(255),
     endorsement_file_path VARCHAR(500),
-    -- Certification & Endorsement step ("Submitted By" / "Endorsed By"): the typed
-    -- name/designation/date of both signatories and the Proponent's own uploaded
-    -- signature (display name + stored path, relative to "uploads"). NULL for every
-    -- proposal saved before the step persisted its data, which keeps old records
-    -- working unchanged.
+    -- Certification & Endorsement signatory fields and uploaded proponent
+    -- signature (path relative to "uploads"); NULL for older proposals.
     submitted_by_name VARCHAR(255),
     submitted_by_designation VARCHAR(255),
     submitted_by_date VARCHAR(50),
@@ -142,11 +125,9 @@ CREATE TABLE proposals (
     gad_file_name VARCHAR(255),
     gad_checklist_json TEXT,                -- GAD Checklist 2 (section 19): responses, comments + derived score (JSON)
     risks TEXT,
-    -- Section 21 (Risk Management Plan): the structured table the Create Proposal and
-    -- Revision forms use - a JSON array of
-    -- {identifiedRisks, likelihood, impact, mitigationMeasure}, one object per entry.
-    -- NULL for a proposal saved before the table existed; `risks` above stays the
-    -- readable rendering of these entries (and the hand-written text of an older record).
+    -- Section 21 structured risk table: JSON array of
+    -- {identifiedRisks, likelihood, impact, mitigationMeasure}; `risks` above keeps
+    -- the readable rendering.
     risk_management_json TEXT,
     references_text TEXT,
     references_json TEXT,                   -- structured entries behind the literature cited (JSON)
@@ -184,7 +165,6 @@ CREATE TABLE proposals (
 -- highest existing code at application startup (ProposalCodeSequenceInitializer).
 CREATE SEQUENCE IF NOT EXISTS proposal_code_seq;
 
--- 3. Proposal Sites Table
 CREATE TABLE proposal_sites (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT REFERENCES proposals(id) ON DELETE CASCADE,
@@ -196,7 +176,6 @@ CREATE TABLE proposal_sites (
     barangay VARCHAR(100)
 );
 
--- 4. Proposal Log Frames Table
 CREATE TABLE proposal_log_frames (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT REFERENCES proposals(id) ON DELETE CASCADE,
@@ -204,7 +183,6 @@ CREATE TABLE proposal_log_frames (
     output TEXT
 );
 
--- 5. Proposal Personnel Table
 CREATE TABLE proposal_personnel (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT REFERENCES proposals(id) ON DELETE CASCADE,
@@ -213,7 +191,6 @@ CREATE TABLE proposal_personnel (
     responsibilities TEXT
 );
 
--- 6. Proposal Budget Table
 CREATE TABLE proposal_budget (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT REFERENCES proposals(id) ON DELETE CASCADE,
@@ -224,7 +201,6 @@ CREATE TABLE proposal_budget (
     total VARCHAR(50)
 );
 
--- 7. Proposal Other Projects Table
 CREATE TABLE proposal_other_projects (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT REFERENCES proposals(id) ON DELETE CASCADE,
@@ -233,7 +209,6 @@ CREATE TABLE proposal_other_projects (
     involvement VARCHAR(255)
 );
 
--- 8. Proposal Priority Agendas Table
 CREATE TABLE proposal_priority_agendas (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT REFERENCES proposals(id) ON DELETE CASCADE,
@@ -242,13 +217,9 @@ CREATE TABLE proposal_priority_agendas (
     value VARCHAR(255)
 );
 
--- 8b. Priority Agenda framework (agenda set) and its agenda items.
--- Section 05 of the Create Proposal form used to hard-code the framework label
--- ("based on MSUN RIIDE 2025-2028") and the list of five agenda programs. Both are
--- master data now, maintained by an administrator. Exactly one set may be active
--- for new submissions (partial unique index uk_priority_agenda_set_single_active);
--- sets and items are only deactivated, never deleted, and agenda_key is immutable
--- because it is what proposal_priority_agendas.agenda_key stores.
+-- Priority agenda master data: exactly one set may be active
+-- (uk_priority_agenda_set_single_active); sets/items are deactivated, never
+-- deleted, and agenda_key is immutable because proposal_priority_agendas stores it.
 CREATE TABLE priority_agenda_sets (
     id BIGSERIAL PRIMARY KEY,
     framework_name VARCHAR(150) NOT NULL,
@@ -306,7 +277,6 @@ WHERE LOWER(s.framework_name) = LOWER('MSUN RIIDE')
   AND s.coverage_start_year = 2025
   AND s.coverage_end_year = 2028;
 
--- 9. Proposal Limitations Table
 CREATE TABLE proposal_limitations (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT REFERENCES proposals(id) ON DELETE CASCADE,
@@ -314,7 +284,6 @@ CREATE TABLE proposal_limitations (
     remarks TEXT
 );
 
--- 10. Proposal Reviews Table
 CREATE TABLE proposal_reviews (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT REFERENCES proposals(id) ON DELETE CASCADE,
@@ -345,7 +314,6 @@ CREATE TABLE proposal_reviews (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 11. Notifications Table
 CREATE TABLE notifications (
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
@@ -361,7 +329,6 @@ CREATE TABLE notifications (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 12. Project Reports Table (Quarterly Progress and Financial Reports)
 CREATE TABLE project_reports (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT REFERENCES proposals(id) ON DELETE CASCADE,
@@ -378,7 +345,6 @@ CREATE TABLE project_reports (
     review_comments VARCHAR(1000)
 );
 
--- 13. OVCAF Validations Table (Financial validation and budget authorization)
 CREATE TABLE ovcaf_validations (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT NOT NULL REFERENCES proposals(id) ON DELETE CASCADE,
@@ -404,16 +370,14 @@ CREATE TABLE ovcaf_validations (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 14. Proposal Announcements Table (submission windows for new proposals)
 CREATE TABLE proposal_announcements (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(150) NOT NULL UNIQUE,
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'DRAFT', -- DRAFT | ACTIVE | CLOSED
-    -- RIIDE priority-agenda program keys and standard reminder ids selected for
-    -- this call (JSON arrays of stable identifiers, e.g. ["dagat","punla"] and
-    -- ["research-plan","collaboration"]), plus the optional announcement body.
+    -- Selected RIIDE agenda keys and reminder ids (JSON arrays of stable ids),
+    -- plus optional announcement body.
     priority_agendas TEXT,
     reminder_ids TEXT,
     additional_announcement TEXT,
@@ -423,7 +387,6 @@ CREATE TABLE proposal_announcements (
     CONSTRAINT chk_announcement_status CHECK (status IN ('DRAFT', 'ACTIVE', 'CLOSED'))
 );
 
--- 15. Proposal Versions Table (immutable submission & revision history)
 CREATE TABLE proposal_versions (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT NOT NULL REFERENCES proposals(id) ON DELETE CASCADE,
@@ -441,11 +404,8 @@ CREATE TABLE proposal_versions (
     CONSTRAINT uq_proposal_versions UNIQUE (proposal_id, version_number)
 );
 
--- 16. Proposal Section Remarks Table (section- AND field-level revision feedback)
--- One row per reviewer remark, bound to exactly one proposal, one numbered
--- proposal section and (optionally) one specific field of that section. Remarks are
--- grouped into revision rounds: a new review cycle opens a new round (previous
--- ACTIVE rows become SUPERSEDED so nothing is overwritten).
+-- Section- and field-level revision feedback, grouped into revision rounds;
+-- previous ACTIVE rows become SUPERSEDED rather than being overwritten.
 CREATE TABLE proposal_section_remarks (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT NOT NULL REFERENCES proposals(id) ON DELETE CASCADE,
@@ -465,8 +425,6 @@ CREATE TABLE proposal_section_remarks (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 17. Quarterly Progress Reports Table (implementation-phase reporting for
--- approved, SO-issued projects)
 CREATE TABLE quarterly_progress_reports (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT NOT NULL REFERENCES proposals(id) ON DELETE CASCADE,
@@ -492,32 +450,21 @@ CREATE TABLE quarterly_progress_reports (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     submitted_at TIMESTAMP,
-    -- Reporting-stage documents (stages 1-3 require a Project Workplan; the final
-    -- stage requires a Terminal Report). Stored under the uploads/reports convention.
+    -- Reporting documents under uploads/reports (workplan stages 1-3; terminal report stage 4).
     workplan_file_name VARCHAR(255),
     workplan_file_path VARCHAR(500),
     terminal_report_file_name VARCHAR(255),
     terminal_report_file_path VARCHAR(500),
-    -- Structured interactive Project Workplan (stages 1-3): objectives with
-    -- monthly target activities/accomplishments, totals, remarks, "As of" date.
-    -- Legacy uploaded workplan files above are preserved for old reports.
+    -- Structured Project Workplan (stages 1-3); legacy uploaded files above are preserved.
     workplan_json TEXT,
-    -- Structured Terminal Report (stage 4) completed in RPIS: title page, summary
-    -- sheet, abstract, acknowledgment, table of contents and lists, text sections,
-    -- literature cited, appendices, problems, outputs and utilization. Legacy
-    -- uploaded terminal report files above are preserved for old reports.
+    -- Structured Terminal Report (stage 4); legacy uploaded files above are preserved.
     terminal_report_json TEXT,
-    -- Report this one was started from through "Create a Copy" (traceability only; the
-    -- source report is never modified). NULL for every report written from scratch.
+    -- Source report for "Create a Copy" (traceability only; source is never modified).
     copied_from_report_id BIGINT
 );
 
--- 18. Cooperating Agencies Table (shared directory of section 02 of the Create
--- Proposal form). One row per agency, reusable by every proposal. The
--- case-insensitive unique index is the database-level guarantee that the same
--- agency cannot be stored twice; it is also created idempotently on startup by
--- CooperatingAgencyInitializer, which seeds the 21 default agencies (and never
--- inserts a seed record twice).
+-- Shared agency directory; the case-insensitive unique index prevents duplicates.
+-- CooperatingAgencyInitializer creates it idempotently and seeds 21 defaults.
 CREATE TABLE cooperating_agencies (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(200) NOT NULL,
@@ -526,11 +473,8 @@ CREATE TABLE cooperating_agencies (
 
 CREATE UNIQUE INDEX uk_cooperating_agencies_name_lower ON cooperating_agencies (LOWER(name));
 
--- 19. Proposal Cooperating Agencies Table (join table). One row per agency
--- selected on one proposal, so a proposal can name any number of agencies and an
--- agency is reused by every proposal that selects it. Rows are replaced when the
--- proposal is saved and removed when the proposal is deleted; the directory itself
--- is never touched by either operation.
+-- Join table: rows are replaced on proposal save and removed on proposal delete;
+-- the agency directory is never modified by either operation.
 CREATE TABLE proposal_cooperating_agencies (
     id BIGSERIAL PRIMARY KEY,
     proposal_id BIGINT NOT NULL REFERENCES proposals(id) ON DELETE CASCADE,
@@ -540,12 +484,8 @@ CREATE TABLE proposal_cooperating_agencies (
 
 CREATE INDEX idx_proposal_cooperating_agencies_proposal ON proposal_cooperating_agencies (proposal_id);
 
--- 20. Proposal Announcement Updates Table (Call for Proposal update history).
--- A Call for Proposal keeps only its current values, so every significant,
--- public-facing change is appended here instead of overwriting the previous
--- values. This lets the Proponent Side review the original deadline and each
--- announced change (for example a deadline extension) in chronological order.
--- The foreign key cascades, so deleting a call removes its history too.
+-- Append-only public-facing change history for proposal announcements; the
+-- foreign key cascades, so deleting a call removes its history too.
 CREATE TABLE proposal_announcement_updates (
     id BIGSERIAL PRIMARY KEY,
     announcement_id BIGINT NOT NULL REFERENCES proposal_announcements(id) ON DELETE CASCADE,

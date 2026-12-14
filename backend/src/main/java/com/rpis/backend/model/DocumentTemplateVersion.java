@@ -17,18 +17,10 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * One preserved version of a dynamically managed template.
- *
- * <p>The active template is the row in a scope with {@link #active} set; every earlier
- * version is kept, marked inactive, and remains downloadable through the version
- * history. Replacing a template therefore never deletes the file it superseded, and no
- * issued document (endorsement letter, completed LIB, SO attachment) points at this
- * table at all - those keep their own immutable files.
- *
- * <p>The scope is {@code TEMPLATE_TYPE + owner_key}: {@code INSTITUTIONAL} for the LIB
- * and Special Order templates, and {@code USER:<id>} for each Dean's endorsement
- * template. The partial unique index on {@code (template_type, owner_key) WHERE active}
- * is the database-level guarantee that a scope never has two active versions.
+ * One preserved version of a dynamically managed template. Replacing a template never
+ * deletes the superseded file; issued documents keep their own immutable files. The
+ * scope is {@code template_type + owner_key}; the partial unique index on
+ * {@code (template_type, owner_key) WHERE active} guarantees one active version per scope.
  */
 @Entity
 @Table(

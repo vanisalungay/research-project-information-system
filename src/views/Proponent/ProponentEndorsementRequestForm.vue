@@ -1,7 +1,6 @@
 <template>
-  <!-- The "Request Endorsement" section of the consolidated My Endorsements page. It is a
-       section, not a page of its own: the page provides the heading, the tabs and the
-       confirmation message, while this component owns the form and its validation. -->
+  <!-- Request Endorsement section of My Endorsements; the page owns the heading, tabs,
+       and confirmation, while this component owns the form and validation. -->
   <div>
     <div v-if="loading" class="end-card is-empty">
       <p>Loading the open Calls for Proposal…</p>
@@ -30,12 +29,9 @@
           <span>{{ errorMessage }}</span>
         </div>
 
-        <!-- Program Title and Project Title are two independent fields, laid out exactly
-             like the Create Proposal form: the Program Title is the dropdown on the left
-             (the programme the project belongs to - optional, an existing title may be
-             reused or a new one created) and the Project Title is the required text field
-             on the right (the title of the project itself). Neither field ever fills the
-             other. -->
+        <!-- Independent fields, laid out like Create Proposal: optional Program Title
+             (reuse existing or create new) on the left, required Project Title on the
+             right; neither fills the other. -->
         <div class="end-row">
           <div class="end-field end-field--program-title">
             <label>Program Title</label>
@@ -167,7 +163,6 @@
         </div>
 
         <div class="end-actions">
-          <!-- Cancelling leaves the section: the page switches back to the request list. -->
           <button class="end-btn" type="button" :disabled="submitting" @click="$emit('cancel')">
             Cancel
           </button>
@@ -210,12 +205,7 @@ import {
   validateEndorsementRequest,
 } from '@/utils/endorsement.js'
 
-/**
- * `submitted` hands the created request to the page, which shows the confirmation and
- * switches to the request list; `cancel` asks the page to go back to that list. The form
- * never navigates on its own: it is one section of the page, so the page decides where
- * the Proponent lands next.
- */
+/** `submitted` hands the created request to the page; `cancel` asks it to return to the request list. The form never navigates on its own. */
 const emit = defineEmits(['submitted', 'cancel'])
 
 const { dialogState, showConfirm } = useDialog()
@@ -229,14 +219,11 @@ const showValidation = ref(false)
 const errorMessage = ref('')
 
 const form = reactive({
-  // The control's own value: '' (nothing chosen), the "create a new program title"
-  // sentinel, or one of the proponent's existing titles. It is never submitted.
+  // Control value: '', the "create new" sentinel, or an existing title; never submitted.
   programTitleChoice: '',
-  // What is submitted as the Program Title: '' or a real title. The sentinel can never
-  // reach this value, so a control value can never be stored as a title.
+  // Submitted Program Title: '' or a real title; the sentinel can never reach it.
   programTitle: '',
-  // The required title of the project itself - a field of its own, never filled from the
-  // program title.
+  // Separate required field, never filled from the program title.
   projectTitle: '',
   proposalAnnouncementId: '',
   college: '',
@@ -245,20 +232,15 @@ const form = reactive({
   notes: '',
 })
 
-// ===== PROGRAM TITLE (optional: reuse an existing title or create a new one) =====
-// The choices, the sentinel and the click rule live in utils/programTitleOptions.js and
-// the control that renders them is components/ProgramTitleSelect.vue - the same pair the
-// Create Proposal form uses, so the two forms behave identically. The titles offered are
-// the proponent's own previously used program titles, read from the same source.
+// Shares programTitleOptions.js and ProgramTitleSelect.vue with Create Proposal so both
+// forms behave identically; titles come from the proponent's own proposals.
 const existingProgramTitles = ref([])
 const programTitlesLoading = ref(false)
 const programTitlesError = ref('')
 const newProgramTitleInput = ref(null)
-// What the field held before the inline creation started, so cancelling restores it.
 const programTitleBeforeCreation = ref(null)
 
-// True when the request succeeded but the proponent simply has no reusable titles yet.
-// This is an empty state, not an error.
+// No reusable titles yet is an empty state, not an error.
 const programTitlesEmpty = computed(
   () =>
     !programTitlesLoading.value &&
@@ -267,11 +249,8 @@ const programTitlesEmpty = computed(
 )
 
 /**
- * Loads the distinct program titles the proponent may reuse. The same endpoint and the
- * same extraction rule the Create Proposal form uses (`/api/proposals` already returns
- * only the caller's own proposals), so a title created in one form is offered by the
- * other. Failures are surfaced inline and never block the form: the proponent can always
- * fall back to "Create New Program Title".
+ * Loads reusable program titles from `/api/proposals`, same as Create Proposal. Failures
+ * are shown inline and never block the form.
  */
 async function fetchExistingProgramTitles() {
   programTitlesLoading.value = true
@@ -294,9 +273,8 @@ async function fetchExistingProgramTitles() {
   }
 }
 
-// Keeps the submitted value (form.programTitle) in step with the control. Choosing
-// "Create New Program Title" clears any previously selected existing title so a stale
-// value can never be submitted; the proponent then types the new title below the field.
+// Choosing "Create New Program Title" clears any selected existing title so a stale
+// value is never submitted.
 const onProgramTitleChoiceChange = () => {
   if (form.programTitleChoice === CREATE_NEW_PROGRAM_TITLE) {
     form.programTitle = ''
@@ -305,12 +283,7 @@ const onProgramTitleChoiceChange = () => {
   }
 }
 
-/**
- * Opens the inline "new program title" flow (the input under the field). It is reached by
- * choosing the option, by double clicking the control, or from the keyboard. Opening it
- * twice is harmless: the flow is already showing, so the proponent keeps what they typed
- * and only the focus moves.
- */
+/** Opens the inline new-title flow; repeat calls keep typed input and only move focus. */
 const startProgramTitleCreation = () => {
   if (form.programTitleChoice === CREATE_NEW_PROGRAM_TITLE) {
     newProgramTitleInput.value?.focus()
@@ -325,7 +298,6 @@ const startProgramTitleCreation = () => {
   nextTick(() => newProgramTitleInput.value?.focus())
 }
 
-/** Cancels the creation: the field goes back to what it held, nothing else changes. */
 const cancelProgramTitleCreation = () => {
   form.programTitleChoice = programTitleBeforeCreation.value?.choice ?? ''
   form.programTitle = programTitleBeforeCreation.value?.title ?? ''
@@ -346,10 +318,8 @@ const selectedProgramLabel = computed(() =>
 )
 
 /**
- * Whether an official endorsement letter exists for the selected call's funding
- * program. Only the Internally Funded Project (IFP) letter is implemented, so a call
- * for another program is reported as not endorseable here instead of being silently
- * rendered with the IFP wording. The backend refuses it as well.
+ * Only the Internally Funded Project (IFP) letter is implemented; other programs are
+ * reported as not endorseable here and refused by the backend.
  */
 const templateAvailable = computed(() => {
   const program = String(selectedCall.value?.fundingProgram ?? 'IFP').toUpperCase()
@@ -360,8 +330,7 @@ async function loadCalls() {
   loading.value = true
   loadError.value = ''
   try {
-    // The same endpoint the Create Proposal workflow uses: only calls that are
-    // published and inside their submission window are returned.
+    // Same endpoint as Create Proposal: only published calls inside their submission window.
     const response = await api.get('/api/proposal-announcements/available')
     calls.value = Array.isArray(response.data) ? response.data : []
   } catch (error) {
@@ -392,7 +361,6 @@ async function submit() {
   submitting.value = true
   try {
     const created = await createEndorsementRequest(buildEndorsementRequestPayload(form))
-    // Both titles are cleared as the two independent fields they are.
     form.programTitleChoice = ''
     form.programTitle = ''
     form.projectTitle = ''
@@ -403,8 +371,6 @@ async function submit() {
     form.researchSummary = ''
     form.notes = ''
     showValidation.value = false
-    // The page shows the confirmation and switches to the request list, which it reloads
-    // so the new request is already in it.
     emit('submitted', created)
   } catch (error) {
     errorMessage.value =
@@ -417,7 +383,6 @@ async function submit() {
 
 onMounted(() => {
   loadCalls()
-  // The Program Title choices come from the same source the Create Proposal form reads.
   fetchExistingProgramTitles()
 })
 </script>

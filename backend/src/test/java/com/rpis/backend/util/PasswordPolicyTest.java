@@ -8,10 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * The shared password policy. These are plain unit tests - no Spring context and no
- * database - so the rules are pinned independently of every controller that uses them.
- */
 class PasswordPolicyTest {
 
     @Test

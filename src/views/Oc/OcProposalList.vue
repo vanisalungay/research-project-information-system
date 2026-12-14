@@ -18,7 +18,6 @@
     </header>
 
     <div class="end-card">
-      <!-- Search and filters. All applied on the server. -->
       <div class="end-toolbar oc-toolbar">
         <input
           v-model="filters.search"

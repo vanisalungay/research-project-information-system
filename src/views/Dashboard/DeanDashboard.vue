@@ -1,19 +1,9 @@
 <template>
-  <!--
-    The Dean / Department Chair dashboard.
-
-    Only the presentation changed: the greeting, the three counts, the pending requests and
-    the recent decisions are the same records, read from the same endpoint and bound to the
-    same computed values. The page reuses the shared design layer (assets/dashboard.css and
-    assets/endorsement.css) - the same banner, cards, tables and pills the other role
-    dashboards use - so every dashboard belongs to one design system.
-
-    The .end-page--dean modifier stays on the root: it scopes the Dean polish in
-    assets/endorsement.css to the two Dean screens.
-  -->
+  <!-- Dean / Department Chair dashboard. Reuses assets/dashboard.css and
+       assets/endorsement.css; the .end-page--dean modifier scopes the Dean polish in
+       endorsement.css to the two Dean screens. -->
   <div class="end-page end-page--fluid end-page--dean">
     <div class="dash-page">
-      <!-- ===================== WELCOME ===================== -->
       <section class="dash-banner">
         <span class="dash-avatar" aria-hidden="true" v-html="icons.dean"></span>
         <div class="dash-banner-text">
@@ -25,7 +15,6 @@
         </div>
       </section>
 
-      <!-- ===================== STATISTICS ===================== -->
       <section class="dash-stats">
         <div class="dash-stat dash-stat--amber">
           <div class="dash-stat-head">
@@ -52,7 +41,6 @@
         </div>
       </section>
 
-      <!-- ===================== LOADING / ERROR ===================== -->
       <section v-if="loading" class="dash-section">
         <p class="dash-empty">Loading your endorsement requests…</p>
       </section>
@@ -63,7 +51,6 @@
       </section>
 
       <template v-else>
-        <!-- ===================== PENDING ENDORSEMENT REQUESTS ===================== -->
         <section class="dash-section">
           <header class="dash-section-head">
             <span class="dash-section-icon" v-html="icons.clock"></span>
@@ -119,9 +106,7 @@
           </div>
         </section>
 
-        <!-- ============== RECENTLY DECIDED + NOTIFICATIONS ============== -->
         <div class="dash-row dash-row--main">
-        <!-- ===================== RECENTLY DECIDED ===================== -->
         <section class="dash-section">
           <header class="dash-section-head">
             <span class="dash-section-icon" v-html="icons.check"></span>
@@ -165,7 +150,6 @@
           </div>
         </section>
 
-        <!-- ===================== NOTIFICATIONS ===================== -->
         <NotificationPreview
           class="dash-section"
           title="Notifications"
@@ -198,11 +182,7 @@ const userStore = useUserDataStore()
 const deanAttentionStore = useDeanAttentionStore()
 const displayName = computed(() => userStore.user?.name || 'Dean')
 
-/**
- * The icons of the page. They are inline SVGs on purpose: the application ships no icon
- * dependency, and one helper keeps every icon the same size, stroke and alignment. The map
- * is presentation only - no count, request or decision depends on it.
- */
+/** Inline SVGs because the app ships no icon dependency; presentation only. */
 const svg = (paths) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ` +
   `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
@@ -258,14 +238,7 @@ onMounted(load)
 </script>
 
 <style scoped>
-/* ============================================================================
-   Dean dashboard presentation.
-
-   The page reuses the shared design layer: assets/dashboard.css provides the welcome
-   banner, the statistic cards and the section cards, and assets/endorsement.css provides
-   the table, the status pills and the buttons. Only what is specific to this screen is
-   declared here, so nothing can leak into another page.
-   ============================================================================ */
+/* Reuses assets/dashboard.css and endorsement.css; only this screen's rules live here. */
 
 /* The banner avatar carries an icon injected with v-html, so it is reached through :deep(). */
 .dash-avatar :deep(svg) {
@@ -310,7 +283,6 @@ onMounted(load)
   align-self: flex-start;
 }
 
-/* ===== Section links (the "See all requests" control) ===== */
 .section-link {
   display: inline-flex;
   align-items: center;

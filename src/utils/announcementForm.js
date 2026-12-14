@@ -1,19 +1,9 @@
 /**
- * announcementForm.js
- * ---------------------------------------------------------------------------
- * Validation and payload rules of the ORPS Call for Proposal modal.
- *
- * Creating a call sends the complete announcement (name, submission window, priority
- * agenda, announcement reminders, additional text), so a new call requires an announcement
- * name. Updating an existing call sends only the submission window and the status: the name
- * and the other restricted fields are not editable any more and are never part of an update
- * payload, so an update never asks the ORPS user for the announcement name again.
- *
- * The priority-agenda selection is normalized against the agenda keys of the currently
- * active framework, which the caller passes in (they are master data now, not a constant).
- *
- * The rules live here (instead of inside the view) so they can be verified without a
- * browser - see announcementForm.test.js.
+ * Validation and payload rules of the ORPS Call for Proposal modal. Creating sends the
+ * complete announcement, so a new call requires a name. Updating sends only the submission
+ * window, status and funding program; restricted fields are never in an update payload.
+ * Priority-agenda selections are normalized against the active framework's keys passed by
+ * the caller.
  */
 import { normalizeProgramKeys, normalizeReminderKeys } from './announcementOptions.js'
 
@@ -26,10 +16,8 @@ function isBlank(value) {
 }
 
 /**
- * The message that blocks saving the modal, or '' when it may be saved.
- *
- * Only a NEW call requires the announcement name - an existing call already has one and the
- * update path never sends it. The submission-window rules are the same for both.
+ * Message blocking save, or ''. Only a new call requires the name; window rules apply
+ * to both.
  */
 export function announcementFormError(form, { isEditing = false } = {}) {
   if (!isEditing && isBlank(form?.name)) {
@@ -45,11 +33,9 @@ export function announcementFormError(form, { isEditing = false } = {}) {
 }
 
 /**
- * The payload of an update: the submission window and the status only.
- *
- * The restricted fields (name, priority agenda, announcement reminders, additional
- * announcement) are never included, so a stored value can never be replaced by an empty one
- * even if the form state happens to hold them.
+ * Update payload: window, status and funding program only. Restricted fields (name,
+ * priority agenda, reminders, additional text) are omitted so stored values are never
+ * replaced by empty ones.
  */
 export function announcementUpdatePayload(form) {
   return {
@@ -64,9 +50,8 @@ export function announcementUpdatePayload(form) {
 }
 
 /**
- * The funding program (call type) of a call, as a stable key. The only program whose
- * official endorsement letter exists today is the Internally Funded Project (IFP), so
- * it is the default and an empty selection means IFP.
+ * Stable key of a call's funding program. IFP is the default and an empty selection
+ * means IFP.
  */
 export function normalizeFundingProgram(value) {
   const key = String(value ?? '')

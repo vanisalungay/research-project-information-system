@@ -34,14 +34,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * HTTP-level guard for the data the proponent interface uses to decide whether the
- * Create Quarterly Report action may be offered.
- * <p>
- * The UI reads {@code status}, {@code soNumber} and {@code soUploadedAt} from
- * {@code GET /api/proposals/{id}} (and from the list route). If a response stops
- * carrying any of them the action would silently disappear for every project, so
- * all three are asserted here together with the ownership rule that keeps another
- * proponent's project unreachable.
+ * HTTP-level guard for the fields the proponent UI uses to decide whether Create
+ * Quarterly Report is offered: {@code GET /api/proposals/{id}} and the list route must
+ * keep carrying {@code status}, {@code soNumber} and {@code soUploadedAt}, and another
+ * proponent's project stays unreachable.
  */
 class ProponentQuarterlyReportEligibilityApiTest {
 

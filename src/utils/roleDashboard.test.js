@@ -1,10 +1,6 @@
 /**
- * roleDashboard.test.js
- * ---------------------------------------------------------------------------
- * The dashboard each role lands on. The change-password page sends a user there after a
- * successful change, so it has to agree with the login redirect for every role.
- *
- * Run with: npm test
+ * The dashboard each role lands on: the change-password page's redirect must agree with
+ * the login redirect for every role.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

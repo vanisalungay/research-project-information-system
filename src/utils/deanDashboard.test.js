@@ -1,16 +1,7 @@
 /**
- * deanDashboard.test.js
- * ---------------------------------------------------------------------------
- * Guards the Dean dashboard's structure (src/views/Dashboard/DeanDashboard.vue) after its
- * restyle to match the other role dashboards.
- *
- * The page is a Vue component, so nothing type-checks the things a redesign can break: a
- * statistic turned into a hardcoded number, a table column renamed, a row action that
- * loses its route, or the full-width modifier the Dean pages depend on (see
- * deanPages.test.js). The file is read as text here - the technique the other dashboard
- * tests use - and each check states the mistake it prevents.
- *
- * Run with: npm test
+ * Reads DeanDashboard.vue as source text to guard restyle regressions (hardcoded
+ * statistics, renamed columns, lost action routes, missing full-width modifier; see
+ * deanPages.test.js).
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

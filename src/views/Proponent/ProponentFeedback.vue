@@ -1,12 +1,10 @@
 <template>
   <div class="content-wrapper">
-    <!-- Page Title -->
     <h2 class="page-title">All Reviewer Feedback</h2>
     <p class="page-subtitle">
       Comprehensive view of all feedback received from reviewers across all your proposals
     </p>
 
-    <!-- Stats Cards -->
     <div class="stats-grid">
       <div class="stat-card dark">
         <h3>{{ stats.total_reviews }}</h3>
@@ -29,7 +27,6 @@
       </div>
     </div>
 
-    <!-- Proposal Cards -->
     <div v-if="feedbacks.length">
       <div
         class="proposal-card"
@@ -93,7 +90,6 @@
       </div>
     </div>
 
-    <!-- Empty State -->
     <div
       v-else
       class="proposal-card empty-card"
@@ -140,13 +136,6 @@ async function fetchFeedbacks() {
   loading.value = true
 
   try {
-    // API call goes here later
-    // Example:
-    // const response = await axios.get(...)
-    //
-    // stats.value = response.data.stats
-    // feedbacks.value = response.data.feedbacks
-
   } catch (error) {
     console.error(error)
   } finally {

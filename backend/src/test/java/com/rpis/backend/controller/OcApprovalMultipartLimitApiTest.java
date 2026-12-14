@@ -27,18 +27,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The HTTP 413 investigation, verified through a real servlet container.
- *
- * <p>The application limit is deliberately below the container ceilings, so:
- * <ul>
- *   <li>a file above the application limit but below the container ceilings reaches
- *       the controller and is answered with a readable 400 containing the reason;</li>
- *   <li>only a file above the container ceilings is refused by the multipart parser,
- *       and that 413 is translated into the same JSON error shape.</li>
- * </ul>
- * The limits are scaled down here (app 1 MB, container 2/3 MB) so the test exercises
- * the same layering without sending a 30 MB body. The production values are the same
- * relationship: app 10 MB, container 30/35 MB.
+ * Layered multipart limits through a real servlet container: above the application limit
+ * but below the container ceilings yields a readable 400; only above the container ceiling
+ * does the parser refuse with a 413 translated to the same JSON error shape. Limits are
+ * scaled down (app 1 MB, container 2/3 MB) while keeping the production relationship
+ * (app 10 MB, container 30/35 MB) without sending a 30 MB body.
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,

@@ -1,15 +1,6 @@
 /**
- * proponentDashboard.test.js
- * ---------------------------------------------------------------------------
- * Guards the Proponent dashboard's structure (src/views/Dashboard/ProponentDashboard.vue).
- *
- * The page is a Vue component, so nothing type-checks the things that made it unusable
- * before: a width cap that left half the screen empty, links to routes that do not exist,
- * or a statistic typed in by hand instead of counted from the records. The file is read as
- * text here - the same technique navigation.test.js uses for the navigation and the router
- * - and each check states the mistake it prevents.
- *
- * Run with: npm test
+ * Guards ProponentDashboard.vue by scanning it as text (same technique navigation.test.js
+ * uses): full-width layout, real routes, computed stats, and responsive CSS.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

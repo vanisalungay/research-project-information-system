@@ -33,13 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PostgreSQL-backed tests for field-level revision remarks, exercising real
- * persistence: remarks saved beside individual fields (including repeated entries)
- * must be readable after a reload, must stay visible to the Proponent when the
- * proposal is returned, and must be retained as history when the Proponent
- * resubmits and a new review cycle begins.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * PostgreSQL-backed field-level revision remarks against {@code rpis_test}: persisted
+ * with entry metadata, stay active on return, and retained as superseded history when
+ * resubmission starts a new review round.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -171,7 +167,6 @@ class ProposalFieldRemarkPostgresTest {
         Proposal proposal = submittedProposal();
         sectionRemarkService.upsertFieldRemark(proposal, field("01", "projectTitle", "Shorten the title."));
 
-        // RPS returns the proposal for revision, adding a general note.
         SectionRemarkDTO note = new SectionRemarkDTO();
         note.setSectionKey("12");
         note.setRemark("General: revise the method.");
@@ -212,7 +207,6 @@ class ProposalFieldRemarkPostgresTest {
         proposal.setStatus("RPS_RETURNED");
         proposalRepository.saveAndFlush(proposal);
 
-        // The proponent edits the flagged field and resubmits.
         authenticateAs(proponent);
         ProposalRequest request = new ProposalRequest();
         request.setProjectTitle("Shortened title");
@@ -224,7 +218,6 @@ class ProposalFieldRemarkPostgresTest {
         assertEquals("FOR REVIEW", resubmitted.getStatus());
         assertEquals(1, resubmitted.getRevisionNumber());
 
-        // The revision snapshot records the same stored workflow status.
         String versionStatus = jdbcTemplate.queryForObject(
                 "SELECT status FROM proposal_versions WHERE proposal_id = ? "
                         + "ORDER BY version_number DESC LIMIT 1",
@@ -241,7 +234,6 @@ class ProposalFieldRemarkPostgresTest {
                 sectionRemarkRepository.findByProposalIdOrderByRoundDescIdAsc(proposal.getId())
                         .get(0).getStatus());
 
-        // A new review cycle starts round 2 and keeps round 1 as history.
         authenticateAs(reviewer);
         sectionRemarkService.upsertFieldRemark(proposal, field("01", "projectTitle", "Round two remark."));
         ProposalSectionRemarksResponse secondRound =

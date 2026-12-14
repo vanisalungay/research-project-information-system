@@ -1,27 +1,13 @@
 /**
- * proposalTimeline.js
- * ---------------------------------------------------------------------------
- * Builds the proposal Status Timeline shown on the OVCRIGE review page.
- *
- * The timeline is a union of:
- *   - the six workflow milestones the page has always shown, and
- *   - the real rows from `proposal_status_history` (newest first from the API).
- *
- * A milestone takes its timestamp and actor from the latest history row that reached
- * its target status; older rows for the same status remain as separate entries so no
- * record is dropped. `BASELINE_SEED` rows are not events (the migration derived them
- * from an arbitrary updated_at), so they are never used for ordering or display.
- *
- * Entries are sorted by the raw event timestamp (never a formatted date string),
- * newest first, with `changed_at` ties broken by the history id and then by workflow
- * stage. Entries with no known timestamp sort after timestamped ones, by stage rank,
- * so the order is still newest-first where the data allows.
- *
- * Run the rules with: npm test
+ * Status Timeline for the OVCRIGE review page: six workflow milestones unioned with
+ * real `proposal_status_history` rows. A milestone takes its timestamp/actor from the
+ * latest history row reaching its target status; older rows stay separate.
+ * `BASELINE_SEED` rows are migration artifacts, never events. Sorted by raw event
+ * timestamp (newest first), ties by history id then stage rank.
  */
 import { proposalStatusLabel } from './proposalStatus.js'
 
-/** The six milestones the OVCRIGE page has always displayed, in workflow order. */
+/** Six milestones in workflow order. */
 const MILESTONES = [
   {
     key: 'submitted',
@@ -67,7 +53,7 @@ const MILESTONES = [
   },
 ]
 
-/** The workflow position of the statuses the timeline knows about. */
+/** Workflow position of known statuses. */
 const STATUS_RANK = {
   FOR_REVIEW: 1,
   SUBMITTED: 1,
@@ -199,10 +185,7 @@ export function buildProposalTimeline(proposal, history = []) {
     })
   }
 
-  // Some legacy milestones have no recorded event timestamp. They still need to sort
-  // between the stages that do: place each one next to its nearest dated milestone,
-  // just before a later stage or just after an earlier one. This affects ordering only;
-  // the UI keeps showing "Completed" instead of inventing a date.
+  // Undated legacy milestones sort near their nearest dated milestone; display unchanged.
   const datedMilestones = entries.filter(
     (entry) => entry.kind === 'milestone' && entry.time !== null,
   )
@@ -231,8 +214,7 @@ export function buildProposalTimeline(proposal, history = []) {
   return entries
     .map((entry, index) => ({ ...entry, index }))
     .sort((a, b) => {
-      // The proposal's current stage is the newest event by definition, even when the
-      // history does not (yet) carry an exact timestamp for it.
+      // Current stage sorts first even without an exact timestamp.
       if (a.state === 'active' && b.state !== 'active') return -1
       if (b.state === 'active' && a.state !== 'active') return 1
       if (a.sortTime !== null && b.sortTime !== null && a.sortTime !== b.sortTime) {

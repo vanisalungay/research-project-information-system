@@ -15,27 +15,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Guards the field-level remark feature against drift: every reviewable field of
- * {@link Proposal} (and of each repeated child entity) must appear in the frontend
- * field registry {@code src/utils/proposalFields.js}.
- * <p>
- * Without this test a new proposal field could silently have no remark control, which
- * is exactly the gap the field-level remark work was meant to close. Fields that are
- * intentionally not reviewable are listed in {@link #NOT_REVIEWABLE} with the reason.
+ * {@link Proposal} (and of each repeated child entity) must appear in the frontend field
+ * registry {@code src/utils/proposalFields.js}, otherwise a new field can silently lack
+ * a remark control. Non-reviewable fields are listed in {@link #NOT_REVIEWABLE}.
  */
 class ProposalFieldRegistryCoverageTest {
 
-    /**
-     * Proposal fields that are deliberately not reviewable: workflow state, identifiers,
-     * relations or timestamps rather than proposal content.
-     */
+    /** Proposal fields that are deliberately not reviewable. */
     private static final Set<String> NOT_REVIEWABLE = Set.of(
-            // identifiers
             "id", "proposalCode", "revisionNumber", "documentId",
-            // relations
             "proponent", "proposalAnnouncementId",
-            // workflow state
             "status", "reviewedBy", "reviewedByPosition", "remarks",
-            // Special Order / budget decision metadata
             "soNumber", "soFileName", "soFilePath", "soUploadedAt", "needsBudget",
             // uploaded-file storage metadata: the reviewable document is the file name
             // above (the path only addresses the stored bytes)
@@ -72,12 +62,7 @@ class ProposalFieldRegistryCoverageTest {
     /** Child-entity fields that are structural rather than reviewable. */
     private static final Set<String> CHILD_STRUCTURAL = Set.of("id", "proposal");
 
-    /**
-     * Collections that are addressed by a natural key instead of by row position, and
-     * are therefore modelled in the registry as keyed fields
-     * ({@code priorityAgenda.<key>.value}) rather than as a table with columns.
-     * {@link #keyedPriorityAgendaFieldsAreCovered()} asserts their coverage.
-     */
+    /** Collections addressed by a natural key ({@code priorityAgenda.<key>.value}). */
     private static final Set<String> KEYED_COLLECTIONS = Set.of("priorityAgendas");
 
     private Path registryFile() {
@@ -124,7 +109,6 @@ class ProposalFieldRegistryCoverageTest {
                     || KEYED_COLLECTIONS.contains(field.getName())) {
                 continue;
             }
-            // The collection itself must be declared so the UI can render its rows.
             if (!source.contains("prop: '" + field.getName() + "'")) {
                 missing.add(field.getName() + " (collection)");
             }
@@ -194,7 +178,6 @@ class ProposalFieldRegistryCoverageTest {
                 "the registry must not use the singular logFrame key");
     }
 
-    /** Element type of a {@code List<T>} field, or {@code null} for non-collections. */
     private Class<?> elementTypeOf(Field field) {
         if (!List.class.isAssignableFrom(field.getType())) {
             return null;

@@ -1,22 +1,8 @@
--- Migration: link a notification to the Proposal Announcement (Call for Proposals)
--- it was raised for.
--- ---------------------------------------------------------------------------
--- Proponents receive an in-app notification when a Call for Proposals is
--- published or updated. Without a reference to the announcement, clicking that
--- notification could only change its read state - there was nothing to open.
---
---   proposal_announcement_id   The proposal_announcements.id the notification is
---                              about. NULL for every notification that is not
---                              about an announcement (for example proposal
---                              status notifications), which therefore simply has
---                              no announcement to open.
---
--- Safe to run on existing databases: the change is additive and nullable, so all
--- existing notifications keep their behaviour (they have no announcement to
--- open). Only notifications created from now on carry the reference.
---
--- Note: with spring.jpa.hibernate.ddl-auto=update Hibernate also adds this column
--- automatically; this script documents/keeps the DDL explicit.
+-- Migration: link a notification to the Proposal Announcement it was raised for.
+-- proposal_announcement_id is NULL for non-announcement notifications.
+-- Additive and nullable: existing notifications keep their behaviour; only future
+-- notifications carry the reference. Hibernate also adds the column in dev; this
+-- script keeps the DDL explicit.
 
 ALTER TABLE notifications
     ADD COLUMN IF NOT EXISTS proposal_announcement_id BIGINT;

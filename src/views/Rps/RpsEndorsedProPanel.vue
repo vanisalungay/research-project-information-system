@@ -1,6 +1,5 @@
 <template>
   <div class="panel">
-    <!-- Toolbar -->
     <div class="toolbar">
       <div class="search-wrap">
         <svg class="field-icon search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -16,16 +15,13 @@
       </div>
     </div>
 
-    <!-- Loading -->
     <div v-if="loading" class="state-box">Loading endorsed proposals...</div>
 
-    <!-- Error -->
     <div v-else-if="error" class="state-box error-text">
       <span>{{ error }}</span>
       <button class="retry-btn btn-secondary" @click="fetchProposals">Retry</button>
     </div>
 
-    <!-- Table -->
     <div v-else class="table-card">
       <div class="table-scroll">
         <table class="proposals-table">
@@ -178,7 +174,6 @@ export default {
   font-family: var(--ui-font-ui);
 }
 
-/* TOOLBAR */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -233,7 +228,6 @@ export default {
   box-shadow: 0 0 0 3px rgba(37, 36, 91, 0.1);
 }
 
-/* STATES */
 .state-box {
   background: #ffffff;
   border: 1px solid #e3e6ef;
@@ -260,7 +254,6 @@ export default {
   cursor: pointer;
 }
 
-/* TABLE */
 .table-card {
   background: #ffffff;
   border: 1px solid #e3e6ef;
@@ -330,8 +323,7 @@ export default {
   line-height: var(--ui-line-snug);
 }
 
-/* STATUS BADGES
-   Geometry only; the `.is-*` colours come from assets/status.css. */
+/* Geometry only; the `.is-*` colours come from assets/status.css. */
 .status {
   display: inline-block;
   padding: 3px 9px;
@@ -341,7 +333,6 @@ export default {
   white-space: nowrap;
 }
 
-/* ACTION BUTTON */
 .view-btn {
   height: 29px;
   padding: 0 12px;

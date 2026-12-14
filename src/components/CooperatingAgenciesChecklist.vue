@@ -1,8 +1,5 @@
 <template>
   <div class="cooperating-agencies">
-    <!-- The checklist is the shared backend directory, never a hardcoded array: it
-         holds the agencies an administrator has configured for the university, and
-         it is read-only here (a proponent can select, never create). -->
     <p v-if="loading" class="ca-status">Loading cooperating agencies…</p>
 
     <div v-else-if="loadError" class="ca-error-block">
@@ -22,15 +19,11 @@
       </label>
     </div>
 
-    <!-- A proposal saved before the checklist existed carries free text only. It is
-         never dropped: it is shown so the proponent can transfer it to the list. -->
     <p v-if="legacySelection && selectedIds.length === 0" class="ca-legacy-note">
       Agencies saved in the previous format: &ldquo;{{ legacySelection }}&rdquo;. Please select the
       agencies above.
     </p>
 
-    <!-- The directory is administrator-managed: this form can only select from it,
-         so an agency that is missing has to be requested instead of being created. -->
     <p v-if="!loading && !loadError && agencies.length > 0" class="ca-admin-note">
       Need an agency that is not listed? Please contact the administrator to request its addition.
     </p>
@@ -39,17 +32,9 @@
 
 <script setup>
 /**
- * CooperatingAgenciesChecklist.vue
- * ---------------------------------------------------------------------------
- * Section 02 of the Create Proposal form: a checklist of the cooperating agency
- * directory an administrator maintains for the university.
- *
- * The checklist is loaded from the backend (GET /api/cooperating-agencies) and is
- * read-only here: a proponent selects the agencies that cooperate on the proposal
- * and can never create one. An agency that is missing is added by an administrator
- * - POST /api/cooperating-agencies is restricted to the RPS roles - so the global
- * directory cannot be changed from the proposal form.
- * Editing a saved proposal restores its selection from
+ * Section 02: checklist of the administrator-managed cooperating agency directory.
+ * Loaded from GET /api/cooperating-agencies and read-only here (POST is restricted to
+ * RPS roles); editing a proposal restores its selection from
  * GET /api/proposals/{id}/cooperating-agencies.
  */
 import { computed, onMounted, ref, watch } from 'vue'
@@ -87,7 +72,6 @@ const selectedNames = computed(() => {
 })
 watch(selectedNames, (names) => emit('update:names', [...names]), { immediate: true })
 
-/** Loads the shared directory (and the saved selection when editing). */
 const loadAgencies = async ({ silent = false } = {}) => {
   if (!silent) {
     loading.value = true
@@ -242,8 +226,6 @@ defineExpose({ loadAgencies })
   font-style: italic;
 }
 
-/* Shown below the checklist: the directory is administrator-managed, so a missing
-   agency is requested rather than created here. */
 .ca-admin-note {
   margin: 0;
   padding-top: 10px;

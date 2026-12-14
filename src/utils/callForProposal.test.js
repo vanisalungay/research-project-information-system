@@ -1,12 +1,7 @@
 /**
- * callForProposal.test.js
- * ---------------------------------------------------------------------------
- * Covers the rules of the Call for Proposal page (step 1 of the Create Proposal
- * workflow): the exact page copy, the deadline / window formatting of the real
- * saved dates, and the guard that only a genuinely open call (ACTIVE and today
- * inside its window - the same rule the backend applies) can be selected.
- *
- * Run with: npm test
+ * Call for Proposal page rules: copy, deadline/window formatting, and the guard that
+ * only a genuinely open call (ACTIVE and today within its window, matching the backend)
+ * can be selected.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

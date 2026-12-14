@@ -1,78 +1,48 @@
--- ===========================================================================
--- RPIS database audit - Migration 03 of 03: status reference + status history
--- ===========================================================================
--- Creates the status reference table and the status-history audit table, then
--- initialises ONE honest baseline row per existing proposal.
+-- RPIS database audit - Migration 03 of 03: status reference + status history.
+-- Creates the status reference and status-history audit tables, plus ONE honest
+-- baseline row per existing proposal.
 --
--- APPROVED SCOPE FOR THIS FILE (do not extend without approval)
---   proposal_statuses          28 seeded status rows
---   proposal_status_history    26 BASELINE_SEED rows (one per proposal)
---   2 foreign keys, 1 explicit index, 2 primary-key indexes
---   Nothing is dropped. 0 existing rows are updated or deleted.
---   Exactly two foreign keys are created, both on proposal_status_history.
---   No college/department foreign key. No foreign key for
---   endorsement_request_events.actor_id. notifications.proposal_id untouched.
+-- APPROVED SCOPE: proposal_statuses (28 seeded rows); proposal_status_history
+-- (26 BASELINE_SEED rows); 2 FKs (both on proposal_status_history), 1 explicit
+-- index, 2 PK indexes. Nothing dropped; 0 existing rows updated/deleted. No
+-- college/department FK; no FK for endorsement_request_events.actor_id;
+-- notifications.proposal_id untouched.
 --
--- WHAT IS DELIBERATELY **NOT** DONE HERE
---   No historical transition is reconstructed or invented. proposal_versions
---   cannot support a reconstruction, verified from the data:
---     * its rows were rewritten by the backfill runner (created_at 2026-09-06
---       for submissions dated July 2026; 11 of 22 proposals have created_at on a
---       different date from submission_date);
---     * every proposal carries a single distinct version status, including the two
---       proposals that have 2 and 4 version rows;
---     * the version statuses (SUBMITTED 20, ENDORSED 7, FOR_OVCAF_APPROVAL 4,
---       REJECTED 3, APPROVED 1) contradict the live proposals.status values
---       (SUBMITTED 5, DRAFT 4, APPROVED 6, ...).
---   The only genuine per-version historical evidence is submission_date and
---   revision_date. Each existing proposal therefore gets exactly one row:
---   from_status NULL, to_status = the CURRENT status, source='BASELINE_SEED'.
+-- DELIBERATELY NOT DONE: no historical transition is reconstructed. proposal_versions
+-- cannot support one (rows rewritten by backfill runner, one distinct version
+-- status per proposal, version statuses contradict live proposals.status). The
+-- only genuine evidence is submission_date/revision_date. Each existing proposal
+-- gets one row: from_status NULL, to_status = CURRENT status,
+-- source='BASELINE_SEED'.
 --
--- WHAT MUST FOLLOW IN APPLICATION CODE (not a database change)
---   New status changes must be recorded transactionally by every code path that
---   changes proposals.status. Until that is deployed this table holds baseline
---   rows only for historical proposals and NO transitions for new ones.
+-- APPLICATION FOLLOW-UP: every code path changing proposals.status must record a
+-- transition transactionally. Until deployed, this table covers only historical
+-- baseline rows and NO transitions for new proposals.
 --
--- COVERAGE GUARANTEE
---   The baseline INSERT is guarded by NOT EXISTS on source='BASELINE_SEED', so a
---   second run inserts 0 rows and never duplicates. A proposal created later is
---   covered by the application, not by re-running this file.
+-- COVERAGE GUARANTEE: baseline INSERT is guarded by NOT EXISTS on
+-- source='BASELINE_SEED', so a second run inserts 0 rows and never duplicates.
+-- Later proposals are covered by the application, not by re-running this file.
 --
--- PRESERVED DECISIONS (verified intact in this file)
---   * endorsement_request_events ids 11 and 12 are NOT modified.
---   * No FK for endorsement_request_events.actor_id.
---   * No notifications.proposal_id foreign key is created.
---   * notifications.proposal_id is NOT rewritten.
---   * No college/department foreign key appears anywhere.
---   * Existing audit records are preserved: this file updates 0 existing rows.
---   * No college, department or agency data is invented.
+-- PRESERVED DECISIONS: endorsement_request_events ids 11/12 and
+-- notifications.proposal_id are NOT modified; no college/department FK; no agency
+-- data invented; this file updates 0 existing rows and preserves audit records.
 --
--- DOLLAR-QUOTE TAGS: every block uses a unique tag ($m03_fks$) for the same
--- reason documented in migration 01 - identical tags cannot nest.
---
--- Preconditions verified against the rpis_db snapshot of 2026-11-08
---   (26 proposals, all with a non-NULL status; created_at and updated_at non-NULL
---   for all 26).
+-- DOLLAR-QUOTE TAGS: unique tag ($m03_fks$); see migration 01 - identical tags
+-- cannot nest. Preconditions verified against the 2026-11-08 snapshot (26
+-- proposals, all with non-NULL status, created_at and updated_at).
 --
 -- Apply with:
 --   psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d <database> \
 --        -f migration-03-db-audit-status-history.sql
--- ===========================================================================
 
 \set ON_ERROR_STOP on
 BEGIN;
 
--- ===========================================================================
 -- SECTION 1 - STATUS REFERENCE TABLE
--- ---------------------------------------------------------------------------
--- code        - the value actually stored in proposals.status. NO stored status
---               is rewritten by this migration.
--- stage_label - the human-readable stage, mapping the implemented vocabulary onto
---               the stage names the UI and the documentation use.
--- bucket      - the Proponent dashboard bucket (src/utils/proposalSummary.js).
--- ON CONFLICT DO NOTHING makes the seed idempotent and preserves any later
--- administrator edit.
--- ===========================================================================
+-- code        - value stored in proposals.status (never rewritten here).
+-- stage_label - human-readable stage used by UI/docs.
+-- bucket      - Proponent dashboard bucket (src/utils/proposalSummary.js).
+-- ON CONFLICT DO NOTHING makes the seed idempotent and preserves later edits.
 CREATE TABLE IF NOT EXISTS public.proposal_statuses (
     code         VARCHAR(50) PRIMARY KEY,
     stage_label  VARCHAR(80)  NOT NULL,
@@ -111,9 +81,7 @@ INSERT INTO public.proposal_statuses (code, stage_label, stage_order, bucket, ac
     ('RETURNED_FOR_REVISION', 'Returned for Revision',   160, 'returned',    TRUE, 'Returned for revision.'),
     ('RPS_REVIEW',            'RPS Review',              165, 'underReview', TRUE, 'Stage name used by the monitoring timeline; not written by the current backend.')
 ON CONFLICT (code) DO NOTHING;
--- ===========================================================================
 -- SECTION 2 - STATUS HISTORY TABLE
--- ===========================================================================
 CREATE TABLE IF NOT EXISTS public.proposal_status_history (
     id            BIGSERIAL    PRIMARY KEY,
     proposal_id   BIGINT       NOT NULL,
@@ -127,10 +95,8 @@ CREATE TABLE IF NOT EXISTS public.proposal_status_history (
     changed_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Foreign keys are created in a separate guarded block: CREATE TABLE IF NOT EXISTS
--- skips the WHOLE statement, including inline constraints, when the table already
--- exists. That is exactly the defect that left quarterly_progress_reports without
--- the foreign keys its own migration declared.
+-- FKs are created in a separate guarded block: CREATE TABLE IF NOT EXISTS skips
+-- the WHOLE statement, including inline constraints, when the table exists.
 DO $m03_fks$
 DECLARE
     entry record;
@@ -156,21 +122,16 @@ BEGIN
     END LOOP;
 END $m03_fks$;
 
--- ON DELETE: proposal_id is CASCADE because the history is part of the proposal
--- aggregate; RESTRICT would break the existing "delete my own draft" flow, since
--- every proposal receives a baseline row. actor_user_id is SET NULL so a status
--- history row is never destroyed along with an account.
+-- ON DELETE: proposal_id CASCADE (history is part of the proposal aggregate;
+-- RESTRICT would break draft deletion, since every proposal gets a baseline row).
+-- actor_user_id SET NULL so history survives account deletion.
 
 CREATE INDEX IF NOT EXISTS idx_psh_proposal_changed
     ON public.proposal_status_history (proposal_id, changed_at);
 
--- ===========================================================================
 -- SECTION 3 - HONEST BASELINE (one row per existing proposal, current state only)
--- ---------------------------------------------------------------------------
--- Idempotent through NOT EXISTS on source = BASELINE_SEED. Re-running inserts 0
--- rows. changed_at falls back to created_at, which is non-NULL for all 26
--- proposals (verified).
--- ===========================================================================
+-- Idempotent via NOT EXISTS on source = BASELINE_SEED (re-run inserts 0 rows).
+-- changed_at falls back to created_at (non-NULL for all 26 proposals).
 INSERT INTO public.proposal_status_history
        (proposal_id, from_status, to_status, actor_user_id, actor_role, actor_name,
         remarks, source, changed_at)
@@ -192,9 +153,7 @@ SELECT p.id,
         WHERE h.proposal_id = p.id AND h.source = 'BASELINE_SEED');
 COMMIT;
 
--- ===========================================================================
 -- VERIFICATION - this file's own objects only.
--- ===========================================================================
 SELECT 'M03 ASSERTION - tables present (expected 2)' AS check_name, count(*)::text AS value
   FROM information_schema.tables
  WHERE table_schema = 'public' AND table_type = 'BASE TABLE'

@@ -36,13 +36,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Verifies field-level revision remarks: a remark is bound to the correct proposal,
- * section and field, saving the same field updates it instead of duplicating it,
- * repeated entries are addressed individually, one revision cycle is one round,
- * history is retained when the round is closed, and only reviewers may write.
- * <p>
- * The repository is mocked with a small in-memory store so the round bookkeeping and
- * upsert identity are exercised exactly as they run against the database.
+ * Field-level revision remarks: bound to proposal/section/field, upserted on the same
+ * field, repeated entries addressed individually, one round per revision cycle with
+ * history retained on close, reviewer-only writes. Uses a mocked repository backed by
+ * an in-memory store so round bookkeeping matches database behaviour.
  */
 class ProposalSectionRemarkServiceTest {
 
@@ -149,7 +146,6 @@ class ProposalSectionRemarkServiceTest {
         return dto;
     }
 
-    /** A remark on a repeated entry: key, entry position and snapshot. */
     private FieldRemarkRequest entry(String sectionKey, String fieldKey, int entryIndex, String remark) {
         FieldRemarkRequest request = field(sectionKey, fieldKey, remark);
         request.setEntryIndex(entryIndex);
@@ -264,10 +260,8 @@ class ProposalSectionRemarkServiceTest {
 
     @Test
     void invalidInputIsRejected() {
-        // Blank remark.
         assertThrows(IllegalArgumentException.class,
                 () -> service.upsertFieldRemark(proposal, field("01", "projectTitle", "   ")));
-        // Unknown section.
         assertThrows(IllegalArgumentException.class,
                 () -> service.upsertFieldRemark(proposal, field("99", "projectTitle", "Text")));
         // Malformed field identifier (must be a stable data path, not free text).

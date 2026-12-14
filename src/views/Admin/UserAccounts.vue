@@ -62,12 +62,10 @@
       {{ actionNotice.message }}
     </div>
 
-    <!-- Loading -->
     <div v-if="loading" class="loading-state">
       <p>Loading users...</p>
     </div>
 
-    <!-- Error -->
     <div v-else-if="error" class="loading-state">
       <p class="error-text">{{ error }}</p>
       <button class="retry-btn btn-secondary" @click="loadUsers">Retry</button>
@@ -173,7 +171,6 @@
       />
     </div>
 
-    <!-- Create User Modal -->
     <CreateUserModal
       v-if="showModal"
       @close="showModal = false"
@@ -473,10 +470,8 @@ const selectedAssignment = ref(null)
 const loading = ref(false)
 const error = ref(null)
 const search = ref('')
-// '' is the "All Accounts" option; any other value is one stored account status.
 const statusFilter = ref('')
 
-// Reset password state
 const showResetModal = ref(false)
 const selectedUser = ref(null)
 const newPassword = ref('')

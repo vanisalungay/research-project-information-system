@@ -1,15 +1,6 @@
 /**
- * rpsProposalDetails.test.js
- * ---------------------------------------------------------------------------
- * Guards the page the Budget Processing View buttons open (RPS, /proposal/:id).
- *
- * A pasted block once left the field-remarks bindings nested inside fetchProposal, so the
- * page threw "loadFieldRemarks is not defined" on every load, silently disabled every remark
- * control, and could sit on its loading state with nothing ever appearing. Braces are counted
- * here, so a binding that drifts inside another function fails the test instead of reaching
- * the browser.
- *
- * Run with: npm test
+ * Guards RpsProposalDetails.vue: field-remark bindings once nested inside fetchProposal
+ * threw "loadFieldRemarks is not defined" and disabled every remark control.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -32,8 +23,7 @@ function depthOf(source, needle) {
 }
 
 test('the bindings the template uses live at the top level of setup', () => {
-  // Depth 0 means "reachable by the template". Nested inside a function they are undefined,
-  // which is exactly how this page used to break.
+  // Depth 0 = reachable by the template; nested bindings are undefined.
   for (const binding of [
     'const fetchProposal =',
     'const remarksResponse =',

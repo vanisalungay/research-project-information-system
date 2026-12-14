@@ -44,20 +44,18 @@ public interface ProposalRepository extends JpaRepository<Proposal, Long> {
             @Param("statuses") List<String> statuses);
 
     /**
-     * Loads a proposal while holding a row-level write lock for the duration of the
-     * transaction. Used by the revision workflow so that two simultaneous revision
-     * resubmissions of the same proposal are serialized and cannot allocate the
-     * same revision number.
+     * Loads a proposal under a row-level write lock so simultaneous revision resubmissions
+     * are serialized and cannot allocate the same revision number.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Proposal p WHERE p.id = :id")
     Optional<Proposal> findByIdForUpdate(@Param("id") Long id);
 
     /**
-     * Atomically allocates the next continuous proposal code from a PostgreSQL
-     * sequence. Safe across concurrent requests and multiple backend instances;
-     * replaces the previous (racy) MAX()+1 approach. Declared as {@link Number} so
-     * the result maps cleanly regardless of the driver's bigint representation.
+     * Atomically allocates the next continuous proposal code from a PostgreSQL sequence,
+     * safe across concurrent requests and multiple backend instances. Declared as
+     * {@link Number} so the result maps cleanly regardless of the driver's bigint
+     * representation.
      */
     @Query(value = "SELECT nextval('proposal_code_seq')", nativeQuery = true)
     Number nextProposalCodeSequence();

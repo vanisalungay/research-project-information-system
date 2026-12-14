@@ -32,18 +32,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.when;
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * Unit tests for the electronic signature of a user account. They cover the rules
- * that protect the feature: only real PNG/JPEG raster images inside the size and
- * dimension limits are stored, a stored signature is addressed through the
- * account, replacing it removes the previous file, and a missing or removed file
- * is reported as "no signature" instead of failing.
- *
- * <p>No database is required: the repository is mocked and the files the service
- * writes are removed again after each test.
+ * Unit tests for the electronic signature of a user account: only real PNG/JPEG raster images
+ * within the size and dimension limits are stored, replacing a signature removes the previous
+ * file, and a missing file reads as "no signature" instead of failing. No database: the
+ * repository is mocked and written files are removed after each test.
  */
 class UserSignatureServiceTest {
 
@@ -73,11 +69,9 @@ class UserSignatureServiceTest {
         storedPaths.clear();
     }
 
-    /** Tracks the file the service just wrote so the test can clean it up. */
     /**
-     * The stored signature file, resolved against the storage root this test uses.
-     * A stored value is relative to that root ("signatures/x.png"), so it cannot be
-     * turned into a path on its own.
+     * The stored value is relative to the storage root ("signatures/x.png"), so it cannot
+     * be turned into a path on its own.
      */
     private Path storedFile(String storedPath) {
         return Paths.get("uploads").resolve(storedPath);

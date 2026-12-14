@@ -1,10 +1,6 @@
 /**
- * signOutConfirmation.test.js
- * ---------------------------------------------------------------------------
- * Sign Out is one shared sidebar action for every role. It must ask first, and the
- * session may only be cleared after the user confirms in the shared dialog.
- *
- * Run with: npm test
+ * Sidebar Sign Out must confirm in the shared dialog before clearing the session, and
+ * only once.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

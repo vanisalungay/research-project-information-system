@@ -1,20 +1,7 @@
 /**
- * projectCompletion.test.js
- * ---------------------------------------------------------------------------
- * Guards the completed-project state as the frontend sees it.
- *
- * The completion transition itself is made and persisted by the backend
- * (QuarterlyProgressReportService): once Q1, Q2, Q3 and the Terminal Report are all
- * SUBMITTED the project's stored status becomes COMPLETED. The frontend must then:
- *
- *   1. display COMPLETED as "Completed" everywhere - never as "Implementation
- *      Approved" and never the other way round;
- *   2. keep the completed project's reports visible;
- *   3. never offer a new reporting stage: creating a report still requires an
- *      approved-for-implementation project (or the same approval chain), so a
- *      COMPLETED project cannot start a fifth stage.
- *
- * Run with: npm test
+ * Guards the frontend's COMPLETED state (set by QuarterlyProgressReportService once all
+ * quarterly and terminal reports are submitted): distinct label, reports stay visible,
+ * and no fifth reporting stage can be started.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

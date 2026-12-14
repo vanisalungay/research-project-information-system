@@ -25,9 +25,8 @@ export const SDG_OPTIONS = [
 ]
 
 /**
- * Normalize any stored SDG value into an array of selected SDG names.
- * Accepts an array (new format) or a free-form string (legacy format that may
- * be separated by semicolons or newlines).
+ * Normalize a stored SDG value into an array of names. Accepts an array (new format) or
+ * a legacy string separated by semicolons or newlines.
  */
 export function sdgToList(value) {
   if (Array.isArray(value)) {
@@ -47,9 +46,7 @@ export function sdgToList(value) {
     .filter(Boolean)
 }
 
-/**
- * Convert a stored SDG value into a Set of selected SDG names for quick lookup.
- */
+/** Convert a stored SDG value into a Set of selected names for lookup. */
 export function sdgToSet(value) {
   return new Set(sdgToList(value))
 }

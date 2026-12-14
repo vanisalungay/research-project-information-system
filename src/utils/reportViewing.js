@@ -1,11 +1,6 @@
 /**
- * reportViewing.js
- * ---------------------------------------------------------------------------
- * Presentation helpers shared by the office-wide quarterly-report pages
- * (QuarterlyReportsMaster for ORPS/OVCRIGE and the OVCAF read-only page).
- *
- * These derive everything from the stored report record: there is no display-only
- * state and no invented name. The values match the Proponent's report wizard.
+ * Presentation helpers shared by office-wide quarterly-report pages (ORPS/OVCRIGE and
+ * OVCAF read-only). Values derive only from the stored report record.
  */
 
 /** True when the row is the final stage's Terminal Report. */

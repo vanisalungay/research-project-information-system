@@ -29,9 +29,8 @@ import static org.mockito.Mockito.when;
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * Unit tests for the proponent-selected project duration rule. Only 12, 24 or 36
- * months are accepted; the rule is enforced in the service so a modified API
- * request cannot persist an unsupported value on a new proposal.
+ * Project duration rule: only 12, 24 or 36 months are accepted, enforced in the service
+ * so a modified API request cannot persist an unsupported value.
  */
 class ProposalServiceDurationTest {
 
@@ -85,7 +84,6 @@ class ProposalServiceDurationTest {
         return req;
     }
 
-    /** A draft proposal with a project period. */
     private ProposalRequest datedRequest(String duration, String startDate, String endDate) {
         ProposalRequest req = newProposalRequest(duration);
         req.setStartDate(startDate);
@@ -123,11 +121,8 @@ class ProposalServiceDurationTest {
                 () -> service.saveProposal(newProposalRequest("999"), null));
     }
 
-    // ===== Calculated End Date: start date + duration (the day of the month is kept) =====
-
     @Test
     void endDateIsTheStartDatePlusTheDuration() {
-        // The examples of the requirement: 12 months from 1 October 2026 ends 1 October 2027.
         Proposal saved = service.saveProposal(datedRequest("12", "2026-10-01", "2027-10-01"), null);
         assertEquals(LocalDate.parse("2027-10-01"), saved.getEndDate());
 
@@ -138,12 +133,10 @@ class ProposalServiceDurationTest {
 
     @Test
     void endDateThatIsNotTheCalculatedDateIsRejected() {
-        // One day before the calculated end date is still not the calculated date.
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> service.saveProposal(datedRequest("12", "2026-10-01", "2027-09-30"), null));
         assertTrue(error.getMessage().contains("must end on 2027-10-01"), error.getMessage());
 
-        // ... and neither is a day after it.
         assertThrows(IllegalArgumentException.class,
                 () -> service.saveProposal(datedRequest("12", "2026-10-01", "2027-10-02"), null));
     }
@@ -164,9 +157,8 @@ class ProposalServiceDurationTest {
 
     @Test
     void endDateUsesTheLastValidDayWhenTheTargetMonthIsShorter() {
-        // 31 January + 12 months is 31 January of the next year (the day exists again) ...
+        // 31 January + 12 months keeps the day; a day the target month lacks clamps to its last day.
         service.saveProposal(datedRequest("12", "2026-01-31", "2027-01-31"), null);
-        // ... while a date the target month does not contain is clamped to its last day.
         assertThrows(IllegalArgumentException.class,
                 () -> service.saveProposal(datedRequest("12", "2028-02-29", "2029-03-01"), null));
     }

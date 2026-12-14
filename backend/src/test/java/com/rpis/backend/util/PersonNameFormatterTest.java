@@ -6,9 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * The server-side name format. The same cases are pinned in
- * {@code src/utils/personName.test.js}, so the browser and the backend cannot
- * drift apart.
+ * Mirrors {@code src/utils/personName.test.js} so the browser and backend name
+ * formatting cannot drift apart.
  */
 class PersonNameFormatterTest {
 

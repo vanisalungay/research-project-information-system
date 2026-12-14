@@ -42,10 +42,9 @@ import static org.mockito.Mockito.when;
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * Verifies the "Make a Copy" feature: a proposal can be reused as the starting
- * point for a brand-new draft that gets its own identifiers, copies only reusable
- * content, and never modifies or inherits the original proposal's workflow state.
- * The original's status never decides whether it can be copied.
+ * "Make a Copy": produces a fresh draft with its own identifiers from reusable content
+ * only; the original is never modified and its workflow state, attachments and history
+ * are not inherited. Copyability does not depend on the original's status.
  */
 class ProposalServiceDuplicateTest {
 
@@ -55,7 +54,6 @@ class ProposalServiceDuplicateTest {
     private ProposalAnnouncementService announcementService;
     private ProposalService service;
 
-    /** The Call for Proposal the copy is created under. */
     private static final Long CALL_ID = 5L;
 
     @BeforeEach
@@ -72,11 +70,9 @@ class ProposalServiceDuplicateTest {
         when(proposalRepository.nextProposalCodeSequence()).thenReturn(100L);
         when(proposalRepository.save(any(Proposal.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userRepository.findAll()).thenReturn(List.of());
-        // The picker's call: open for submissions, so the copy may be created under it.
         when(announcementService.requireOpenAnnouncement(CALL_ID)).thenReturn(openCall(CALL_ID));
     }
 
-    /** The Call for Proposal the proponent selected in the "Make a Copy" picker. */
     private ProposalAnnouncement openCall(Long id) {
         ProposalAnnouncement announcement = new ProposalAnnouncement();
         announcement.setId(id);
@@ -102,7 +98,6 @@ class ProposalServiceDuplicateTest {
         return user;
     }
 
-    /** A rejected proposal carrying reusable content plus workflow state. */
     private Proposal rejectedProposal(Long id, Long ownerId) {
         Proposal p = new Proposal();
         p.setId(id);
@@ -147,7 +142,6 @@ class ProposalServiceDuplicateTest {
         p.setReferencesText("References");
         p.setOtherProjectsNumber("2");
 
-        // Workflow state that must never be duplicated.
         p.setRemarks("General reviewer remarks");
         p.setReturnRemarks("Return remarks");
         p.setReturnedByOffice("REC");
@@ -211,7 +205,6 @@ class ProposalServiceDuplicateTest {
         assertEquals(1, copy.getPriorityAgendas().size());
         assertEquals(1, copy.getLimitations().size());
 
-        // Every child row is a brand-new instance bound to the duplicate.
         assertNotSame(source.getSites().get(0), copy.getSites().get(0));
         assertSame(copy, copy.getSites().get(0).getProposal());
         assertNotSame(source.getBudget().get(0), copy.getBudget().get(0));
@@ -228,7 +221,6 @@ class ProposalServiceDuplicateTest {
 
         Proposal copy = service.duplicateProposal(1L, CALL_ID);
 
-        // Edit the duplicate the way the proposal form would.
         copy.setProjectTitle("A Completely Different Project");
         copy.getSites().clear();
         copy.getSites().add(new ProposalSite(null, copy, "New", "New", "New", "New", "New", "New"));

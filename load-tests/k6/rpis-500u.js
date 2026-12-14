@@ -1,25 +1,9 @@
 /**
  * RPIS 500-concurrent-user load test (k6).
- * ---------------------------------------------------------------------------
- * Simulates 500 simultaneous signed-in users against the RPIS backend and
- * measures the five flows the requirement names: login, dashboard loading,
- * proposal listing, notifications and proposal submission.
- *
- * Design notes
- *  - The 500 VUs are split into two scenarios that run at the same time:
- *      browse  (475 VUs) - login once, then the read-only screens a user
- *                         actually opens (dashboard, proposal list, proposal
- *                         detail, notifications, call for proposals);
- *      submit   (25 VUs) - login once, then create proposals.
- *    Peak concurrency is therefore 500, which is what is being measured.
- *  - Every request carries an explicit `name` tag, so the summary reports
- *    p50/p95/p99 per flow instead of one blended number.
- *  - Every VU is a distinct synthetic account (`loadtest.proponent.NNNN`), so
- *    the run exercises real per-user authorization and data isolation rather
- *    than 500 copies of one session.
- *  - Submissions are capped (MAX_SUBMISSIONS) so a long run cannot grow the
- *    test database without bound. The cap is reported in the summary.
- *
+ * 475 browse VUs + 25 submit VUs run concurrently (peak 500).
+ * Each request carries a `name` tag for per-flow percentiles, and each VU uses
+ * a distinct synthetic account (`loadtest.proponent.NNNN`) so authorization
+ * and data isolation are exercised per user.
  * Usage (see load-tests/README.md):
  *   k6 run -e BASE_URL=http://localhost:8082 load-tests/k6/rpis-500u.js
  */
@@ -27,7 +11,6 @@ import http from 'k6/http'
 import { check, sleep, group } from 'k6'
 import { Counter, Trend } from 'k6/metrics'
 
-// ---------------------------------------------------------------- configuration
 const BASE_URL = (__ENV.BASE_URL || 'http://localhost:8082').replace(/\/+$/, '')
 const PASSWORD = __ENV.RPIS_LOADTEST_PASSWORD || 'LoadTest#2026'
 const EMAIL_DOMAIN = __ENV.EMAIL_DOMAIN || '@msunaawan.edu.ph'
@@ -37,10 +20,8 @@ const PROPONENT_COUNT = Number(__ENV.PROPONENT_COUNT || 500)
 const BROWSE_VUS = Number(__ENV.BROWSE_VUS || 475)
 const SUBMIT_VUS = Number(__ENV.SUBMIT_VUS || 25)
 /**
- * Submissions each submit VU may make. The cap exists so a long run cannot grow the
- * test database without bound; the total is SUBMIT_VUS x this value and is reported
- * in the summary. It is a per-VU cap on purpose: k6 gives each VU its own counters,
- * so a per-VU limit is exact and needs no shared state between VUs.
+ * Per-VU submission cap so a long run cannot grow the test database without bound.
+ * k6 gives each VU its own counters, so the cap needs no shared state.
  */
 const MAX_SUBMISSIONS_PER_VU = Number(__ENV.MAX_SUBMISSIONS_PER_VU || 20)
 
@@ -49,11 +30,9 @@ const HOLD = __ENV.HOLD || '4m'
 const DOWN = __ENV.DOWN || '30s'
 const THINK_TIME = Number(__ENV.THINK_TIME || 1.5)
 
-// Thresholds are the acceptance criteria for the run. A breach fails the run.
+// Thresholds are the acceptance criteria; a breach fails the run.
 const THRESHOLDS = {
-  // At 500 users, more than 1% failed requests is a defect, not noise.
   http_req_failed: ['rate<0.01'],
-  // p95 across every request.
   http_req_duration: ['p(95)<1500', 'p(99)<4000'],
   // Per-flow budgets for the endpoints the requirement names.
   'http_req_duration{name:login}': ['p(95)<1200', 'p(99)<3000'],
@@ -63,11 +42,9 @@ const THRESHOLDS = {
   'http_req_duration{name:notifications}': ['p(95)<900', 'p(99)<2500'],
   'http_req_duration{name:call-for-proposals}': ['p(95)<900', 'p(99)<2500'],
   'http_req_duration{name:proposal-submit}': ['p(95)<2000', 'p(99)<5000'],
-  // Custom checks must pass.
   checks: ['rate>0.99'],
 }
 
-// ------------------------------------------------------------------- scenarios
 const stagesFor = (peak) => [
   { duration: RAMP, target: Math.max(1, Math.round(peak / 2)) },
   { duration: RAMP, target: peak },
@@ -99,19 +76,15 @@ export const options = {
   thresholds: THRESHOLDS,
 }
 
-// --------------------------------------------------------------------- metrics
 const submissionsMade = new Counter('rpis_submissions_made')
 const submissionsSkipped = new Counter('rpis_submissions_skipped_at_cap')
 const loginsMade = new Counter('rpis_logins')
 const perUserProposalCount = new Trend('rpis_proposals_returned_per_user')
 
-// --------------------------------------------------------------------- helpers
-
-/** Per-VU state: the token is obtained once and reused, exactly like a browser. */
+/** Per-VU state: the token is obtained once and reused, like a browser. */
 let cachedToken = null
 let cachedUserId = null
 
-/** The synthetic account this VU acts as. */
 function accountFor(vu) {
   const index = ((vu - 1) % PROPONENT_COUNT) + 1
   return {
@@ -124,11 +97,7 @@ function authHeaders(token) {
   return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
 }
 
-/**
- * Signs this VU in (once) and returns its token. The login request itself is
- * tagged `login`, so the authentication path is measured under load like every
- * other flow.
- */
+/** Signs this VU in once; the login request is tagged `login` so it is measured. */
 function ensureToken(vu) {
   if (cachedToken) {
     return cachedToken
@@ -153,7 +122,6 @@ function ensureToken(vu) {
   })
 
   if (!ok) {
-    // Do not cache a failed login; the next iteration retries it.
     return null
   }
 
@@ -172,21 +140,13 @@ function requireToken(vu) {
   return token
 }
 
-// ----------------------------------------------------------------------- flows
-
-/**
- * The read-only journey a signed-in Proponent performs: open the dashboard, page
- * through their proposals, open one proposal, read the notifications and look at
- * the calls for proposals.
- */
+/** Read-only Proponent journey: dashboard, proposal list/detail, notifications, calls. */
 export function browseFlow() {
   const token = requireToken(__VU)
   if (!token) return
   const headers = authHeaders(token)
 
   group('dashboard', () => {
-    // The dashboard loads the user's own proposals; its counters, recent list and
-    // monitoring panel are all derived from this one response.
     const response = http.get(`${BASE_URL}/api/proposals`, {
       headers,
       tags: { name: 'dashboard-proposals' },
@@ -198,7 +158,7 @@ export function browseFlow() {
         perUserProposalCount.add(body.length)
       }
     } catch (e) {
-      // A non-JSON body is already reported by the status check above.
+      // Non-JSON body is reported by the status check above.
     }
   })
   sleep(THINK_TIME)
@@ -224,7 +184,7 @@ export function browseFlow() {
         proposalId = body[0].id
       }
     } catch (e) {
-      // Handled by the fallback below.
+      // Fallback below handles it.
     }
 
     if (proposalId !== null) {
@@ -234,8 +194,7 @@ export function browseFlow() {
       })
       check(detail, { 'proposal detail: status is 200': (r) => r.status === 200 })
     } else {
-      // The account has no proposals yet: still exercise the endpoint, and accept
-      // 403 (not the owner) as a legitimate answer rather than an error.
+      // No proposals yet: still exercise the endpoint; 403 (not owner) is legitimate.
       const detail = http.get(`${BASE_URL}/api/proposals/1`, {
         headers,
         tags: { name: 'proposal-detail' },
@@ -266,17 +225,12 @@ export function browseFlow() {
   sleep(THINK_TIME)
 }
 
-/**
- * The write journey: create a proposal. Capped so a long run cannot grow the
- * database without bound; the cap is reported in the summary.
- */
+/** Write journey: create a proposal, capped per VU (see MAX_SUBMISSIONS_PER_VU). */
 export function submitFlow() {
   const token = requireToken(__VU)
   if (!token) return
   const headers = authHeaders(token)
 
-  // Cap this VU's submissions so a long run cannot grow the test database without
-  // bound. `__ITER` is this VU's own iteration counter, which makes the cap exact.
   if (__ITER >= MAX_SUBMISSIONS_PER_VU) {
     submissionsSkipped.add(1)
     sleep(THINK_TIME * 2)
@@ -316,7 +270,6 @@ export function submitFlow() {
 }
 
 
-// --------------------------------------------------------------------- summary
 export function handleSummary(data) {
   const metrics = data.metrics || {}
   const pick = (name, field) =>

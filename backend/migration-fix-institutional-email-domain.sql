@@ -1,28 +1,18 @@
--- =============================================================================
--- RPIS migration: correct the institutional e-mail domain
--- =============================================================================
--- Account creation used the misspelled domain @msunawaan.edu.ph instead of the
--- institution's real domain @msunaawan.edu.ph. The code is corrected; this
--- migration corrects the accounts that were created with the misspelling.
---
+-- RPIS migration: correct the institutional e-mail domain.
+-- Fixes accounts created with misspelled @msunawaan.edu.ph to @msunaawan.edu.ph.
 -- Rules:
---   * only the domain is replaced; the local part is kept exactly as stored;
---   * a row is left untouched when the corrected address already belongs to
---     another account, so the unique address constraint is never violated and
---     no two accounts are merged. The verification queries below list those
---     conflicts for manual resolution;
---   * the Dean appointment snapshots are updated only through their account, and
---     only when the local part agrees, so a historical row is never pointed at a
---     different person;
+--   * replace only the domain; keep the local part exactly as stored;
+--   * skip rows whose corrected address already belongs to another account (no
+--     unique violation, no merged accounts); verification queries list conflicts;
+--   * update dean_assignments snapshots only through their matching account and
+--     only when the local part agrees;
 --   * ids, roles, passwords, names, proposals, endorsements and audit rows are
---     not touched.
---
--- Idempotent: after the correction no row matches the retired domain.
--- =============================================================================
+--     untouched.
+-- Idempotent: after correction no row matches the retired domain.
 \set ON_ERROR_STOP on
 BEGIN;
 
--- 1. Accounts: replace only the domain, and only when the corrected address is free.
+-- 1. Accounts: replace domain only when the corrected address is free.
 UPDATE users u
    SET email = split_part(u.email, '@', 1) || '@msunaawan.edu.ph'
  WHERE LOWER(u.email) LIKE '%@msunawaan.edu.ph'
@@ -33,8 +23,7 @@ UPDATE users u
               LOWER(split_part(u.email, '@', 1) || '@msunaawan.edu.ph')
    );
 
--- 2. Appointment snapshots: follow the corrected account. The local part must
---    still agree, so a snapshot is never re-pointed to another person.
+-- 2. Appointment snapshots follow the corrected account when the local part agrees.
 UPDATE dean_assignments a
    SET dean_email = u.email
   FROM users u
@@ -46,9 +35,7 @@ UPDATE dean_assignments a
 
 COMMIT;
 
--- ===========================================================================
 -- VERIFICATION (read-only)
--- ===========================================================================
 SELECT 'accounts on the correct domain' AS check_name, count(*)::text AS value
   FROM users
  WHERE LOWER(email) LIKE '%@msunaawan.edu.ph'

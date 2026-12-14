@@ -1,17 +1,9 @@
 /**
- * notificationDestination.js
- * ---------------------------------------------------------------------------
- * The single answer to "where should clicking this notification take this user?".
- *
- * The destination is resolved from the saved notification record (its `type` and the
- * reference id) and the signed-in role. It is never inferred from the title or message
- * text. The only role-dependent exception is the legacy `ENDORSEMENT` row: before the
- * dedicated `PROPOSAL_ENDORSED` type existed, OVCRIGE and OVCAF received that type for
- * a proposal that was forwarded to them, so those rows are opened as proposals for
- * those two roles while the Dean and the Proponent still see an endorsement request.
- *
- * A null result means there is no page this user may open for the record. Callers must
- * show a message instead of navigating to the Dashboard.
+ * Resolves where clicking a notification should take the signed-in user, from the
+ * saved notification (`type` and reference id) and the role; never from title/message
+ * text. Legacy `ENDORSEMENT` rows open as proposals for OVCRIGE/OVCAF (pre-`PROPOSAL_ENDORSED`)
+ * while Dean/Proponent still see the endorsement request. Null means no page is openable;
+ * callers must show a message instead of routing to the Dashboard.
  */
 import { NOTIFICATION_TYPES } from './notificationTypes.js'
 
@@ -34,14 +26,10 @@ export function asNotificationId(value) {
 }
 
 /**
- * The proposal a notification may open, resolved by the backend.
- *
- * `linkedProposalId` is the backend's answer: the proposal for a proposal-workflow row,
- * the proposal behind an endorsement request for an `ENDORSEMENT` row, or null when the
- * linked record no longer exists. When the field is present at all its value wins - a
- * deliberate null must not fall back to the polymorphic `proposalId`, which may be an
- * endorsement-request id or a dangling reference. Payloads from an older backend do not
- * carry the field, so `proposalId` remains the fallback.
+ * Resolves the openable proposal id. When `linkedProposalId` is present it wins,
+ * including a deliberate null (so it never falls back to polymorphic `proposalId`,
+ * which may be an endorsement-request id or dangling reference). Older backend
+ * payloads omit the field, so `proposalId` remains the fallback.
  */
 export function notificationProposalId(notification) {
   if (!notification || typeof notification !== 'object') return null
@@ -101,11 +89,8 @@ function endorsementDestination(notification, role) {
       : { name: 'DeanEndorsementRequests' }
   }
   if (role === ROLES.PROPONENT) {
-    // `proposalId` on an ENDORSEMENT row is the endorsement request, not the proposal.
-    // When the backend resolved the proposal behind the request, open the Detailed
-    // Proposal page so the Proponent sees the workflow record rather than a request
-    // screen that cannot be matched to a proposal by its own id. A payload without that
-    // resolution still opens the request, as it always has.
+    // `proposalId` on an ENDORSEMENT row is the request id. If the backend resolved the
+    // linked proposal, open the proposal page; otherwise fall back to the request screen.
     const linkedProposal = Object.prototype.hasOwnProperty.call(notification, 'linkedProposalId')
       ? asNotificationId(notification.linkedProposalId)
       : null
@@ -122,10 +107,7 @@ function endorsementDestination(notification, role) {
   return null
 }
 
-/**
- * Where clicking `notification` takes `role`, or null when it has no destination this
- * role may open.
- */
+/** Destination for `role`, or null when this role may not open the record. */
 export function resolveNotificationDestination(notification, role) {
   if (!notification || typeof notification !== 'object') return null
   const type = String(notification.type || '').toUpperCase()
@@ -147,22 +129,17 @@ export function resolveNotificationDestination(notification, role) {
   }
 
   if (type === NOTIFICATION_TYPES.DEAN_ASSIGNMENT) {
-    // There is no per-assignment page; the account's own profile shows the role and
-    // scope that changed. This is a real destination, not a Dashboard fallback.
+    // No per-assignment page; the profile shows the changed role and scope.
     return { path: '/manage-profile' }
   }
 
   if (type === NOTIFICATION_TYPES.SPECIAL_ORDER_DRAFT) {
-    // A draft is the Chancellor's Office's own work in progress at FOR_OC_APPROVAL:
-    // it is not an approval, so no other office opens it and OVCAF's budget task is
-    // already finished by then. Show the honest "nothing to open yet" message instead
-    // of routing to a page that returns 404.
+    // Draft under OC's FOR_OC_APPROVAL is not an approval and no other office opens it;
+    // return null so callers show a message instead of a 404 route.
     return null
   }
 
-  // An OVCRIGE rejection is returned to ORPS, whose office completes the decision.
-  // ORPS opens the return screen (where the rejection is forwarded to the proponent),
-  // not the read-only proposal details.
+  // OVCRIGE rejections return to ORPS; they open the return screen, not proposal details.
   if (
     (role === ROLES.RPS_ADMIN || role === ROLES.RPS_STAFF) &&
     type === NOTIFICATION_TYPES.REJECTION
@@ -171,16 +148,12 @@ export function resolveNotificationDestination(notification, role) {
     if (proposalId) return { name: 'RpsForwardRevision', params: { id: proposalId } }
   }
 
-  // Proposal-workflow types - including REVISION and REVISION_DEADLINE_REMINDER, whose
-  // return and remarks are recorded on the proposal - and any older/untyped row that
-  // still carries a proposal reference, open the proposal page the role owns. The
-  // Proponent's DETAILS page shows the return and its remarks, and the revision form
-  // stays reachable from the proposal itself.
+  // Proposal-workflow and legacy/untyped rows with a proposal reference open the role's
+  // proposal page (including REVISION rows whose return/remarks live on the proposal).
   const proposalDestination = proposalDestinationForRole(notificationProposalId(notification), role)
   if (proposalDestination) return proposalDestination
 
-  // A notification about an announcement that is not of the announcement type (for
-  // example an old row) still has a valid Proponent destination.
+  // Older announcement rows without the announcement type still open for Proponent.
   if (role === ROLES.PROPONENT) {
     const announcementId = asNotificationId(notification.proposalAnnouncementId)
     if (announcementId) {

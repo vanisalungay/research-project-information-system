@@ -9,13 +9,11 @@
       @back="goBack"
       @download="downloadProposal"
     />
-    <!-- Loading State -->
     <div v-if="loading" class="loading-state">
       <div class="spinner"></div>
       <p>Loading proposal details...</p>
     </div>
 
-    <!-- Error State -->
     <div v-else-if="error" class="error-state">
       <p>{{ error }}</p>
       <BackButton :navigate="false" @click="goBack" />
@@ -27,10 +25,8 @@
       <BackButton label="Back to Budget Processing" :navigate="false" @click="goBack" />
     </div>
 
-    <!-- Content -->
     <template v-else-if="proposal.id">
       <div class="rv-body">
-        <!-- LEFT COLUMN: Main Content -->
         <div class="rv-main">
           <!-- Every reviewable field, rendered from the shared field registry
                (src/utils/proposalFields.js) so each field has its own remark control and
@@ -48,7 +44,6 @@
             @remark-removed="onRemarkRemoved"
           />
 
-          <!-- Documents -->
           <section class="content-card">
             <div class="card-header">
               <span class="card-number">28</span>
@@ -86,7 +81,6 @@
           </section>
         </div>
 
-        <!-- RIGHT COLUMN: Sidebar -->
         <aside class="rv-aside">
           <!-- Proposal Status, Quick Information and Review Information: the shared summary
                cards, fed with the values this page already loaded. -->
@@ -98,7 +92,6 @@
             :review="reviewRows"
           />
 
-          <!-- Reviewer Accountability (Input - for new reviewers) -->
           <div v-if="!proposal.reviewedBy" class="sidebar-card accountability-card">
             <h3>Reviewer Accountability</h3>
             <div class="reviewer-info">
@@ -133,7 +126,6 @@
             </button>
           </div>
 
-          <!-- Action Buttons -->
           <div class="sidebar-card action-card">
             <h3>Actions</h3>
             <button class="btn-action btn-secondary" @click="downloadProposal">
@@ -188,7 +180,6 @@ const error = ref(null)
 const notFound = ref(false)
 const proposalId = computed(() => proposal.value?.id ?? null)
 
-// Reviewer Accountability fields
 const reviewerName = ref('')
 const reviewerPosition = ref('')
 const isCertified = ref(false)
@@ -233,7 +224,6 @@ const fetchProposal = async () => {
     loading.value = false
   }
 }
-// ===== Field-level remarks (active revision round) =====
 
 const remarksResponse = ref(null)
 const remarksError = ref('')
@@ -302,10 +292,8 @@ const beginReview = async () => {
 }
 
 /**
- * The one load: the proposal the route points at and the remarks that go with it. Called on
- * mount and again whenever the route id changes, so a refresh, a direct link, Back/Forward
- * and moving between proposals all reload the right record - nothing is kept from the table
- * that linked here.
+ * Loads the proposal at the route id and its remarks. Rerun on mount and route id changes so
+ * refresh, direct links, Back/Forward and switching proposals all load the right record.
  */
 const load = async () => {
   await fetchProposal()
@@ -388,7 +376,6 @@ const formatReviewerPosition = (position) => {
   min-height: 100%;
 }
 
-/* HEADER */
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -462,7 +449,6 @@ const formatReviewerPosition = (position) => {
   cursor: pointer;
 }
 
-/* LOADING & ERROR */
 .loading-state,
 .error-state {
   display: flex;
@@ -493,7 +479,6 @@ const formatReviewerPosition = (position) => {
   font-size: var(--ui-font-small);
 }
 
-/* CONTENT GRID */
 .content-grid {
   display: grid;
   grid-template-columns: 1fr 320px;
@@ -506,7 +491,6 @@ const formatReviewerPosition = (position) => {
   gap: 20px;
 }
 
-/* CONTENT CARD */
 .content-card {
   background: #fff;
   border-radius: 12px;
@@ -548,7 +532,6 @@ const formatReviewerPosition = (position) => {
   padding: 20px;
 }
 
-/* INFO GRID */
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -583,7 +566,6 @@ const formatReviewerPosition = (position) => {
   margin: 0;
 }
 
-/* TEXT CONTENT */
 .text-content {
   font-size: var(--ui-font-body);
   line-height: var(--ui-line-body);
@@ -592,7 +574,6 @@ const formatReviewerPosition = (position) => {
   white-space: pre-wrap;
 }
 
-/* SUBSECTION */
 .subsection {
   margin-bottom: 20px;
   padding-bottom: 20px;
@@ -636,7 +617,6 @@ const formatReviewerPosition = (position) => {
   line-height: var(--ui-line-body);
 }
 
-/* FILE ATTACHMENT */
 .file-attachment {
   display: flex;
   align-items: center;
@@ -676,7 +656,6 @@ const formatReviewerPosition = (position) => {
   margin: 0;
 }
 
-/* TYPE BADGE */
 .type-badge {
   display: inline-block;
   padding: 6px 16px;
@@ -697,7 +676,6 @@ const formatReviewerPosition = (position) => {
   color: #065f46;
 }
 
-/* AGENDA LIST */
 .agenda-list {
   display: flex;
   flex-direction: column;
@@ -721,7 +699,6 @@ const formatReviewerPosition = (position) => {
   color: #1e293b;
 }
 
-/* TABLES */
 .table-wrapper {
   overflow-x: auto;
 }
@@ -751,7 +728,6 @@ const formatReviewerPosition = (position) => {
   color: #1e293b;
 }
 
-/* DOCUMENTS */
 .documents-grid {
   display: flex;
   flex-direction: column;
@@ -807,7 +783,6 @@ const formatReviewerPosition = (position) => {
   transition: all 0.15s;
 }
 
-/* SIDEBAR */
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -830,8 +805,6 @@ const formatReviewerPosition = (position) => {
   letter-spacing: var(--ui-tracking-caps);
 }
 
-/* STATUS CARD */
-
 .status-meta {
   display: flex;
   flex-direction: column;
@@ -848,7 +821,6 @@ const formatReviewerPosition = (position) => {
   color: #475569;
 }
 
-/* QUICK INFO */
 .quick-info-list {
   display: flex;
   flex-direction: column;
@@ -875,7 +847,6 @@ const formatReviewerPosition = (position) => {
   font-weight: var(--ui-weight-medium);
 }
 
-/* REVIEWER ACCOUNTABILITY */
 .accountability-card {
   display: flex;
   flex-direction: column;
@@ -933,7 +904,6 @@ const formatReviewerPosition = (position) => {
   cursor: pointer;
 }
 
-/* ACTION CARD */
 .action-card {
   display: flex;
   flex-direction: column;
@@ -960,14 +930,12 @@ const formatReviewerPosition = (position) => {
   cursor: not-allowed;
 }
 
-/* EMPTY TEXT */
 .empty-text {
   color: #94a3b8;
   font-style: italic;
   font-size: var(--ui-font-small);
 }
 
-/* REVIEW INFO CARD */
 .review-info-card {
   background: #f0fdf4;
   border-color: #86efac;
@@ -1010,7 +978,6 @@ const formatReviewerPosition = (position) => {
   width: fit-content;
 }
 
-/* RESPONSIVE */
 @media (max-width: 1024px) {
   .content-grid {
     grid-template-columns: 1fr;

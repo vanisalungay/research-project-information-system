@@ -36,10 +36,9 @@ import static org.mockito.Mockito.when;
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * Unit tests for the implementation-phase reporting sequence and required-document
- * validation of {@link QuarterlyProgressReportService}. These cover the rules that
- * are per-proposal (stages 1-3 = QPR + Project Workplan, stage 4 = Terminal Report)
- * without touching a database.
+ * Implementation-phase reporting sequence and required-document validation of
+ * {@link QuarterlyProgressReportService} (stages 1-3 = QPR + Project Workplan,
+ * stage 4 = Terminal Report), without touching a database.
  */
 class QuarterlyProgressReportServiceTest {
 
@@ -511,9 +510,6 @@ class QuarterlyProgressReportServiceTest {
         assertEquals("Existing objective", draft.getWorkplan().getObjectives().get(0).getObjective());
     }
 
-    // ===== Project completion after the required reporting is finished =====
-
-    /** A quarterly draft that carries the Project Workplan needed to submit it. */
     private QuarterlyProgressReport workplanDraft(String period) {
         QuarterlyProgressReport draft = report("QUARTERLY_PROGRESS", period, "DRAFT");
         draft.setWorkplanFilePath("uploads/reports/workplan.pdf");
@@ -535,10 +531,6 @@ class QuarterlyProgressReportServiceTest {
         return proposalRepository.findById(PROPOSAL_ID).orElseThrow();
     }
 
-    /**
-     * Scenario 1: no reporting stage is complete. Saving a draft (and submitting no
-     * report at all) must leave the project at APPROVED - "Implementation Approved".
-     */
     @Test
     void noCompletedReportLeavesTheProjectApproved() {
         stubReports(workplanDraft("Q1"));
@@ -549,10 +541,6 @@ class QuarterlyProgressReportServiceTest {
         verify(proposalRepository, never()).save(any(Proposal.class));
     }
 
-    /**
-     * Scenario 2: some stages are complete while others are unfinished. Submitting Q2
-     * while Q3 and the Terminal Report are still outstanding keeps APPROVED.
-     */
     @Test
     void someCompletedReportsLeaveTheProjectApproved() {
         stubReports(submittedQuarter("Q1"), workplanDraft("Q2"));
@@ -563,10 +551,6 @@ class QuarterlyProgressReportServiceTest {
         verify(proposalRepository, never()).save(any(Proposal.class));
     }
 
-    /**
-     * Scenario 3: all three quarterly reports are submitted but the Terminal Report is
-     * still outstanding. The project must remain APPROVED.
-     */
     @Test
     void allQuarterlyReportsWithoutTheTerminalReportLeaveTheProjectApproved() {
         stubReports(submittedQuarter("Q1"), submittedQuarter("Q2"), workplanDraft("Q3"));
@@ -577,7 +561,6 @@ class QuarterlyProgressReportServiceTest {
         verify(proposalRepository, never()).save(any(Proposal.class));
     }
 
-    /** An unfinished Terminal Report (a saved draft) is not a final report either. */
     @Test
     void aSavedTerminalDraftDoesNotCompleteTheProject() {
         stubReports(submittedQuarter("Q1"), submittedQuarter("Q2"),
@@ -589,10 +572,6 @@ class QuarterlyProgressReportServiceTest {
         verify(proposalRepository, never()).save(any(Proposal.class));
     }
 
-    /**
-     * Scenario 4: every required stage - Q1, Q2, Q3 and the Terminal Report - is
-     * submitted. The project is persisted as COMPLETED.
-     */
     @Test
     void theFinalTerminalReportMovesAnApprovedProjectToCompleted() {
         stubReports(submittedQuarter("Q1"), submittedQuarter("Q2"),
@@ -605,13 +584,11 @@ class QuarterlyProgressReportServiceTest {
         assertEquals("COMPLETED", storedProposal().getStatus());
         verify(proposalRepository).save(any(Proposal.class));
 
-        // The transition is audited alongside the status change.
         assertEquals(1, storedProposal().getStatusHistory().size());
         assertEquals("APPROVED", storedProposal().getStatusHistory().get(0).getFromStatus());
         assertEquals("COMPLETED", storedProposal().getStatusHistory().get(0).getToStatus());
     }
 
-    /** Submitting the final draft through the update path completes the project too. */
     @Test
     void submittingTheFinalTerminalDraftThroughUpdateAlsoCompletesTheProject() {
         QuarterlyProgressReport terminal = terminalDraft();
@@ -637,7 +614,6 @@ class QuarterlyProgressReportServiceTest {
         service.create(request(QuarterlyProgressReportService.TYPE_TERMINAL, "TERMINAL", "SUBMITTED"));
         assertEquals(1, storedProposal().getStatusHistory().size());
 
-        // A leftover draft for the same final stage is submitted after completion.
         QuarterlyProgressReport leftover = terminalDraft();
         leftover.setId(88L);
         when(reportRepository.findById(88L)).thenReturn(Optional.of(leftover));
@@ -649,10 +625,6 @@ class QuarterlyProgressReportServiceTest {
                 "the completion transition is recorded exactly once");
     }
 
-    /**
-     * Scenario 5/6: a completed project keeps its stage resolvable and its reports
-     * listed, while the creation rule still refuses a completed project.
-     */
     @Test
     void aCompletedProjectStaysReportableButCannotStartAnotherStage() {
         Proposal completed = storedProposal();
@@ -688,9 +660,6 @@ class QuarterlyProgressReportServiceTest {
         return wp;
     }
 
-    // ===== "Create a Copy" traceability =====
-
-    /** A submitted Q1 report that a copy may be started from. */
     private QuarterlyProgressReport submittedQuarterOne() {
         QuarterlyProgressReport q1 = report("QUARTERLY_PROGRESS", "Q1", "SUBMITTED");
         q1.setId(11L);
@@ -751,11 +720,9 @@ class QuarterlyProgressReportServiceTest {
         req.setProjectTitle("Q2 title");
         service.create(req);
 
-        // The source keeps its own status, period and content.
         assertEquals("SUBMITTED", source.getStatus());
         assertEquals("Q1", source.getPeriod());
         assertEquals("Q1 title", source.getProjectTitle());
-        // Only the new report is saved.
         verify(reportRepository, times(1)).save(any(QuarterlyProgressReport.class));
     }
 
@@ -765,7 +732,6 @@ class QuarterlyProgressReportServiceTest {
         QuarterlyProgressReport draft = report("QUARTERLY_PROGRESS", "Q2", "DRAFT");
         draft.setId(20L);
         draft.setCopiedFromReportId(11L);
-        // Q1 is submitted, so the next required stage is Q2 - where a draft already exists.
         stubReports(q1, draft);
         when(reportRepository.findById(20L)).thenReturn(Optional.of(draft));
 

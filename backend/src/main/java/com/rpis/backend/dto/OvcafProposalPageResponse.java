@@ -4,7 +4,6 @@ import lombok.Data;
 
 import java.util.List;
 
-/** One page of OVCAF-visible proposals plus the values its filters can offer. */
 @Data
 public class OvcafProposalPageResponse {
 

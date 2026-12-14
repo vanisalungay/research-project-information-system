@@ -1,14 +1,9 @@
 /**
- * gadChecklist.js
- * ---------------------------------------------------------------------------
- * Source of truth for Section 19 - Gender and Development (GAD) Score.
- *
- * The section is the official "GAD CHECKLIST 2: FOR THE PROJECT IDENTIFICATION AND DESIGN
- * STAGES". Every criterion, assessment item, wording, option and score below is reproduced
- * from that document verbatim; nothing is added, reworded or dropped. The module holds the
- * content, the scoring rules, the interpretation bands and the state/payload/validation
- * helpers, so the interactive form, the reviewer view and the printable document all read the
- * same data and always agree. `utils/gadChecklist.test.js` guards the content and the scoring.
+ * Source of truth for Section 19 - Gender and Development (GAD) Score, reproduced
+ * verbatim from the official "GAD CHECKLIST 2: FOR THE PROJECT IDENTIFICATION AND DESIGN
+ * STAGES". Holds content, scoring rules, interpretation bands and state/payload/validation
+ * helpers shared by the form, reviewer view and printable document; `gadChecklist.test.js`
+ * guards the content and scoring.
  */
 
 /** The title printed above the checklist. */
@@ -37,8 +32,8 @@ export const GAD_RESPONSE_OPTIONS = [
 ]
 
 /**
- * The four scoring scales the official checklist assigns to its items. The score is chosen by
- * the item's own scale, never by position, because the items do not share one scale.
+ * The four scoring scales from the official checklist. Each item uses its own scale,
+ * never its position, because the items do not share one scale.
  */
 export const GAD_SCALES = {
   HALF: { NO: 0, PARTLY: 0.5, YES: 1.0 },
@@ -86,9 +81,8 @@ export const GAD_INTERPRETATIONS = [
 export const GAD_MAX_SCORE = 20
 
 /**
- * The official document states a maximum of 2 points for every criterion. Criterion 10's
- * three items are 0.67 each (2.01 when all are "Yes") - an official rounding artifact - so a
- * criterion subtotal is bounded by this maximum and the total never exceeds 20.
+ * Official maximum is 2 points per criterion; criterion 10's three 0.67 items sum to 2.01
+ * (official rounding artifact), so subtotals are bounded by 2 and the total never exceeds 20.
  */
 export const GAD_CRITERION_MAX = 2
 
@@ -101,10 +95,9 @@ export const GAD_COLUMNS = [
 ]
 
 /**
- * The 10 criteria of the checklist, in document order, with every assessment item, its exact
- * question, its scoring scale and (where the official form prints one) its alternative or
- * conditional question. `alt` is the "OR, ..." alternative question; `conditional` is the
- * "IF ..." question that stays inside the same item and is never scored separately.
+ * The 10 criteria in document order with each item's exact question, scale and optional
+ * `alt` ("OR, ...") or `conditional` ("IF ...") question; `conditional` stays inside the
+ * item and is never scored separately.
  */
 export const GAD_CRITERIA = [
   {
@@ -328,11 +321,7 @@ export function gadItemMaxScore(itemKey) {
   return Math.max(...Object.values(GAD_SCALES[item.scale] || { YES: 0 }))
 }
 
-/**
- * A compact score label for the scoring buttons ("0", "0.5", "1", "0.33", ...).
- * The two-decimal display stays on the subtotal and total; the buttons use the
- * configured value without trailing zeros, as the reference layout does.
- */
+/** Compact button score label without trailing zeros ("0", "0.5", "0.33"); subtotals/totals use 2 decimals. */
 export function gadScoreValueLabel(value) {
   const number = Number(value)
   if (!Number.isFinite(number)) return '0'
@@ -361,9 +350,8 @@ export function gadInterpretation(totalScore) {
 }
 
 /**
- * The whole assessment: the per-criterion subtotals, the total GAD score, the completion
- * state and the interpretation. An incomplete checklist is never presented as final -
- * `completed` is false and `unanswered` lists the missing item keys.
+ * Full assessment: criterion subtotals, total, completion state and interpretation.
+ * Incomplete checklists have `completed` false and `unanswered` lists missing item keys.
  */
 export function gadChecklistSummary(checklist) {
   const subtotals = {}
@@ -397,9 +385,8 @@ export function emptyGadChecklist() {
 }
 
 /**
- * The form state of the checklist from a saved value. A stored response that is not one of
- * NO/PARTLY/YES is treated as unanswered, and only the known items are kept, so a renamed or
- * removed item can never lose the rest of the assessment.
+ * Form state from a saved value. Unknown responses (not NO/PARTLY/YES) become unanswered
+ * and only known items are kept, preserving the rest if items are renamed/removed.
  */
 export function gadChecklistFromSaved(saved) {
   const source = saved && typeof saved === 'object' ? saved : {}
@@ -416,10 +403,8 @@ export function gadChecklistFromSaved(saved) {
 }
 
 /**
- * The checklist as it is stored with the proposal: the responses and the comments the
- * proponent entered, plus the derived total, interpretation and completion state. The backend
- * recalculates the derived values from the responses, so they are a convenience, never the
- * authority.
+ * Payload stored with the proposal: responses and comments plus derived total, interpretation
+ * and completion state. The backend recalculates the derived values, so they are convenience only.
  */
 export function gadChecklistPayload(checklist) {
   const state = gadChecklistFromSaved(checklist)
@@ -439,17 +424,10 @@ export function gadChecklistPayload(checklist) {
 }
 
 /**
- * The checklist to send when a proposal is saved.
- *
- * <p>Returns `null` - meaning "this client does not edit the checklist, keep whatever the
- * proposal already has" - only when the proposal never had a stored checklist and the
- * proponent has not entered a single response or comment yet. That keeps a legacy
- * proposal's stored GAD score/document from being replaced by an untouched empty
- * checklist while the form was never opened.</p>
- *
- * <p>Once a checklist has been saved, or once anything was entered, the current state is
- * sent instead - including an explicitly emptied one - so clearing the last answer is an
- * intentional clear, not "never started".</p>
+ * Checklist payload for saving. Returns `null` ("keep existing, not edited") only when the
+ * proposal never had a stored checklist and nothing was entered yet, protecting legacy
+ * stored GAD data from an untouched empty checklist. Once saved or anything was entered,
+ * the current state is sent, including an explicitly emptied one.
  */
 export function gadChecklistPayloadForSave(checklist, hasSavedChecklist = false) {
   const state = gadChecklistFromSaved(checklist)

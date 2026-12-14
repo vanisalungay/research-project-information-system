@@ -1,14 +1,7 @@
 /**
- * endorsementColleges.js
- * ---------------------------------------------------------------------------
- * The implementing college/department values the RPIS uses. They are the exact
- * values the Create Proposal form offers (ProponentSubmitProp.vue, section 01), so
- * an endorsement request names its college the same way the proposal that follows
- * it does - which is also what routes the request to the Dean authorized for it.
- *
- * Kept in one place so the Request for Endorsement form and the Dean's scope
- * selector cannot drift apart. Adding a college is a data change: it must be added
- * here and to the Create Proposal form's dropdown together.
+ * Implementing college/department values. Must match the Create Proposal form
+ * (ProponentSubmitProp.vue, section 01) so an endorsement request routes to the
+ * authorized Dean; keep both lists in sync when adding a college.
  */
 export const RPIS_COLLEGES = [
   'College of Fisheries and Marine Sciences (CFMS)',

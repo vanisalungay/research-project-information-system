@@ -1,8 +1,6 @@
 <template>
-  <!-- The "Issued Certifications" section of the consolidated My Endorsements page: the
-       official endorsement letters the Dean has issued. An entry exists only after an
-       approval - the backend creates it inside the approval transaction - so a request is
-       never shown as an issued document before it has been approved. -->
+  <!-- Issued endorsement letters exist only after Dean approval, which creates them inside
+       the approval transaction. -->
   <div>
     <div v-if="loading" class="end-card is-empty">
       <p>Loading your certifications…</p>
@@ -108,11 +106,7 @@ import {
 import { certificationStatusLabel } from '@/utils/statusCatalog.js'
 import { statusTone } from '@/utils/statusTone.js'
 
-/**
- * `open-requests` asks the page to switch back to the request list: the empty state is the
- * only place this section needs to move the Proponent on. The section never navigates on
- * its own.
- */
+/** `open-requests` lets the page switch back to the request list; this section never navigates on its own. */
 const emit = defineEmits(['open-requests'])
 
 const certifications = ref([])
@@ -120,10 +114,8 @@ const loading = ref(true)
 const error = ref('')
 const actionError = ref('')
 
-// Ten certificates per page by default, using the system-wide pager.
 const { page, pageSize, pageItems, setPage, setPageSize } = usePagination(certifications)
 
-/** The proposal title is part of the certification title, minus its type prefix. */
 function endorsementTitle(item) {
   const title = String(item.title || '')
   const prefix = 'Endorsement Letter - '
@@ -142,7 +134,6 @@ async function load() {
   }
 }
 
-/** The same stored document is served for the preview and the download. */
 async function preview(item) {
   actionError.value = ''
   try {

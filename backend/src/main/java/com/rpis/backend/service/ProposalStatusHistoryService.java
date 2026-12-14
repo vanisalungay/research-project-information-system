@@ -14,12 +14,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 /**
- * Read access to a proposal's audited status transitions.
- *
- * <p>Rows are returned newest first ({@code changed_at DESC, id DESC}) so the same order
- * is used by every client. Access is resolved exactly like the other proposal read
- * endpoints: the proposal is loaded first and {@link CurrentUser#requireAccessTo} is
- * applied, so a Proponent can only read their own proposal's history.
+ * Read access to a proposal's audited status transitions, newest first
+ * ({@code changed_at DESC, id DESC}). The proposal is loaded first and
+ * {@link CurrentUser#requireAccessTo} applied, so a Proponent only reads their own history.
  */
 @Service
 @RequiredArgsConstructor

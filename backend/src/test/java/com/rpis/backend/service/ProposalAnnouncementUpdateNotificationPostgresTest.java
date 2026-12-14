@@ -27,13 +27,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PostgreSQL-backed tests for the "Call for Proposals updated" notification: editing an
- * existing announcement that proponents already see as <em>Open</em> or <em>Closed</em>
- * notifies the approved proponents, while <em>Scheduled</em> (and <em>Draft</em>)
- * announcements do not, and the existing creation / activation notifications keep
- * working unchanged.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * "Call for Proposals updated" notifications against {@code rpis_test}: editing an
+ * Open or Closed announcement notifies approved proponents, while Scheduled and Draft
+ * announcements do not; creation/activation notifications are unchanged.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -79,7 +75,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         return LocalDate.now().plusDays(days).toString();
     }
 
-    /** The same "MMMM d, yyyy" rendering the notification messages use. */
     private static String formattedDaysFromToday(long days) {
         return LocalDate.parse(daysFromToday(days))
                 .format(DateTimeFormatter.ofPattern("MMMM d, yyyy"));
@@ -94,21 +89,15 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         return request;
     }
 
-    /** A stored ACTIVE announcement whose window contains today, i.e. shown as Open. */
     private ProposalAnnouncementRequest openRequest(String name) {
         return request(name, daysFromToday(-1), daysFromToday(5), "ACTIVE");
     }
 
-    /** A stored ACTIVE announcement starting in the future, i.e. shown as Scheduled. */
     private ProposalAnnouncementRequest scheduledRequest(String name) {
         return request(name, daysFromToday(10), daysFromToday(20), "ACTIVE");
     }
 
-    /**
-     * The payload of an update: only the submission window and the status can be changed.
-     * The name, priority agenda, reminders and additional announcement are not part of an
-     * update any more, so this helper cannot send them.
-     */
+    // Only the submission window and status are settable; the other fields cannot be sent.
     private ProposalAnnouncementUpdateRequest updateRequest(String start, String end, String status) {
         ProposalAnnouncementUpdateRequest update = new ProposalAnnouncementUpdateRequest();
         update.setStartDate(LocalDate.parse(start));
@@ -125,8 +114,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         return notifications().stream().anyMatch(n -> title.equals(n.getTitle()));
     }
 
-    // 1. Extending the deadline of an existing Open announcement notifies proponents with
-    // the specific "deadline extended" notification, carrying both real deadlines.
     @Test
     void extendingAnOpenAnnouncementNotifiesProponents() {
         ProposalAnnouncement created = service.createAnnouncement(openRequest("Open Call"));
@@ -149,14 +136,11 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertEquals("PROPOSAL_ANNOUNCEMENT", latest.getType());
         assertFalse(latest.getIsRead());
 
-        // The edit itself still works exactly as before.
         ProposalAnnouncement saved = announcementRepository.findById(created.getId()).orElseThrow();
         assertEquals(LocalDate.parse(daysFromToday(12)), saved.getEndDate());
         assertEquals("ACTIVE", saved.getStatus());
     }
 
-    // 2. Editing an existing Closed announcement notifies proponents (its submission
-    //    window is the only thing an update can change).
     @Test
     void editingAClosedAnnouncementNotifiesProponents() {
         ProposalAnnouncement created = service.createAnnouncement(
@@ -174,9 +158,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
                 "the name the call was published with is kept");
     }
 
-    // 3. An update never changes the fields that are set when the call is created: the
-    //    name, the RIIDE priority agenda, the announcement reminders and the additional
-    //    announcement keep their stored values.
     @Test
     void anUpdateKeepsTheNameTheAgendaTheRemindersAndTheAdditionalAnnouncement() {
         ProposalAnnouncementRequest create = openRequest("Original Name");
@@ -197,7 +178,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
                 "the deadline itself is still updated");
     }
 
-    // 4. Closing an Open call uses the specific "closed" notification.
     @Test
     void closingAnOpenAnnouncementSendsTheClosedNotification() {
         ProposalAnnouncement created = service.createAnnouncement(openRequest("Closing Call"));
@@ -210,7 +190,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertEquals(2, notifications().size());
     }
 
-    // 5. A Scheduled announcement is never eligible, even when its deadline changes.
     @Test
     void editingAScheduledAnnouncementSendsNoUpdateNotification() {
         ProposalAnnouncement created = service.createAnnouncement(scheduledRequest("Scheduled Call"));
@@ -226,7 +205,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertFalse(hasNotification("Call for Proposals Closed"));
     }
 
-    // 6. Scheduled -> Open notifies with the specific "now open" message.
     @Test
     void changingAScheduledAnnouncementToOpenSendsTheNowOpenNotification() {
         ProposalAnnouncement created = service.createAnnouncement(scheduledRequest("Future Call"));
@@ -248,7 +226,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertFalse(hasNotification("Submission Deadline Updated"));
     }
 
-    // 7. Scheduled -> Closed must not send the new update notification either.
     @Test
     void changingAScheduledAnnouncementToClosedSendsNoUpdateNotification() {
         ProposalAnnouncement created = service.createAnnouncement(scheduledRequest("Future Call 2"));
@@ -262,7 +239,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertFalse(hasNotification("Call for Proposals Updated"));
     }
 
-    // 8. Creating a new announcement only sends the pre-existing "open" notification.
     @Test
     void creatingANewAnnouncementSendsOnlyTheExistingOpenNotification() {
         service.createAnnouncement(openRequest("Brand New Call"));
@@ -272,7 +248,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertFalse(hasNotification("Call for Proposals Updated"));
     }
 
-    // 9. A rejected update notifies nobody and changes nothing.
     @Test
     void aFailedUpdateSendsNoNotification() {
         ProposalAnnouncement created = service.createAnnouncement(openRequest("Valid Call"));
@@ -286,7 +261,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
                 announcementRepository.findById(created.getId()).orElseThrow().getEndDate());
     }
 
-    // 10. Saving without changing anything must not send a misleading notification.
     @Test
     void anUnchangedSaveSendsNoUpdateNotification() {
         ProposalAnnouncement created = service.createAnnouncement(openRequest("Unchanged Call"));
@@ -299,7 +273,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertEquals(1, notifications().size(), "an unchanged save must not notify");
     }
 
-    // 11. Every eligible proponent receives exactly one notification per update.
     @Test
     void eachEligibleProponentReceivesExactlyOneNotificationPerUpdate() {
         User second = createUser("proponent2@msunaawan.edu.ph", "PROPONENT", "APPROVED");
@@ -314,7 +287,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
                 .filter(n -> "Call for Proposal Deadline Extended".equals(n.getTitle())).count());
     }
 
-    // 12. Only the established recipient group (approved proponents) is notified.
     @Test
     void ineligibleAccountsDoNotReceiveTheUpdateNotification() {
         User pending = createUser("pending@msunaawan.edu.ph", "PROPONENT", "PENDING");
@@ -330,7 +302,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
                 "the approved proponent is still notified");
     }
 
-    // 13. The pre-existing "call is open" notification is preserved for Draft -> Active.
     @Test
     void activatingADraftAnnouncementStillSendsTheExistingOpenNotification() {
         ProposalAnnouncement created = service.createAnnouncement(
@@ -345,7 +316,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertFalse(hasNotification("Call for Proposals Updated"));
     }
 
-    // 14. The new notification is visible through the existing notification listing.
     @Test
     void theUpdateNotificationAppearsInTheExistingNotificationListing() {
         ProposalAnnouncement created = service.createAnnouncement(openRequest("Listed Call"));
@@ -365,9 +335,7 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertTrue(update.getMessage().contains("Listed Call"));
     }
 
-    // 15. Reopening a Closed call keeps the existing "call is open" notification and adds
-    // the update notification (the eligibility table lists Closed -> Open as eligible,
-    // and the pre-existing opening notification must be preserved).
+    // Closed -> Open is eligible: both the opening notification and the update one are sent.
     @Test
     void reopeningAClosedAnnouncementSendsBothNotifications() {
         ProposalAnnouncement created = service.createAnnouncement(
@@ -377,9 +345,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         service.updateAnnouncement(created.getId(),
                 updateRequest(daysFromToday(-1), daysFromToday(5), "ACTIVE"));
 
-        // Two distinct notifications, not duplicates: the pre-existing "call is open" one
-        // plus the new update notification. Because the edit also moved the submission
-        // window, the most specific update message (deadline) is the one that is sent.
         assertEquals(2, notifications().size());
         assertTrue(hasNotification("New Proposal Announcement Open"),
                 "pre-existing opening notification is preserved");
@@ -387,8 +352,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
                 "the new update notification is added");
     }
 
-    // 16. A start-date change of an Open call is a meaningful edit: the general
-    //     "Call for Proposals Updated" notification is sent (no deadline change).
     @Test
     void changingTheStartDateOfAnOpenAnnouncementNotifiesProponents() {
         ProposalAnnouncement created = service.createAnnouncement(openRequest("Window Call"));
@@ -401,8 +364,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertFalse(hasNotification("Submission Deadline Updated"));
     }
 
-    // 17. A start-date-only change is a meaningful update: the general "call updated"
-    //     notification is sent (the deadline itself did not move).
     @Test
     void changingOnlyTheOpeningDateNotifiesWithTheGeneralUpdate() {
         ProposalAnnouncement created = service.createAnnouncement(openRequest("Opening Call"));
@@ -415,7 +376,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertFalse(hasNotification("Submission Deadline Updated"));
     }
 
-    // 18. A start-date-only change records the window change in the update history.
     @Test
     void changingOnlyTheOpeningDateIsRecordedInTheUpdateHistory() {
         ProposalAnnouncement created = service.createAnnouncement(openRequest("Recorded Opening Call"));
@@ -431,8 +391,7 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertEquals(LocalDate.parse(daysFromToday(-4)), history.get(1).getNewStartDate());
     }
 
-    // 19. The update payload cannot carry the restricted fields at all, so a client cannot
-    //     change the priority agenda, the reminders or the additional announcement.
+    // The update payload cannot carry the restricted fields at all.
     @Test
     void theUpdatePayloadOnlyCarriesTheWindowAndTheStatus() {
         ProposalAnnouncementRequest create = openRequest("Payload Call");
@@ -442,7 +401,6 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         ProposalAnnouncement created = service.createAnnouncement(create);
         int notificationsAfterCreate = notifications().size();
 
-        // The same window and status again: nothing changed, so nothing is announced.
         service.updateAnnouncement(created.getId(),
                 updateRequest(daysFromToday(-1), daysFromToday(5), "ACTIVE"));
 
@@ -454,8 +412,7 @@ class ProposalAnnouncementUpdateNotificationPostgresTest {
         assertEquals("Original body.", saved.getAdditionalAnnouncement());
     }
 
-    // 20. An update that omits the status keeps the stored one instead of falling back to
-    //     the create-time default.
+    // An update that omits the status keeps the stored one, not the create-time default.
     @Test
     void anUpdateWithoutAStatusKeepsTheStoredStatus() {
         ProposalAnnouncement created = service.createAnnouncement(openRequest("Status Kept Call"));

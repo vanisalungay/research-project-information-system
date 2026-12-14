@@ -42,13 +42,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * HTTP-level wiring test for the two endpoints:
- * {@code POST /api/proposals/{id}/duplicate} ("Make a Copy" of a proposal, whatever
- * its status) and {@code GET /api/proposals/{id}/section-remarks}.
- * <p>
- * Exercises the real controller + service + {@link CurrentUser} (with a mocked
- * repository) to prove ownership is enforced from the authenticated principal, so a
- * Proponent cannot duplicate or read the remarks of a proposal they do not own.
+ * HTTP-level wiring test for {@code POST /api/proposals/{id}/duplicate} and
+ * {@code GET /api/proposals/{id}/section-remarks}: ownership is enforced from the
+ * authenticated principal, so a Proponent cannot duplicate or read the remarks of a
+ * proposal they do not own.
  */
 class ProposalControllerDuplicateTest {
 
@@ -57,7 +54,6 @@ class ProposalControllerDuplicateTest {
     private ProposalAnnouncementService announcementService;
     private MockMvc mockMvc;
 
-    /** The Call for Proposal the proponent selects in the "Make a Copy" picker. */
     private static final Long CALL_ID = 5L;
 
     @BeforeEach
@@ -78,7 +74,6 @@ class ProposalControllerDuplicateTest {
         when(proposalRepository.nextProposalCodeSequence()).thenReturn(7L);
         when(proposalRepository.save(any(Proposal.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userRepository.findAll()).thenReturn(List.of());
-        // The call the proponent picked is open, so the copy may be created under it.
         when(announcementService.requireOpenAnnouncement(anyLong())).thenAnswer(inv -> {
             ProposalAnnouncement announcement = new ProposalAnnouncement();
             announcement.setId(inv.getArgument(0));
@@ -86,7 +81,6 @@ class ProposalControllerDuplicateTest {
         });
     }
 
-    /** The JSON body of a "Make a Copy" request for the selected call. */
     private static String copyBody(Long announcementId) {
         return announcementId == null
                 ? "{}"

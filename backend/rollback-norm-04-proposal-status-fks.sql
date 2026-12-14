@@ -1,8 +1,6 @@
--- =============================================================================
 -- Rollback for NORM-04 (proposal status foreign keys) - rpis_db
--- =============================================================================
 -- Reads public.database_migration_rollback_log (created by NORM-04) and restores the
--- exact pre-NORM-04 state:
+-- pre-NORM-04 state:
 --
 --   * a constraint NORM-04 created           -> dropped
 --   * a constraint NORM-04 renamed           -> renamed back to its original name
@@ -27,7 +25,6 @@
 -- The registry table is removed at the end. If the registry is absent (NORM-04
 -- was never applied, or this rollback already ran), the script is a no-op.
 -- Safe to run repeatedly.
--- =============================================================================
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -54,9 +51,7 @@ BEGIN
        AND a.attname  = 'code'
        AND NOT a.attisdropped;
 
-    -- ------------------------------------------------------------------
     -- Constraints
-    -- ------------------------------------------------------------------
     FOR r IN
         SELECT *
           FROM public.database_migration_rollback_log
@@ -171,9 +166,7 @@ BEGIN
         END IF;
     END LOOP;
 
-    -- ------------------------------------------------------------------
     -- Indexes
-    -- ------------------------------------------------------------------
     FOR r IN
         SELECT *
           FROM public.database_migration_rollback_log
@@ -231,9 +224,7 @@ END $norm04_rollback$;
 
 COMMIT;
 
--- =============================================================================
--- VERIFICATION (read after COMMIT; expected 0 for every removed object)
--- =============================================================================
+-- Verification after COMMIT; expected 0 for every removed object.
 SELECT 'NORM-04 rollback registry remaining (expected 0)' AS check_name,
        count(*)::text AS value
   FROM pg_class c

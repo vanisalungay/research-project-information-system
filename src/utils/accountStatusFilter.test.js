@@ -1,18 +1,7 @@
 /**
- * accountStatusFilter.test.js
- * ---------------------------------------------------------------------------
- * The User Accounts status filter is a pure function over the loaded account list
- * (utils/accountStatusFilter.js), so it is checked without a browser.
- *
- * What matters:
- *   - the options are the account statuses the backend actually stores, in one
- *     stable order, each with the real number of accounts behind it;
- *   - no status is invented (REVOKED is a Dean *appointment* state, not an account
- *     status, so it must not appear here);
- *   - the stored value decides the match, regardless of its letter case, and the
- *     "All Accounts" option matches everything.
- *
- * Run with: npm test
+ * Pure-function tests for the User Accounts status filter: options are the backend's
+ * stored account statuses (REVOKED is a Dean appointment state, not an account status),
+ * counts come from the loaded rows, and matching ignores case and spacing.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

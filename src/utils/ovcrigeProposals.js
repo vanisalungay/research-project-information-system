@@ -1,19 +1,9 @@
 /**
- * ovcrigeProposals.js
- * ---------------------------------------------------------------------------
- * The one place that defines which proposal statuses belong to the OVCRIGE module.
- *
- * A proposal reaches OVCRIGE when RPS endorses it (`ENDORSED`) and stays in the office's
- * pipeline while it is evaluated by REC (`UNDER_REVIEW`), recommended for approval
- * (`REC_APPROVED` / `OVC_APPROVED`), or forwarded on to OVCAF or the Office of the
- * Chancellor (`FOR_OVCAF_APPROVAL` / `FOR_OC_APPROVAL`). Proposals that have not been
- * endorsed yet (`FOR REVIEW` / `SUBMITTED`) and projects that have moved past the
- * workflow (`APPROVED`) are deliberately not part of it.
- *
- * The dashboard preview, the "Endorsed Proposals (from RPS)" list and the "Proposals for
- * OC Endorsement" list read these constants so they cannot drift apart.
- *
- * Run the rules with: npm test
+ * Defines which proposal statuses belong to the OVCRIGE module. A proposal enters on
+ * `ENDORSED` and stays while evaluated by REC (`UNDER_REVIEW`), recommended
+ * (`REC_APPROVED` / `OVC_APPROVED`), or forwarded to OVCAF/OC (`FOR_OVCAF_APPROVAL` /
+ * `FOR_OC_APPROVAL`). Not-yet-endorsed and past-workflow (`APPROVED`) statuses are
+ * deliberately excluded. The dashboard preview and lists share these constants.
  */
 import { normalizeProposalStatus } from './proposalStatus.js'
 

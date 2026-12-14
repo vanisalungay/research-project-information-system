@@ -27,34 +27,19 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 /**
- * Master data of the Priority Agenda feature (section 05 of the Create Proposal
- * form).
- * <p>
- * The framework label and the agenda list used to be hard-coded in the frontend
- * ("based on MSUN RIIDE 2025-2028" plus five fixed programs). Both are now stored
- * here: an administrator maintains the agenda sets and their items, and the
- * Proponent form reads the active configuration from the database, so a new
- * framework and coverage period can be configured without any source-code change or
- * redeployment.
- * <p>
- * <b>One active set.</b> {@link #activateSet(Long)} deactivates every other set in
- * the same transaction; the partial unique index
- * {@code uk_priority_agenda_set_single_active} makes a second active row impossible
- * even under concurrent requests.
- * <p>
- * <b>History is never destroyed.</b> Sets and items are only deactivated - never
- * deleted - and the stable {@code agendaKey} is immutable once created, so a
- * proposal submitted under an agenda that is no longer offered keeps resolving to
- * its name and value.
+ * Priority Agenda master data (section 05 of the Create Proposal form), stored in the
+ * database so frameworks and coverage periods can change without a redeployment.
+ * {@link #activateSet(Long)} deactivates every other set in the same transaction; the
+ * partial unique index {@code uk_priority_agenda_set_single_active} prevents a second
+ * active row under concurrency. Sets and items are only deactivated, never deleted, and
+ * {@code agendaKey} is immutable once created so historical proposals keep resolving.
  */
 @Service
 @RequiredArgsConstructor
 public class PriorityAgendaService {
 
-    /** Accepted shape of a stable agenda key, e.g. {@code dagat}, {@code blue-economy}. */
     private static final Pattern KEY_PATTERN = Pattern.compile("^[a-z0-9]+(?:-[a-z0-9]+)*$");
 
-    /** Sanity bounds for a coverage year. */
     private static final int MIN_YEAR = 1900;
     private static final int MAX_YEAR = 3000;
 
@@ -62,13 +47,9 @@ public class PriorityAgendaService {
     private final PriorityAgendaRepository agendaRepository;
     private final ActivityLogService activityLogService;
 
-    // ==================== READ (Proponent form) ====================
-
     /**
-     * The configuration a new proposal selects from: the active set and its active
-     * items. Every field is null / empty when no set is active, which the form renders
-     * as its empty state (never as an error, and never by falling back to hard-coded
-     * agendas).
+     * The active set and its active items. Every field is null / empty when no set is
+     * active; the form renders its empty state rather than an error or hard-coded agendas.
      */
     @Transactional(readOnly = true)
     public ActivePriorityAgendaResponse getActiveConfiguration() {
@@ -90,11 +71,7 @@ public class PriorityAgendaService {
         return response;
     }
 
-    /**
-     * Resolves display metadata for arbitrary stable keys, including the keys of a
-     * deactivated set or item, so a historical proposal keeps showing the agenda name
-     * it was submitted under. Unknown keys are simply absent from the result.
-     */
+    /** Resolves display metadata for arbitrary keys, including deactivated ones. */
     @Transactional(readOnly = true)
     public List<ActivePriorityAgendaResponse.Item> lookup(Collection<String> agendaKeys) {
         List<ActivePriorityAgendaResponse.Item> items = new ArrayList<>();
@@ -102,12 +79,10 @@ public class PriorityAgendaService {
         if (requested.isEmpty()) {
             return items;
         }
-        // De-duplicated by key: the same key can only exist once across the catalogue.
         Map<String, ActivePriorityAgendaResponse.Item> byKey = new LinkedHashMap<>();
         for (PriorityAgenda item : agendaRepository.findByAgendaKeyInIgnoreCase(requested)) {
             byKey.putIfAbsent(item.getAgendaKey().toLowerCase(Locale.ROOT), toItem(item));
         }
-        // Returned in the order the caller asked for, so a printout keeps its order.
         for (String key : requested) {
             ActivePriorityAgendaResponse.Item item = byKey.get(key);
             if (item != null) {
@@ -117,7 +92,6 @@ public class PriorityAgendaService {
         return items;
     }
 
-    /** The stable keys new proposals and new calls may currently select. */
     @Transactional(readOnly = true)
     public Set<String> activeAgendaKeys() {
         Optional<PriorityAgendaSet> activeSet = agendaSetRepository.findFirstByActiveTrue();
@@ -133,10 +107,8 @@ public class PriorityAgendaService {
     }
 
     /**
-     * Every key that may appear in a proposal submission: the active set's active
-     * items plus the keys the proposal already stores. The second part is what keeps a
-     * revision of a proposal submitted under an older (now deactivated) agenda working
-     * without ever letting a client introduce an unknown or inactive key.
+     * Active keys plus the keys the proposal already stores, so a revision under a
+     * deactivated agenda still validates without accepting unknown keys.
      */
     @Transactional(readOnly = true)
     public Set<String> allowedProposalKeys(Collection<String> alreadyStoredKeys) {
@@ -151,7 +123,6 @@ public class PriorityAgendaService {
         return allowed;
     }
 
-    /** {@code "MSUN RIIDE 2025–2028"} for the readable activity descriptions. */
     private static String frameworkLabel(PriorityAgendaSet set) {
         if (set == null || set.getFrameworkName() == null || set.getFrameworkName().isBlank()) {
             return "framework";
@@ -163,7 +134,6 @@ public class PriorityAgendaService {
         return name + " " + set.getCoverageStartYear() + "–" + set.getCoverageEndYear();
     }
 
-    /** The ready-to-display heading of a set, e.g. {@code (based on MSUN RIIDE 2025–2028)}. */
     public static String formatLabel(PriorityAgendaSet set) {
         if (set == null || set.getFrameworkName() == null || set.getFrameworkName().isBlank()) {
             return "";
@@ -175,15 +145,11 @@ public class PriorityAgendaService {
                 + set.getCoverageStartYear() + "\u2013" + set.getCoverageEndYear() + ")";
     }
 
-    // ==================== READ (admin) ====================
-
-    /** Every set with its items (active and inactive), the active set first. */
     @Transactional(readOnly = true)
     public List<PriorityAgendaSet> getAllSets() {
         List<PriorityAgendaSet> sets =
                 agendaSetRepository.findAllByOrderByActiveDescCoverageStartYearDescIdDesc();
-        // Force the items to load inside the transaction, so the API response is complete
-        // even when the persistence context is closed before the response is serialized.
+        // Load items inside the transaction before the persistence context closes.
         for (PriorityAgendaSet set : sets) {
             set.getAgendas().size();
         }
@@ -198,9 +164,6 @@ public class PriorityAgendaService {
         return set;
     }
 
-    // ==================== WRITE (admin) ====================
-
-    /** Creates a framework / agenda set. */
     @Transactional
     public PriorityAgendaSet createSet(PriorityAgendaSetRequest request) {
         String frameworkName = requireFrameworkName(request);
@@ -235,7 +198,6 @@ public class PriorityAgendaService {
         return getSet(saved.getId());
     }
 
-    /** Updates the framework name / coverage period of a set. */
     @Transactional
     public PriorityAgendaSet updateSet(Long id, PriorityAgendaSetRequest request) {
         PriorityAgendaSet set = getSet(id);
@@ -268,11 +230,6 @@ public class PriorityAgendaService {
         return getSet(id);
     }
 
-    /**
-     * Makes one set the active one and deactivates every other set in the same
-     * transaction. The previous set and all of its items are kept untouched, so
-     * proposals submitted under it keep their historical selection.
-     */
     @Transactional
     public PriorityAgendaSet activateSet(Long id) {
         PriorityAgendaSet set = getSet(id);
@@ -289,15 +246,9 @@ public class PriorityAgendaService {
     }
 
     /**
-     * Deactivates one framework / program for new submissions, without touching any other
-     * set and without changing a single agenda item. No set is active afterwards until an
-     * administrator activates one, so {@link #getActiveConfiguration()} returns its empty
-     * state and the Proponent form shows that - it never falls back to a hard-coded
-     * framework.
-     *
-     * <p>The set, its name, coverage period and every agenda row are kept, so it can be
-     * activated again. This is the program-level counterpart of
-     * {@link #updateItem(Long, PriorityAgendaItemRequest)}, which changes one agenda.
+     * Deactivates one set without touching other sets or agenda items. With no active set,
+     * {@link #getActiveConfiguration()} returns its empty state; the set and its items are
+     * kept so it can be activated again.
      */
     @Transactional
     public PriorityAgendaSet deactivateSet(Long id) {
@@ -315,7 +266,6 @@ public class PriorityAgendaService {
         return getSet(id);
     }
 
-    /** Adds an agenda item to a set. */
     @Transactional
     public PriorityAgenda addItem(Long setId, PriorityAgendaItemRequest request) {
         PriorityAgendaSet set = getSet(setId);
@@ -346,10 +296,7 @@ public class PriorityAgendaService {
         return saved;
     }
 
-    /**
-     * Updates an agenda item. The stable key is never editable; {@code active} is how
-     * an item is retired without deleting it (and without touching any proposal).
-     */
+    /** The stable key is never editable; items are retired via {@code active}, never deleted. */
     @Transactional
     public PriorityAgenda updateItem(Long id, PriorityAgendaItemRequest request) {
         PriorityAgenda item = agendaRepository.findById(id)
@@ -361,8 +308,7 @@ public class PriorityAgendaService {
             throw new IllegalStateException("\"" + name + "\" is already an agenda of this set.");
         }
 
-        // Capture the old values before applying the update, so the log can tell an edit
-        // from an activation / deactivation (the toggle sends the same content back).
+        // Capture old values to distinguish an edit from an activation / deactivation.
         boolean wasActive = Boolean.TRUE.equals(item.getActive());
         String previousName = item.getName();
         String previousSubLabel = item.getSubLabel();
@@ -409,12 +355,7 @@ public class PriorityAgendaService {
         return saved;
     }
 
-    // ==================== INTERNALS ====================
-
-    /**
-     * Activates one set, deactivating all others first and flushing so the partial
-     * unique index never sees two active rows at the same moment.
-     */
+    /** Deactivates others first and flushes so the partial unique index never sees two active rows. */
     private void applyActive(PriorityAgendaSet target) {
         boolean changed = false;
         for (PriorityAgendaSet set : agendaSetRepository.findAll()) {
@@ -499,11 +440,7 @@ public class PriorityAgendaService {
         return name;
     }
 
-    /**
-     * Uses the administrator-supplied key when it is valid, otherwise derives a unique
-     * one from the name. A derived key that is already taken gets a numeric suffix, so
-     * two agendas of the same set can never share the identifier every proposal stores.
-     */
+    /** Uses the supplied key if valid, otherwise derives a unique one with a numeric suffix. */
     private String resolveKey(Long setId, String rawKey, String name) {
         String key = rawKey == null ? "" : rawKey.trim().toLowerCase(Locale.ROOT);
         if (!key.isEmpty()) {
@@ -535,7 +472,6 @@ public class PriorityAgendaService {
         return candidate;
     }
 
-    /** Lowercase, non-alphanumeric runs collapsed to single hyphens. */
     static String slugify(String value) {
         if (value == null) {
             return "";

@@ -1,20 +1,9 @@
 import axios from 'axios'
 
 /**
- * The one HTTP client every view uses.
- *
- * The base URL is read from the build environment instead of being hard-coded to
- * `http://localhost:8081`. A deployment behind a load balancer serves the API on
- * its own origin (or a gateway), and a hard-coded localhost URL cannot reach that
- * from a user's browser. The localhost value is kept as the default so the
- * existing `npm run dev` workflow is unchanged; set `VITE_API_BASE_URL` (see
- * `.env.example`) to point at a different origin.
- *
- * A request timeout is set for the same reason: without one a request against an
- * overloaded or unreachable instance stays open until the browser's own (very
- * long) default, so the UI shows a spinner indefinitely and the connection is
- * held on both ends. 30s is comfortably above the measured p99 of the heaviest
- * endpoint and still bounded.
+ * The one HTTP client every view uses. Base URL comes from `VITE_API_BASE_URL` (default
+ * `http://localhost:8081`) so deployments behind a load balancer/gateway work. The 30s
+ * timeout keeps overloaded/unreachable requests from hanging the UI indefinitely.
  */
 export const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL ?? 'http://localhost:8081'
 
@@ -53,14 +42,10 @@ api.interceptors.request.use(
 )
 
 /**
- * A 401 on a request that carried a token means the server no longer accepts that
- * token: the account signed out (possibly from another tab or device), its password
- * changed, or it was removed. The stored session is dropped and the page reloads so
- * the router guard sends this tab to /login, instead of leaving a signed-in-looking
- * shell whose every request fails.
- *
- * A refused sign-in is excluded - it also answers 401, but it must be shown to the
- * user as a wrong-credentials message rather than a session expiry.
+ * A 401 on a request that carried a token means the server no longer accepts it
+ * (signed out elsewhere, password changed, or removed). Drop the stored session and
+ * reload so the router guard sends this tab to /login. Refused sign-in also answers
+ * 401 and is excluded: it must show as wrong credentials, not session expiry.
  */
 api.interceptors.response.use(
   (response) => response,

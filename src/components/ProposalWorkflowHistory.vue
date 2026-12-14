@@ -1,6 +1,5 @@
 <template>
   <section v-if="proposal?.id" class="workflow-history">
-    <!-- Where the proposal is, and which office holds it now. -->
     <div class="wh-card">
       <header class="wh-head">
         <h2 class="wh-title">Workflow Progress</h2>
@@ -42,7 +41,6 @@
       <p v-else-if="currentOffice" class="wh-note">Currently with {{ currentOffice }}.</p>
     </div>
 
-    <!-- The decisions themselves: which office, what action, when, and its remarks. -->
     <div class="wh-card">
       <header class="wh-head">
         <h2 class="wh-title">Office Decisions &amp; Remarks</h2>

@@ -12,15 +12,12 @@ import java.util.Optional;
 public interface CooperatingAgencyRepository extends JpaRepository<CooperatingAgency, Long> {
 
     /**
-     * The whole directory for the Create Proposal checklist, in the order it is
-     * shown. Ordering by the lower-cased name keeps the seeded agencies in their
-     * documented order on every database collation (a plain name order would put
-     * "Department of the Interior ..." after "Department of Trade and Industry"
-     * under a byte-wise collation) and slots a custom agency in alphabetically.
+     * The whole directory in display order. Ordering by lower-cased name keeps seeded
+     * agencies in documented order on every database collation (byte-wise collation would
+     * misplace "Department of the Interior ...") and slots custom agencies in alphabetically.
      */
     @Query("SELECT a FROM CooperatingAgency a ORDER BY LOWER(a.name) ASC, a.id ASC")
     List<CooperatingAgency> findAllOrdered();
 
-    /** Case-insensitive lookup used to reject a duplicate agency name. */
     Optional<CooperatingAgency> findFirstByNameIgnoreCase(String name);
 }

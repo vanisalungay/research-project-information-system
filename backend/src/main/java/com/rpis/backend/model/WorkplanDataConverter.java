@@ -4,11 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
-/**
- * Serializes the structured Project Workplan of a quarterly progress report
- * to/from the {@code workplan_json} TEXT column. Mirrors the existing
- * {@code objectives_json}/{@code outputs_json} converter convention.
- */
 @Converter
 public class WorkplanDataConverter implements AttributeConverter<WorkplanData, String> {
 

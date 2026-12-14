@@ -27,7 +27,6 @@
         <span>{{ actionError }}</span>
       </div>
 
-      <!-- REQUEST -->
       <div class="end-card">
         <div class="end-toolbar">
           <span class="end-badge" :class="endorsementStatusTone(request.status)">
@@ -83,9 +82,7 @@
       </div>
 
       <div class="end-review-layout">
-        <!-- Main column: the decision taken, or the work still to do. -->
         <div class="end-review-stack">
-          <!-- DECISION ALREADY TAKEN -->
           <div v-if="!isPending(request.status)" class="end-card">
             <h3 class="end-section-title">Decision</h3>
             <div class="end-grid">
@@ -160,7 +157,6 @@
             </div>
           </div>
 
-          <!-- APPROVE -->
           <div v-if="isPending(request.status)" class="end-card">
             <h3 class="end-section-title">Approve and issue the endorsement letter</h3>
 
@@ -247,7 +243,6 @@
             </div>
           </div>
 
-          <!-- REISSUE -->
           <div v-if="isApproved(request.status) && request.hasLetter" class="end-card">
             <h3 class="end-section-title">Reissue the letter</h3>
             <p class="end-value">
@@ -261,9 +256,7 @@
           </div>
         </div>
 
-        <!-- Side column: the rejection action while pending, then the audit history. -->
         <div class="end-review-stack">
-          <!-- REJECT -->
           <div v-if="isPending(request.status)" class="end-card">
             <h3 class="end-section-title">Reject the request</h3>
             <div class="end-field">
@@ -287,7 +280,6 @@
             </div>
           </div>
 
-          <!-- AUDIT -->
           <div class="end-card">
             <h3 class="end-section-title">Audit history</h3>
             <ul v-if="events.length" class="end-timeline">
@@ -378,7 +370,6 @@ const events = ref([])
 const letterVersions = ref([])
 const loading = ref(true)
 const error = ref('')
-/** The endorsement letter template preview/replace modal. */
 const showEndorsementTemplate = ref(false)
 const busy = ref(false)
 const actionMessage = ref('')
@@ -444,7 +435,6 @@ async function load() {
   }
 }
 
-/** The Dean's own saved signature, so the approval state is honest up front. */
 async function loadSignatureState() {
   try {
     const signatures = await loadAccountSignatures()
@@ -578,7 +568,6 @@ async function downloadLetter() {
   }
 }
 
-/** A preserved revision: the exact PDF that was issued at that time. */
 async function previewVersion(version) {
   busy.value = true
   actionError.value = ''

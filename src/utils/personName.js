@@ -1,25 +1,8 @@
 /**
- * personName.js
- * ---------------------------------------------------------------------------
- * The one place RPIS formats a person's name.
- *
- * Every name field asks for the same order - last name first - and the same
- * title case, so an entry typed in capitals, in lower case or in a mixture of
- * both is stored the same way:
- *
- *   JUAN DELA CRUZ            -> Juan Dela Cruz
- *   juan dela cruz            -> Juan Dela Cruz
- *   JUAN, DELA CRUZ, M.       -> Juan, Dela Cruz, M.
- *   DELA CRUZ, JUAN, M., JR.  -> Dela Cruz, Juan, M., Jr.
- *
- * The formatting is deliberately conservative: commas, periods, spaces,
- * hyphens and apostrophes are kept, only the letters around them are cased.
- * Roman-numeral suffixes (II, III, IV) stay upper case; every other word has
- * its first letter capitalised and the rest lower-cased.
- *
- * It is used on blur (when the user finishes a field) and again before a form
- * is submitted, and it is mirrored by PersonNameFormatter on the backend so a
- * request that bypasses the browser is stored the same way.
+ * The one place RPIS formats a person's name: last-name-first title case, preserving
+ * punctuation. Roman-numeral suffixes (II, III, IV) stay upper case; every other word
+ * has its first letter capitalised and the rest lower-cased. Applied on blur and before
+ * submit; mirrored by PersonNameFormatter on the backend.
  */
 
 /** The instruction shown beside every name field. */
@@ -67,12 +50,8 @@ function titleCaseWord(word) {
 }
 
 /**
- * The standard name format for a single name.
- *
- * The value is split on commas so each component ("Dela Cruz", "Juan", "M.",
- * "Jr.") is cased on its own and the commas are put back with one space after
- * them. Empty components are dropped, so a stray ",," never becomes part of
- * the saved value. A blank value stays blank.
+ * Standard name format for a single name. Each comma-separated component is cased on
+ * its own; empty components are dropped and a blank value stays blank.
  */
 export function formatPersonName(value) {
   if (value === null || value === undefined) return value

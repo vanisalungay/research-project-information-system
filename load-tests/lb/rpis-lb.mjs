@@ -1,19 +1,9 @@
 /**
- * RPIS verification load balancer.
- * ---------------------------------------------------------------------------
- * A minimal round-robin reverse proxy used to verify that the application behaves
- * correctly behind a load balancer: that a token minted by one instance is accepted by
- * another, that a proposal or notification written through one instance is readable
- * through the other, and that a file uploaded through one instance can be downloaded
- * through the other.
- *
- * DISCLOSURE: this is a dev-grade balancer written for verification, NOT a production
- * one. It has no TLS, no connection draining beyond the in-flight request, no rate
- * limiting and no observability beyond a log line per request. A real deployment uses
- * nginx, HAProxy, an ingress controller or a cloud load balancer. What it does provide
- * is the property under test: requests are distributed across instances and an instance
- * that fails its health probe is taken out of rotation.
- *
+ * RPIS verification load balancer: a minimal round-robin reverse proxy used to
+ * verify cross-instance token, data and shared-upload behaviour.
+ * Dev-grade only: no TLS, rate limiting, draining or observability beyond a log
+ * line; real deployments use nginx, HAProxy, an ingress controller or a cloud LB.
+ * A failed health probe removes an instance from rotation.
  * Usage:
  *   node load-tests/lb/rpis-lb.mjs
  *   PORT=8080 TARGETS=http://localhost:8082,http://localhost:8083 node load-tests/lb/rpis-lb.mjs
@@ -31,13 +21,9 @@ const HEALTH_INTERVAL_MS = Number(process.env.HEALTH_INTERVAL_MS || 5000)
 const UPSTREAM_TIMEOUT_MS = Number(process.env.UPSTREAM_TIMEOUT_MS || 60000)
 
 /**
- * An explicit keep-alive agent rather than the process-wide default.
- *
- * The default agent's behaviour has changed between Node releases (keep-alive became the
- * default in Node 19), and a proxy that opened a fresh upstream connection per request
- * would spend the run churning ephemeral ports and would make its own latency - not the
- * application's - the dominant term in the measurement. Stating it here makes the
- * measurement reproducible on any Node version.
+ * Explicit keep-alive agent: default behaviour varies across Node versions, and a
+ * fresh upstream connection per request would churn ephemeral ports and dominate
+ * the measured latency.
  */
 const agent = new http.Agent({
   keepAlive: true,
@@ -56,7 +42,7 @@ const stats = new Map(
   TARGETS.map((target) => [target, { served: 0, errors: 0, totalMs: 0, maxMs: 0 }]),
 )
 
-/** Records one request's duration against the instance that served it. */
+/** Records a request's duration against the instance that served it. */
 function recordLatency(target, startedAt) {
   const entry = stats.get(target)
   const ms = Number(process.hrtime.bigint() - startedAt) / 1e6
@@ -153,7 +139,6 @@ const server = http.createServer((clientRequest, clientResponse) => {
   clientRequest.pipe(proxyRequest)
 })
 
-// A dedicated endpoint so a test can read the distribution and health without guessing.
 server.on('request', () => {})
 
 const control = http.createServer((request, response) => {

@@ -1,17 +1,7 @@
 /**
- * versionHistory.js
- * ---------------------------------------------------------------------------
- * Ordering for the Submission & Revision History.
- *
- * Each version row records the event that created it:
- *  - a revision has a revisionDate (the actual resubmission event);
- *  - an original submission has a submissionDate.
- * createdAt is only a fallback for legacy rows that carry neither, so an unrelated
- * row-creation timestamp cannot pull a version above a newer submission.
- *
- * Newest event first. Equal timestamps fall back to the version number and then the
- * stored id, both descending, so the order is deterministic after a refresh and the
- * same on every proposal. Missing/unparseable timestamps sort last.
+ * Ordering for the Submission & Revision History: revisionDate, then submissionDate,
+ * then createdAt as a legacy fallback only. Newest first; ties fall back to version
+ * number then id descending (deterministic); missing/unparseable timestamps sort last.
  */
 
 export function versionEventTimestamp(version) {

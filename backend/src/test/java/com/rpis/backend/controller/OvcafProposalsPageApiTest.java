@@ -100,8 +100,8 @@ class OvcafProposalsPageApiTest {
                 "FOR_OVCAF_APPROVAL", LocalDateTime.of(2026, 3, 1, 8, 0));
         receiptEvent(oldest, LocalDateTime.of(2026, 1, 10, 9, 0));
         receiptEvent(newest, LocalDateTime.of(2026, 3, 10, 9, 0));
-        // No history row for `fallback`: its last recorded update is the receipt. The SO
-        // timestamp is not a fallback any more - OC issues the SO after OVCAF's stage.
+        // No history row for `fallback`: updated_at is the receipt; the SO timestamp is not
+        // a fallback because OC issues the SO after OVCAF's stage.
         jdbcTemplate.update("UPDATE proposals SET updated_at = ? WHERE id = ?",
                 LocalDateTime.of(2026, 3, 1, 8, 0), fallback.getId());
 

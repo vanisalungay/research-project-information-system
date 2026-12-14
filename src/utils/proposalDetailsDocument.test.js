@@ -1,17 +1,9 @@
 /**
- * proposalDetailsDocument.test.js
- * ---------------------------------------------------------------------------
- * The OC "Download Proposal Details" document is composed as HTML and printed
- * through the shared client-side pipeline. The renderer imports the MSU-Naawan
- * seal with a Vite `?inline` query, which Node cannot resolve, so its assembly is
- * guarded at the source level - the technique officialProposalForm.test.js uses.
- *
- * The checks below pin down what the requirement promises: the document is a
- * complete print document, it reuses the official form renderer, it reports the
- * proposal's own evaluation/approval/status data (never a placeholder), it
- * escapes that data, and a draft is not presented as an issued Special Order.
- *
- * Run with: npm test
+ * Guards the OC "Download Proposal Details" document by scanning its source, because the
+ * renderer imports the MSU-Naawan seal via a Vite `?inline` query Node cannot resolve
+ * (same technique as officialProposalForm.test.js): complete print document, reused
+ * official form, the proposal's own evaluation/approval/status data, escaping, and a
+ * draft SO never presented as issued.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

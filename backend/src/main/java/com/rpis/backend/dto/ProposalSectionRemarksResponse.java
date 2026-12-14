@@ -7,22 +7,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Read model for a proposal's section-specific revision remarks.
- * <p>
- * Remarks are grouped by revision round so the Proponent can see the feedback for
- * the current round beside the relevant sections while every earlier round remains
- * available as history (nothing is overwritten when a reviewer requests another
- * round of revisions).
+ * Read model for a proposal's section-specific revision remarks, grouped by revision
+ * round so earlier rounds remain available as history.
  */
 @Data
 public class ProposalSectionRemarksResponse {
 
     private Long proposalId;
 
-    /** Highest (current) revision round, or {@code null} when no remarks exist yet. */
+    /** Highest (current) revision round, or null when no remarks exist yet. */
     private Integer activeRound;
 
-    /** Rounds ordered newest first. */
+    /** Ordered newest first. */
     private List<Round> rounds = new ArrayList<>();
 
     @Data
@@ -30,7 +26,7 @@ public class ProposalSectionRemarksResponse {
 
         private Integer round;
 
-        /** True for the round the Proponent must currently address. */
+        /** The round the Proponent must currently address. */
         private boolean active;
 
         private List<Item> remarks = new ArrayList<>();
@@ -42,7 +38,7 @@ public class ProposalSectionRemarksResponse {
         private Long id;
         private String sectionKey;
         private String sectionLabel;
-        /** Stable field path; {@code null} for a section-level remark. */
+        /** Stable field path; null for a section-level remark. */
         private String fieldKey;
         private String fieldLabel;
         private Integer entryIndex;

@@ -14,20 +14,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Database-backed tests for {@link PostgresAdvisoryLock}.
+ * Uses the real PostgreSQL server because two database sessions must not both hold the
+ * same lock; each test takes two connections from the pool (at least two required).
  *
- * <p>Every test uses the real PostgreSQL server, because the property under test is a
- * property of the database: two different sessions must not both hold the same lock.
- * A mock could not demonstrate that, and neither could a JVM-level lock, which is
- * precisely the thing this class exists to replace.
- *
- * <p>Each test takes two connections from the pool, so the pool must have at least two.
- * The test profile inherits the shared maximum of 40.
- *
- * <p>Deliberately <strong>not</strong> {@code @Transactional}: the lock is held on its
- * own connection for the life of the object, and wrapping the test in a transaction
- * would have the two acquisitions share one connection, which would make the lock
- * re-entrant and the contention test meaningless.
+ * <p>Deliberately not {@code @Transactional}: wrapping the test in a transaction would
+ * share one connection between both acquisitions, making the lock re-entrant and the
+ * contention test meaningless.
  */
 @SpringBootTest
 @ActiveProfiles("test")

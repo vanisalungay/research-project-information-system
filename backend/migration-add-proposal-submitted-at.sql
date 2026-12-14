@@ -1,14 +1,9 @@
--- Migration: record the actual proposal submission timestamp
---
--- `created_at` is when the draft row was first saved and `updated_at` moves on every
--- edit; neither is the submission event. This column is written when a proposal enters
--- FOR REVIEW (initial submission or a revision resubmission), and is what the Submitted
--- Proposals list orders by.
---
--- Existing rows are backfilled from the immutable version history
--- (proposal_versions.submission_date is written on each submission), so no proposal
--- falls back to its creation date. Rows that never had a submission keep NULL and are
--- sorted last by the application.
+-- Migration: record the actual proposal submission timestamp.
+-- created_at is draft creation and updated_at tracks edits; neither is the
+-- submission event. Written when a proposal enters FOR REVIEW (initial or
+-- revision) and used to order Submitted Proposals.
+-- Backfilled from immutable proposal_versions.submission_date; never-submitted
+-- rows keep NULL and sort last in the application.
 
 ALTER TABLE proposals
     ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMP WITHOUT TIME ZONE;

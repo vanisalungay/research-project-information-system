@@ -30,16 +30,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * HTTP-level tests for the restricted update of an existing Call for Proposal.
- * <p>
- * Creating a call still requires an announcement name, while updating an existing call
- * only accepts the submission window (start and end date) and the status: the name, the
- * RIIDE priority agenda, the announcement reminders and the additional announcement keep
- * their stored values and are never asked for again. A field the update does not carry
- * keeps the value already stored, so ORPS can save a change to just one of the permitted
- * fields.
- * <p>
- * Runs against the isolated {@code rpis_test} database only.
+ * HTTP-level tests for the restricted update of a Call for Proposal: creation requires
+ * an announcement name; update accepts only the submission window and status, keeping
+ * the name, RIIDE priority agenda, reminders, and additional announcement stored, and
+ * keeping stored values for permitted fields the update omits. Runs against the isolated
+ * {@code rpis_test} database.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -93,7 +88,6 @@ class ProposalAnnouncementUpdateRestrictionApiTest {
         return LocalDate.now().plusDays(days).toString();
     }
 
-    /** Creates a call through the real endpoint with a complete creation payload. */
     private Long createCall(String name, String start, String end, String status) throws Exception {
         String body = "{\"name\":\"" + name + "\",\"startDate\":\"" + start + "\",\"endDate\":\""
                 + end + "\",\"status\":\"" + status + "\""
@@ -121,7 +115,6 @@ class ProposalAnnouncementUpdateRestrictionApiTest {
         return announcementRepository.findById(id).orElseThrow();
     }
 
-    // 1. Creating a new call still requires an announcement name.
     @Test
     void creatingACallWithoutANameIsStillRejected() throws Exception {
         String body = "{\"startDate\":\"" + daysFromToday(-1) + "\",\"endDate\":\""
@@ -137,7 +130,6 @@ class ProposalAnnouncementUpdateRestrictionApiTest {
         assertEquals(0, announcementRepository.count(), "nothing was created");
     }
 
-    // 2. A blank name is rejected on creation as well.
     @Test
     void creatingACallWithABlankNameIsStillRejected() throws Exception {
         String body = "{\"name\":\"   \",\"startDate\":\"" + daysFromToday(-1)
@@ -151,7 +143,6 @@ class ProposalAnnouncementUpdateRestrictionApiTest {
                 .andExpect(jsonPath("$.error").value("Announcement name is required."));
     }
 
-    // 3. Only the start date may be sent: the stored deadline is kept and no name is asked.
     @Test
     void updatingOnlyTheStartDateSucceeds() throws Exception {
         Long id = createCall("Opening Call", daysFromToday(-1), daysFromToday(10), "ACTIVE");
@@ -165,7 +156,6 @@ class ProposalAnnouncementUpdateRestrictionApiTest {
         assertEquals("Opening Call", saved.getName());
     }
 
-    // 4. Only the end date may be sent: the stored opening date is kept.
     @Test
     void updatingOnlyTheEndDateSucceeds() throws Exception {
         Long id = createCall("Deadline Call", daysFromToday(-1), daysFromToday(10), "ACTIVE");
@@ -179,7 +169,6 @@ class ProposalAnnouncementUpdateRestrictionApiTest {
         assertEquals("Deadline Call", saved.getName());
     }
 
-    // 5. Only the status may be sent: the window is kept and the stored status changes.
     @Test
     void updatingOnlyTheStatusSucceeds() throws Exception {
         Long id = createCall("Status Call", daysFromToday(-1), daysFromToday(10), "ACTIVE");
@@ -192,9 +181,6 @@ class ProposalAnnouncementUpdateRestrictionApiTest {
         assertEquals(LocalDate.parse(daysFromToday(10)), saved.getEndDate());
     }
 
-
-    // 6. A restricted field can never be replaced or blanked through the update endpoint,
-    //    and the announcement name is never required again.
     @Test
     void anUpdateCannotBlankOrReplaceTheNameOrTheRestrictedFields() throws Exception {
         Long id = createCall("Restricted Call", daysFromToday(-1), daysFromToday(5), "ACTIVE");
@@ -215,18 +201,14 @@ class ProposalAnnouncementUpdateRestrictionApiTest {
         assertEquals(LocalDate.parse(daysFromToday(15)), saved.getEndDate(),
                 "the permitted field did change");
 
-        // A different name in the payload is ignored as well.
         updateCall(id, "{\"name\":\"Renamed Call\",\"endDate\":\"" + daysFromToday(18) + "\"}");
         assertEquals("Restricted Call", stored(id).getName());
 
-        // The removed public explanation is never recorded.
         List<ProposalAnnouncementUpdate> history = updateRepository
                 .findByAnnouncementIdOrderByCreatedAtAscIdAsc(id);
         assertTrue(history.stream().allMatch(update -> update.getExplanation() == null));
     }
 
-    // 7. The window is still validated: a deadline before the opening date is rejected and
-    //    nothing is stored.
     @Test
     void anUpdateRejectsAnInvalidWindow() throws Exception {
         Long id = createCall("Invalid Window Call", daysFromToday(-1), daysFromToday(10), "ACTIVE");
@@ -242,7 +224,6 @@ class ProposalAnnouncementUpdateRestrictionApiTest {
         assertEquals(LocalDate.parse(daysFromToday(10)), stored(id).getEndDate());
     }
 
-    // 8. Unknown status values are still rejected.
     @Test
     void anUpdateRejectsAnUnknownStatus() throws Exception {
         Long id = createCall("Bad Status Call", daysFromToday(-1), daysFromToday(10), "ACTIVE");
@@ -256,7 +237,6 @@ class ProposalAnnouncementUpdateRestrictionApiTest {
         assertEquals("ACTIVE", stored(id).getStatus());
     }
 
-    // 9. A deadline extension still records the previous deadline and notifies proponents.
     @Test
     void extendingTheDeadlineStillRecordsThePreviousDeadline() throws Exception {
         Long id = createCall("Extended Call", daysFromToday(-1), daysFromToday(5), "ACTIVE");

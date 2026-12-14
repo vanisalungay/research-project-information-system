@@ -36,9 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.rpis.backend.storage.LocalUploadStorage;
 
 /**
- * End-to-end wiring test for the leaking endpoint {@code GET /api/proposals}.
- * Exercises the real controller + service + {@link CurrentUser} (with a mocked
- * repository) to prove the HTTP response is scoped by the authenticated principal.
+ * Wiring test for {@code GET /api/proposals}: the HTTP response is scoped by the
+ * authenticated principal, closing the former leaking endpoint.
  */
 class ProposalControllerOwnershipTest {
 

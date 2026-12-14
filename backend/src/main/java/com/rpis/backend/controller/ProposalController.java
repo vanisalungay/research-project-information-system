@@ -92,9 +92,7 @@ public class ProposalController {
 
     /**
      * The cooperating agencies (section 02) selected on a proposal, in directory
-     * order. The Create Proposal and Revision forms read this to restore the
-     * checklist when a saved proposal is edited. Ownership is enforced by the
-     * service, so a Proponent can only read the selection of their own proposal.
+     * order. Ownership is enforced by the service.
      */
     @GetMapping("/{id}/cooperating-agencies")
     public ResponseEntity<List<CooperatingAgency>> getCooperatingAgencies(@PathVariable Long id) {
@@ -102,11 +100,8 @@ public class ProposalController {
         return ResponseEntity.ok(cooperatingAgencyService.getSelection(id));
     }
 
-    // ========== SUBMISSION & REVISION HISTORY ==========
-
     @GetMapping("/{id}/versions")
     public ResponseEntity<List<ProposalVersionResponse>> getProposalVersions(@PathVariable Long id) {
-        // Ownership check before exposing revision history.
         proposalService.getProposalByIdForCurrentUser(id);
         return ResponseEntity.ok(proposalVersionService.getVersions(id));
     }
@@ -134,12 +129,8 @@ public class ProposalController {
     }
 
     /**
-     * Technology Map image (section 13 of the Create Proposal form) upload.
-     * <p>
-     * The image is stored by the service and recorded on the proposal, so the
-     * proposal returned here is the one the form keeps working with. The same
-     * checks the form performs in the browser (PNG/JPEG only, at most 10 MB) are
-     * repeated server-side and reported as a 400 with the same message.
+     * Technology Map image (section 13) upload. Server-side validation (PNG/JPEG,
+     * at most 10 MB) mirrors the browser checks and returns 400 with the same message.
      */
     @PostMapping(value = "/{id}/technology-map", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Proposal> uploadTechnologyMap(
@@ -150,12 +141,8 @@ public class ProposalController {
     }
 
     /**
-     * Line-Item Budget file (section 25 of the Create Proposal form) upload.
-     * <p>
-     * The filled-out budget is stored by the service and recorded on the proposal, so
-     * the proposal returned here is the one the form keeps working with. The same
-     * checks the form performs in the browser (PDF or DOCX only, at most 10 MB) are
-     * repeated server-side and reported as a 400 with the same message.
+     * Line-Item Budget file (section 25) upload. Server-side validation (PDF/DOCX,
+     * at most 10 MB) mirrors the browser checks and returns 400 with the same message.
      */
     @PostMapping(value = "/{id}/budget-file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Proposal> uploadBudgetFile(
@@ -166,14 +153,8 @@ public class ProposalController {
     }
 
     /**
-     * Endorsement document (Certification &amp; Endorsement step, "Endorsed By") upload.
-     * <p>
-     * The Dean's signed endorsement is stored by the service and recorded on the
-     * proposal, so the proposal returned here is the one the form keeps working with and
-     * the document stays associated with that exact proposal. The same checks the form
-     * performs in the browser (PDF only, at most 10 MB) are repeated server-side, plus
-     * opening the document, so a renamed image or a corrupted PDF is answered with the
-     * same 400 the form shows.
+     * Endorsement document ("Endorsed By") upload. Server-side validation (PDF, at most
+     * 10 MB) also opens the document, so a renamed image or corrupted PDF returns 400.
      */
     @PostMapping(value = "/{id}/endorsement-document", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Proposal> uploadEndorsementDocument(
@@ -184,14 +165,8 @@ public class ProposalController {
     }
 
     /**
-     * "Submitted By" signature upload of the Certification &amp; Endorsement step.
-     * <p>
-     * The proponent's signature (PNG, JPEG or PDF) is stored by the service and recorded
-     * on the proposal, so the proposal returned here is the one the form keeps working
-     * with and the signature stays associated with that exact proposal. The same checks
-     * the form performs in the browser (image/PDF, at most 10 MB) are repeated
-     * server-side, plus opening the image or PDF bytes, so a renamed or corrupted file is
-     * answered with the same 400 the form shows.
+     * "Submitted By" signature upload. Server-side validation (PNG/JPEG/PDF, at most
+     * 10 MB) also opens the file, so a renamed or corrupted file returns 400.
      */
     @PostMapping(value = "/{id}/submitted-by-signature", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Proposal> uploadSubmittedBySignature(
@@ -226,8 +201,6 @@ public class ProposalController {
         Proposal updated = proposalService.updateProposalStatus(id, normalised);
         return ResponseEntity.ok(updated);
     }
-
-    // ========== FLOW ACTIONS ==========
 
     /**
      * RPS endorses a reviewed proposal to OVCRIGE.
@@ -552,8 +525,6 @@ public class ProposalController {
         }
     }
 
-    // ========== REVIEWS ==========
-
     @PostMapping("/{id}/reviews")
     public ResponseEntity<ProposalReview> submitReview(
             @PathVariable Long id,
@@ -565,7 +536,6 @@ public class ProposalController {
 
     @GetMapping("/{id}/reviews")
     public ResponseEntity<List<ProposalReview>> getProposalReviews(@PathVariable Long id) {
-        // Ownership check before exposing reviews (Proponents see only their own).
         proposalService.getProposalByIdForCurrentUser(id);
         return ResponseEntity.ok(reviewService.getReviewsForProposal(id));
     }

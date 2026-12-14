@@ -1,6 +1,5 @@
 <template>
   <div class="page">
-    <!-- Page header: title and description on the left, the entry count on the right. -->
     <div class="header">
       <div>
         <h2>Activity Log</h2>
@@ -16,7 +15,6 @@
       </div>
     </div>
 
-    <!-- Filters -->
     <div class="toolbar">
       <input
         v-model="search"
@@ -50,18 +48,15 @@
       <button type="button" class="clear-btn" @click="clearFilters">Clear</button>
     </div>
 
-    <!-- Loading -->
     <div v-if="loading" class="loading-state">
       <p>Loading activity...</p>
     </div>
 
-    <!-- Error -->
     <div v-else-if="error" class="loading-state">
       <p class="error-text">{{ error }}</p>
       <button type="button" class="retry-btn" @click="load">Retry</button>
     </div>
 
-    <!-- Empty state -->
     <div v-else-if="!entries.length" class="empty-state">
       <div class="empty-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
@@ -82,7 +77,6 @@
       </p>
     </div>
 
-    <!-- Table -->
     <div v-else class="table-scroll">
       <table>
         <thead>
@@ -111,7 +105,6 @@
       </table>
     </div>
 
-    <!-- Pagination -->
     <PaginationBar
       v-if="!loading && !error && entries.length"
       :page="page + 1"
@@ -123,7 +116,6 @@
       @update:page-size="setPageSize"
     />
 
-    <!-- View Details -->
     <div v-if="showDetails" class="modal-backdrop" @click.self="closeDetails">
       <div class="modal">
         <div class="modal-header">
@@ -172,12 +164,9 @@
 
 <script setup>
 /**
- * Activity Log (RPS ADMIN).
- *
- * The administrator's own history, read from the backend - the page never invents a
- * row. The endpoint returns only the entries that belong to the signed-in
- * administrator and requires the RPS_ADMIN role, so the filtering the user does here
- * can only ever narrow their own records.
+ * The administrator's own history, read from the backend. The endpoint requires
+ * RPS_ADMIN and returns only the signed-in administrator's entries, so the local
+ * filters can only narrow those records.
  */
 import { computed, onMounted, ref } from 'vue'
 import api from '@/utils/api'
@@ -219,7 +208,7 @@ const rangeLabel = computed(() => {
   const first = page.value * size.value + 1
   const last = Math.min((page.value + 1) * size.value, totalElements.value)
   return `Showing ${first}-${last} of ${totalElements.value}`
-})/** Loads one page with the current filters applied. */
+})
 const load = async () => {
   loading.value = true
   error.value = ''

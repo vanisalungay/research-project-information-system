@@ -1,13 +1,7 @@
 /**
- * reviewStatus.test.js
- * ---------------------------------------------------------------------------
- * Verifies the status wording and colour tone the proposal review pages show.
- *
- * The status itself is never invented: it is the saved proposal status, translated into the
- * label the header renders and the tone class the design layer styles. Keeping that mapping
- * in one place is what makes every role show the same badge for the same workflow state.
- *
- * Run with: npm test
+ * Status wording and colour tone shown by the proposal review pages: the saved proposal
+ * status maps to the header label and design-layer tone class in one place, so every
+ * role shows the same badge for the same workflow state.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

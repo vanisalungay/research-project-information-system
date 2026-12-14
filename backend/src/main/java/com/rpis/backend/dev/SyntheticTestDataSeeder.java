@@ -57,68 +57,32 @@ import java.util.Random;
 /**
  * Generates a realistic synthetic data set for load and stress testing.
  *
- * <h2>Safety</h2>
- * This class can only ever write to the isolated test database:
- * <ul>
- *   <li>it is bound to the {@code loadtest} profile, which is the only profile whose
- *       datasource points at {@code rpis_test};</li>
- *   <li>it additionally calls {@link DatabaseSafetyGuard#requireTestDatabase} as its
- *       very first statement, so even a mis-set profile aborts before writing
- *       anything. A production database can therefore never be seeded by accident.</li>
- * </ul>
- *
- * <h2>Marking</h2>
- * Every synthetic row is recognisable:
- * <ul>
- *   <li>accounts carry the {@value #EMAIL_LOCAL_PREFIX} local-part prefix in their
- *       e-mail address (for example {@code loadtest.proponent.0001@msunaawan.edu.ph})
- *       and the {@value #MARKER} prefix in their display name;</li>
- *   <li>proposals, notifications and endorsements carry the {@value #MARKER} prefix in
- *       their title;</li>
- *   <li>the ids written are recorded in the {@value #REGISTRY_TABLE} table.</li>
- * </ul>
- *
- * <h2>Repeatability</h2>
- * The generator is deterministic ({@code new Random(20260101L)}), so two runs
- * produce the same data, and it is idempotent: a batch marker row in
- * {@value #REGISTRY_TABLE} makes a second run skip the whole generation instead of
- * duplicating rows. Delete the marker row (or the whole table) to force a rebuild.
- *
- * <h2>Realism</h2>
- * Timestamps are spread over several years and months rather than being stamped
- * with "now", statuses cover the whole workflow, and every relationship is a real
- * foreign key (proposal -> proponent, version -> proposal, notification -> user,
- * endorsement -> proponent/dean/announcement, report -> proposal).
+ * <p>Safety: bound to the {@code loadtest} profile ({@code rpis_test}); first statement calls
+ * {@link DatabaseSafetyGuard#requireTestDatabase} so a production database can never be seeded.
+ * Synthetic rows are marked by the {@value #EMAIL_LOCAL_PREFIX} e-mail local-part and
+ * {@value #MARKER} title prefix, and written ids are recorded in {@value #REGISTRY_TABLE}.
+ * Deterministic and idempotent via {@value #REGISTRY_TABLE}; delete the marker row to rebuild.
+ * Timestamps are spread over several years and all relationships are real foreign keys.
  */
 @Slf4j
 @Component
 @Profile("loadtest")
 public class SyntheticTestDataSeeder implements ApplicationRunner {
 
-    /** Prefix that marks every synthetic title. */
     static final String MARKER = "[SYNTHETIC]";
     /**
-     * Local-part prefix that marks every synthetic account.
-     *
-     * <p>The domain has to stay {@code @msunaawan.edu.ph} because the login endpoint
-     * only accepts that domain - changing it for test convenience would weaken a real
-     * rule. The {@code loadtest.} local part is therefore the marker, and it cannot
-     * collide with a real address because no real account is named that way.
+     * Local-part prefix that marks every synthetic account. The domain must stay
+     * {@code @msunaawan.edu.ph} because the login endpoint only accepts it, so the local part
+     * is the marker and cannot collide with any real account.
      */
     static final String EMAIL_LOCAL_PREFIX = "loadtest.";
-    /** The only e-mail domain RPIS accepts for an account. */
     static final String EMAIL_DOMAIN = "@msunaawan.edu.ph";
-    /** Shared password of every synthetic account (test data only). */
     static final String PASSWORD = "LoadTest#2026";
-    /** The registry table this generator owns. It is never created in production. */
     static final String REGISTRY_TABLE = "synthetic_seed_registry";
-    /** Marker key for this generator version. */
     static final String BATCH_KEY = "rpis-loadtest-v1";
 
-    /** How the generation pass is described in cluster-lock log lines. */
     private static final String LOCK_PURPOSE = "the synthetic load-test data generation";
 
-    /** How the shared reference-data step is described in cluster-lock log lines. */
     private static final String LOCK_PURPOSE_REFERENCE = "the default priority agenda framework";
 
     private static final long RANDOM_SEED = 20260101L;
@@ -131,11 +95,7 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
     private static final int ENDORSEMENT_COUNT = 220;
     private static final int QUARTERLY_REPORT_COUNT = 140;
 
-    /**
-     * The proposal workflow statuses with a relative weight, so the set looks like a
-     * live system (mostly in-flight work, with a long tail of finished and rejected
-     * records) instead of one status repeated 1200 times.
-     */
+    /** Workflow statuses with relative weights, so the data looks like a live system. */
     private static final Object[][] STATUS_WEIGHTS = {
             { "DRAFT", 6 },
             { "SUBMITTED", 8 },
@@ -155,13 +115,11 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
             { "UNDER_REVIEW", 4 },
     };
 
-    /** Statuses whose proposals have been through review, so they carry a history. */
     private static final List<String> REVIEWED_STATUSES = List.of(
             "RPS_RETURNED", "OVCRIGE_COORDINATION", "REC_EVALUATION", "CHANCELLOR_REVIEW",
             "FINANCE_AUTHORIZATION", "IMPLEMENTATION", "APPROVED", "RELEASED", "COMPLETED",
             "REJECTED", "REVISION", "RETURNED_TO_RPS", "UNDER_REVIEW");
 
-    /** Statuses that have an issued Special Order, so they can carry reports. */
     private static final List<String> REPORTABLE_STATUSES = List.of(
             "IMPLEMENTATION", "APPROVED", "RELEASED", "COMPLETED");
 
@@ -288,15 +246,8 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
     private final PasswordService passwordService;
 
     /**
-     * The BCrypt hash of {@link #PASSWORD}, computed once and shared by every synthetic
-     * account.
-     *
-     * <p>Every synthetic account has the same password, so hashing it once keeps the
-     * seed at a few seconds instead of the ~40 s that 518 separate BCrypt operations
-     * would cost. It does mean the 518 rows carry the same hash value, which is
-     * deliberate and limited to this test-only data set: the point of the load test is
-     * to exercise the login path, not to give each fake account a distinct salt.
-     * Real accounts always go through {@code PasswordService.hash} individually.
+     * The BCrypt hash of {@link #PASSWORD}, computed once and shared by every synthetic account
+     * to avoid ~518 separate BCrypt operations. Real accounts still hash individually.
      */
     private volatile String sharedPasswordHash;
 
@@ -340,10 +291,6 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         this.passwordService = passwordService;
     }
 
-    // ========================
-    // ORCHESTRATION
-    // ========================
-
     @Override
     public void run(ApplicationArguments args) {
         if (!enabled) {
@@ -351,32 +298,27 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
             return;
         }
 
-        // FIRST statement, before anything is read or written. If this passes, the
-        // connection is known to point at the isolated test database.
+        // FIRST statement, before any read or write; proves the connection is the isolated test DB.
         String url = DatabaseSafetyGuard.requireTestDatabase(dataSource,
                 "generate synthetic load-test data");
         log.info("Synthetic data generation started against {} (profile: loadtest).", url);
 
-        // The guard above decides WHICH DATABASE this may write to; the lock below decides
-        // WHICH INSTANCE does it. Without it, two instances starting together against an
-        // empty database both see "no batch marker" and both generate.
+        // The guard decides WHICH DATABASE; this lock decides WHICH INSTANCE, so two
+        // instances starting together against an empty database do not both generate.
         Optional<PostgresAdvisoryLock> acquired;
         try {
             acquired = PostgresAdvisoryLock.tryAcquire(dataSource,
                     PostgresAdvisoryLock.PURPOSE_SYNTHETIC_SEED, LOCK_PURPOSE);
         } catch (IllegalStateException e) {
-            // The lock could not even be requested. Generating without proof of exclusivity
-            // is exactly what the lock exists to prevent, so this instance writes nothing.
+            // No proof of exclusivity: write nothing.
             log.warn("Could not request the cluster lock for synthetic data generation ({}). "
                     + "Nothing was written by this instance.", e.getMessage());
             return;
         }
 
         if (acquired.isEmpty()) {
-            // Deliberately does NOT conclude that the data set is complete. Another instance
-            // holds the lock, which means it may still be generating, or it may have failed
-            // part way through. Report what is actually in the table and leave the decision
-            // to the operator rather than assuming.
+            // The other instance may still be generating or may have failed part way; report
+            // the current state and let the operator decide.
             log.info("Another instance holds the cluster lock for synthetic data generation, so "
                     + "this instance will not generate. This does NOT mean the data set is "
                     + "complete: the other instance may still be working, or may have failed. "
@@ -422,13 +364,7 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         }
     }
 
-    /**
-     * How many synthetic proposals are in the table right now.
-     *
-     * <p>Used only to report state when another instance holds the generation lock. The
-     * table may not exist yet, so a failure to read it reports {@code unknown} rather
-     * than propagating: this is diagnostics, not a control path.
-     */
+    /** Diagnostics only; a missing table or read failure reports {@code unknown}. */
     private String countSyntheticProposals() {
         try {
             Integer rows = jdbc.queryForObject(
@@ -440,14 +376,7 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         }
     }
 
-    // ========================
-    // REGISTRY (idempotency)
-    // ========================
-
-    /**
-     * Creates the registry table if it is missing. The table is owned by this
-     * generator: Hibernate never creates it, so it does not exist in production.
-     */
+    /** Owned by this generator (not Hibernate), so it does not exist in production. */
     private void ensureRegistryTable() {
         jdbc.execute("CREATE TABLE IF NOT EXISTS " + REGISTRY_TABLE + " ("
                 + "batch_key VARCHAR(120) PRIMARY KEY, "
@@ -456,16 +385,10 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
     }
 
     /**
-     * True only when the batch marker exists <em>and</em> the rows it stands for are
-     * still there.
-     *
-     * <p>The marker alone is not enough. The registry table is owned by this generator
-     * rather than by Hibernate, so it survives a schema rebuild: the {@code test}
-     * profile uses {@code ddl-auto=create-drop}, which drops every JPA table when a
-     * test run ends but leaves this one. Checking only the marker would then make the
-     * generator skip on a database with no data in it at all, leaving the environment
-     * silently empty. When the rows are gone the marker is cleared and the data set is
-     * rebuilt.
+     * True only when the batch marker exists <em>and</em> the rows stand. This table survives
+     * a {@code ddl-auto=create-drop} rebuild that drops every JPA table; checking only the
+     * marker would skip generation on an empty database, so a missing marker is cleared and
+     * the data set rebuilt.
      */
     private boolean alreadySeeded() {
         Integer marker = jdbc.queryForObject(
@@ -498,18 +421,10 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
     }
 
 
-    // ========================
-    // REFERENCE DATA
-    // ========================
-
     /**
-     * Takes the shared reference-data lock, waiting briefly if another component or instance is
-     * part way through creating the same framework.
-     *
-     * <p>The wait is deliberate rather than a plain skip. The seeder genuinely needs this row: if
-     * it gave up it would go on to create 1200 proposals with no priority agenda attached, which
-     * is a quietly incomplete data set. The wait is bounded so that a holder which is genuinely
-     * stuck cannot hang the start-up.
+     * Takes the shared reference-data lock, waiting briefly if another writer is creating the
+     * same framework; skipping would leave 1200 proposals with no priority agenda. Bounded so a
+     * stuck holder cannot hang start-up.
      *
      * @return the held lock, or {@code null} if it could not be taken in time
      */
@@ -539,22 +454,18 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
     }
 
     private void seedPriorityAgendaSet() {
-        // PriorityAgendaInitializer creates this same framework on every instance, on the same
-        // start-up, so this method is not the only writer of that row. The two share the
-        // reference-data cluster lock: without it both can decide the row is absent and both
-        // insert it, and the second one aborts its instance's start-up on the unique index -
-        // which is exactly what happened the first time two instances were started together.
+        // PriorityAgendaInitializer also creates this framework on the same start-up. Both share
+        // the reference-data lock: otherwise both can see the row absent, insert it, and the
+        // second aborts start-up on the unique index.
         try (PostgresAdvisoryLock referenceLock = awaitReferenceLock(15)) {
             if (agendaSetRepository.count() > 0) {
-                // Already created - by a previous run, by the initializer, or by the other
-                // instance. Reuse it rather than assuming this method is the only writer.
+                // Already created by a previous run, the initializer, or the other instance.
                 return;
             }
             seedPriorityAgendaSetWithinLock();
         }
     }
 
-    /** Creates the framework and its agendas. Only ever called while holding the lock. */
     private void seedPriorityAgendaSetWithinLock() {
         PriorityAgendaSet set = new PriorityAgendaSet();
         set.setFrameworkName("MSUN RIIDE");
@@ -602,11 +513,7 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         agencyRepository.saveAll(agencies);
     }
 
-    /**
-     * Calls for Proposals spanning several years, so the "Call for Proposals" and
-     * announcement-history screens have data with genuinely different dates. Exactly
-     * one call is open right now, which is what the submission gatekeeper requires.
-     */
+    /** Calls spanning several years; exactly one is open now, as the submission gatekeeper requires. */
     private void seedAnnouncements() {
         if (announcementRepository.count() > 0) {
             return;
@@ -614,15 +521,12 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         LocalDate today = LocalDate.now();
         List<ProposalAnnouncement> announcements = new ArrayList<>();
 
-        // One open call: the current submission window.
         announcements.add(announcement(today.minusDays(30), today.plusDays(60), "ACTIVE",
                 "CY " + today.getYear() + " First Semester Research Call"));
 
-        // One scheduled call: published, opens later.
         announcements.add(announcement(today.plusDays(75), today.plusDays(165), "ACTIVE",
                 "CY " + today.getYear() + " Second Semester Research Call"));
 
-        // Closed calls from previous cycles, spread over several years.
         for (int i = 1; i <= ANNOUNCEMENT_COUNT - 3; i++) {
             LocalDate start = today.minusDays(120L * i);
             LocalDate end = start.plusDays(90);
@@ -631,7 +535,6 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
                     "CY " + start.getYear() + " Research Call (cycle " + i + ")"));
         }
 
-        // One draft, so the DRAFT state is exercised as well.
         announcements.add(announcement(today.plusDays(10), today.plusDays(120), "DRAFT",
                 "Draft Call - pending publication"));
 
@@ -651,14 +554,9 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
     }
 
 
-    // ========================
-    // USERS
-    // ========================
-
     /**
-     * Creates the synthetic accounts: {@value #PROPONENT_COUNT} proponents (the 500
-     * concurrent users), {@value #DEAN_COUNT} Deans and one account for each of the
-     * reviewing offices, so every role's screens can be loaded.
+     * Creates {@value #PROPONENT_COUNT} proponents, {@value #DEAN_COUNT} Deans and one account
+     * per reviewing office, so every role's screens can be loaded.
      *
      * @return the proponents, in creation order
      */
@@ -711,7 +609,6 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         return proponents;
     }
 
-    /** The BCrypt hash every synthetic account stores, computed on first use. */
     private String passwordHash() {
         String cached = sharedPasswordHash;
         if (cached == null) {
@@ -739,7 +636,6 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         return user;
     }
 
-    /** A stable, realistic Filipino name for the given index. */
     private String personName(int index) {
         String first = FIRST_NAMES[Math.floorMod(index * 7, FIRST_NAMES.length)];
         String last = LAST_NAMES[Math.floorMod(index * 11, LAST_NAMES.length)];
@@ -751,17 +647,9 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
     }
 
 
-    // ========================
-    // PROPOSALS
-    // ========================
-
     /**
-     * Creates {@value #PROPOSAL_COUNT} proposals with their repeated child sections.
-     *
-     * <p>Proponents are assigned round-robin, so every one of the 500 synthetic
-     * accounts owns two or three proposals - which is what makes the per-user views
-     * (dashboard counters, "My Projects", the monitoring timeline) return realistic
-     * result sets instead of one row or none.
+     * Creates {@value #PROPOSAL_COUNT} proposals. Proponents are assigned round-robin so each
+     * of the 500 accounts owns two or three, giving per-user views realistic result sets.
      */
     private List<Proposal> seedProposals(List<User> proponents,
             List<ProposalAnnouncement> announcements,
@@ -775,8 +663,7 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
             User proponent = proponents.get((i - 1) % proponents.size());
             ProposalAnnouncement announcement = announcements.get((i - 1) % announcements.size());
 
-            // Five-digit codes, so a synthetic code can never collide with the
-            // three-digit codes the application allocates from proposal_code_seq.
+            // Five-digit codes never collide with the application's three-digit proposal_code_seq codes.
             String code = String.format("%05d", 5000 + i);
             String topic = PROJECT_TOPICS[(i - 1) % PROJECT_TOPICS.length];
             int durationMonths = Integer.parseInt(DURATIONS[(i - 1) % DURATIONS.length]);
@@ -857,7 +744,6 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         return proposals;
     }
 
-    /** Expands the weighted status table into a pool that is indexed by proposal number. */
     private List<String> buildStatusPool() {
         List<String> pool = new ArrayList<>();
         for (Object[] entry : STATUS_WEIGHTS) {
@@ -876,15 +762,10 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         };
     }
 
-    /**
-     * Fills in the workflow fields a status implies, so each record is internally
-     * consistent: an approved project has a Special Order, a returned proposal has a
-     * deadline and a returning office, a draft has neither.
-     */
+    /** Fills workflow fields the status implies (SO, return deadline/office, etc.). */
     private void applyWorkflowState(Proposal p, String status, int index, LocalDate start) {
         switch (status) {
             case "DRAFT" -> {
-                // Drafts carry no review state at all.
             }
             case "RPS_REVIEW", "OVCRIGE_COORDINATION", "REC_EVALUATION", "UNDER_REVIEW" -> {
                 p.setReviewedBy(MARKER + " RPS Reviewer");
@@ -920,7 +801,6 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
                 p.setRemarks("Synthetic rejection: the objectives were not measurable.");
             }
             default -> {
-                // APPROVED / RELEASED / IMPLEMENTATION / COMPLETED: an issued SO.
                 p.setReviewedBy(MARKER + " Chancellor");
                 p.setReviewedByPosition("Office of the Chancellor");
                 p.setRemarks("Synthetic final approval granted.");
@@ -930,10 +810,6 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
             }
         }
     }
-
-    // ========================
-    // PROPOSAL CHILD SECTIONS
-    // ========================
 
     private ProposalSite site(Proposal p, int i) {
         ProposalSite site = new ProposalSite();
@@ -1009,15 +885,7 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
     }
 
 
-    // ========================
-    // VERSION HISTORY & REVIEWS
-    // ========================
-
-    /**
-     * Gives every reviewed proposal a submission/revision history and, where the
-     * workflow has reached an evaluation body, an evaluation record. This is what the
-     * "Submission History" and review panels read.
-     */
+    /** Gives reviewed proposals a version history and evaluation records. */
     private void seedVersionsAndReviews(List<Proposal> proposals, List<User> deans) {
         List<ProposalVersion> versions = new ArrayList<>();
         List<ProposalReview> reviews = new ArrayList<>();
@@ -1028,7 +896,7 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
 
         for (Proposal p : proposals) {
             if ("DRAFT".equals(p.getStatus())) {
-                continue; // A draft has never been submitted.
+                continue;
             }
 
             int latest = Math.max(1, p.getRevisionNumber() + 1);
@@ -1081,7 +949,6 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         reviewRepository.saveAll(reviews);
     }
 
-    /** A score between 3 and 5, the range the evaluation form uses. */
     private int score(int offset) {
         return 3 + random.nextInt(3);
     }
@@ -1098,15 +965,9 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
 
 
 
-    // ========================
-    // DEAN ENDORSEMENTS
-    // ========================
-
     /**
-     * Creates {@value #ENDORSEMENT_COUNT} endorsement requests with their audit
-     * events and, for the approved ones, the issued certification. Every relationship
-     * is a real foreign key: the request points at a Proponent, an assigned Dean, the
-     * call it answers and (when it has been used) the proposal it backs.
+     * Creates {@value #ENDORSEMENT_COUNT} endorsement requests with audit events and, for
+     * approved ones, the issued certification; all relationships are real foreign keys.
      */
     private void seedEndorsements(List<User> proponents, List<User> deans,
             List<ProposalAnnouncement> announcements) {
@@ -1125,8 +986,7 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
             User dean = deans.get(i % deans.size());
             ProposalAnnouncement announcement = announcements.get(i % announcements.size());
 
-            // A third of the requests are still awaiting the Dean, a sixth were
-            // rejected, the rest were approved (and are therefore usable).
+            // A third pending, a sixth rejected, the rest approved and usable.
             String status = (i % 3 == 0) ? EndorsementRequest.STATUS_PENDING
                     : (i % 6 == 0) ? EndorsementRequest.STATUS_REJECTED
                             : EndorsementRequest.STATUS_APPROVED;
@@ -1138,9 +998,7 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
             request.setCollege(dean.getAssignedCollege() != null ? dean.getAssignedCollege()
                     : COLLEGES[i % COLLEGES.length]);
             request.setDepartment(DEPARTMENTS[i % DEPARTMENTS.length]);
-            // Two independent titles, as on the Create Proposal form: the program title is
-            // optional and the project title is required. The program title is left empty
-            // for every third request so both shapes of record exist in the test data.
+            // Program title is optional, so every third request leaves it empty.
             request.setProgramTitle(i % 3 == 0 ? null : PROGRAM_TITLES[i % PROGRAM_TITLES.length]);
             request.setProjectTitle(MARKER + " " + PROJECT_TOPICS[i % PROJECT_TOPICS.length]
                     + " (endorsement " + i + ")");
@@ -1226,15 +1084,9 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         return event;
     }
 
-    // ========================
-    // NOTIFICATIONS
-    // ========================
-
     /**
-     * Creates {@value #NOTIFICATIONS_PER_PROPONENT} notifications per Proponent, each
-     * pointing at a real proposal (or a real Call for Proposals) that the account is
-     * actually related to, with a mix of read and unread so the unread badge has a
-     * meaningful value.
+     * Creates {@value #NOTIFICATIONS_PER_PROPONENT} notifications per Proponent, each linked to
+     * a real proposal or call, with a mix of read and unread.
      */
     private void seedNotifications(List<User> proponents, List<Proposal> proposals,
             List<ProposalAnnouncement> announcements) {
@@ -1250,8 +1102,7 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
                 notification.setType(notificationType(n));
                 notification.setIsRead(n % 3 == 0);
 
-                // Link to one of this proponent's own proposals where the notification
-                // is about a proposal, and to a real call otherwise.
+                // Link to a proposal or a real call.
                 if (n % 2 == 0) {
                     Proposal own = proposals.get((u * 2 + n) % proposals.size());
                     notification.setProposalId(own.getId());
@@ -1289,15 +1140,7 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
     }
 
 
-    // ========================
-    // QUARTERLY PROGRESS REPORTS
-    // ========================
-
-    /**
-     * Creates implementation-phase progress reports for a sample of the reportable
-     * proposals. Only proposals that already have an issued Special Order are used,
-     * because those are the only ones the application considers eligible.
-     */
+    /** Creates reports only for reportable proposals that have an issued Special Order. */
     private void seedQuarterlyReports(List<Proposal> proposals) {
         List<Proposal> eligible = proposals.stream()
                 .filter(p -> p.getSoNumber() != null && !p.getSoNumber().isBlank())
@@ -1346,23 +1189,13 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         quarterlyReportRepository.saveAll(reports);
     }
 
-    // ========================
-    // DATE SPREADING
-    // ========================
-
     /**
-     * Spreads the timestamps of the synthetic rows over several years and months.
-     *
-     * <p>{@code @CreationTimestamp} / {@code @UpdateTimestamp} overwrite any value set
-     * before the insert, so every row would otherwise carry the same "now" timestamp
-     * and the date filters, the monitoring timeline and the deadline logic would all
-     * see one single day of history. Each statement below is one pass over a table and
-     * is restricted to synthetic rows only (by the marker or the e-mail prefix), so no
-     * genuine record is ever touched.
+     * Spreads synthetic timestamps over several years. {@code @CreationTimestamp} /
+     * {@code @UpdateTimestamp} overwrite pre-set values, so otherwise all rows would carry
+     * "now" and date filters would see a single day. Restricted to synthetic rows only.
      */
     private void spreadTimestamps() {
-        // Roughly 3.5 years of history, plus a few minutes so no two rows share a
-        // timestamp.
+        // Roughly 3.5 years of history, plus minutes so no two rows share a timestamp.
         jdbc.update("UPDATE proposals SET "
                 + "  created_at = TIMESTAMP '2023-01-05 08:00:00' "
                 + "             + ((id % 1270) * INTERVAL '1 day') "
@@ -1373,7 +1206,6 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
                 + "             + INTERVAL '6 hours' "
                 + "WHERE project_title LIKE ?", MARKER + "%");
 
-        // Revisions and deadlines land after the proposal's own creation.
         jdbc.update("UPDATE proposals SET "
                 + "  returned_at = created_at + INTERVAL '45 days', "
                 + "  revision_deadline = created_at + INTERVAL '75 days', "
@@ -1445,21 +1277,12 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
                 MARKER + "%");
     }
 
-    // ========================
-    // SEQUENCES & SUMMARY
-    // ========================
-
     /**
-     * Moves the identifier sequences past the synthetic codes.
-     *
-     * <p>Synthetic proposals use five-digit codes and synthetic endorsements use the
-     * {@code 9000+} block, so the application's own three-digit allocation could never
-     * collide with them anyway. This makes the invariant explicit and keeps a future
-     * change to either format from silently reintroducing a collision.
+     * Moves identifier sequences past the synthetic codes (five-digit proposals, {@code 9000+}
+     * endorsements), making the non-collision invariant explicit.
      */
     private void advanceSequences() {
-        // The sequences exist in a real database; create them here so a freshly
-        // created test database has the same starting point as production.
+        // Create sequences so a freshly created test database matches production.
         jdbc.execute("CREATE SEQUENCE IF NOT EXISTS proposal_code_seq");
         jdbc.execute("CREATE SEQUENCE IF NOT EXISTS endorsement_code_seq");
 
@@ -1472,7 +1295,6 @@ public class SyntheticTestDataSeeder implements ApplicationRunner {
         }
     }
 
-    /** Prints the row counts, so a run can be verified at a glance. */
     private void printCounts() {
         log.info("Synthetic data set - row counts (marked rows only where applicable):");
         count("users (synthetic)", "SELECT COUNT(*) FROM users WHERE email LIKE '"

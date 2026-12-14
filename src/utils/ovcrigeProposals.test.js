@@ -1,11 +1,4 @@
-/**
- * ovcrigeProposals.test.js
- * ---------------------------------------------------------------------------
- * Pins down which proposals belong to the OVCRIGE module, so the dashboard preview and
- * the two OVCRIGE lists cannot drift apart.
- *
- * Run with: npm test
- */
+/** Pins which proposals belong to OVCRIGE so the dashboard preview and lists cannot drift apart. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 

@@ -1,39 +1,33 @@
 import { computed, ref, watch } from 'vue'
 
-/** The default page size used by every list that does not ask for another one. */
 export const DEFAULT_PAGE_SIZE = 10
 
-/** The page-size choices offered to the user. */
 export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
 
-/** How many items a list of `total` items has at `pageSize`. At least one page. */
+/** Number of pages for `total` items at `pageSize`; at least one. */
 export function pageCount(total, pageSize) {
   const size = Math.max(1, Number(pageSize) || 1)
   return Math.max(1, Math.ceil(Math.max(0, Number(total) || 0) / size))
 }
 
-/** The 1-based index of the first item on the page (0 for an empty list). */
+/** 1-based index of the first item on the page (0 for an empty list). */
 export function pageStart(page, pageSize, total) {
   if (!total) return 0
   return (clampPage(page, pageCount(total, pageSize)) - 1) * pageSize + 1
 }
 
-/** The 1-based index of the last item on the page (0 for an empty list). */
+/** 1-based index of the last item on the page (0 for an empty list). */
 export function pageEnd(page, pageSize, total) {
   if (!total) return 0
   return Math.min(clampPage(page, pageCount(total, pageSize)) * pageSize, total)
 }
 
-/** Keeps a requested page inside 1..pages. */
 export function clampPage(page, pages) {
   const value = Math.trunc(Number(page)) || 1
   return Math.min(Math.max(1, value), Math.max(1, pages))
 }
 
-/**
- * The page numbers to render: always the first and last page, the current page and one
- * neighbour on each side. A gap is represented by the string '…'.
- */
+/** Page tokens: first, last, current and one neighbour each side; gaps are '…'. */
 export function buildPageTokens(page, pages) {
   const last = Math.max(1, pages)
   const current = clampPage(page, last)
@@ -47,7 +41,6 @@ export function buildPageTokens(page, pages) {
   return tokens
 }
 
-/** A slice of `items` for the requested page. */
 export function paginate(items, page, pageSize) {
   const list = Array.isArray(items) ? items : []
   const size = Math.max(1, Number(pageSize) || 1)
@@ -56,14 +49,10 @@ export function paginate(items, page, pageSize) {
   return list.slice(start, start + size)
 }
 
-/**
- * Client-side pagination state for a computed list.
- *
- * The caller owns the filtering: `items` is the already filtered/sorted list, so the
- * pagination always shows the real filtered total. When the list shrinks (a filter was
- * changed, a row was removed) the current page is clamped instead of showing an empty
- * page. Call `reset()` whenever the search/filter criteria change.
- */
+/* Client-side pagination for a computed list. The caller owns filtering: `items` is
+   the already filtered/sorted list, so the total is the real filtered total. When the
+   list shrinks the current page is clamped rather than showing an empty page. Call
+   `reset()` when the search/filter criteria change. */
 export function usePagination(items, { initialPageSize = DEFAULT_PAGE_SIZE } = {}) {
   const page = ref(1)
   const pageSize = ref(initialPageSize)

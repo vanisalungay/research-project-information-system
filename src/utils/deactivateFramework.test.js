@@ -1,12 +1,6 @@
 /**
- * deactivateFramework.test.js
- * ---------------------------------------------------------------------------
- * The program-level Deactivate Program action on Priority Agendas. It is separate
- * from the agenda-level Edit / Activate / Deactivate actions: it deactivates the
- * whole framework through a dedicated endpoint, after a confirmation that names the
- * program, and never touches the agendas inside it.
- *
- * Run with: npm test
+ * Program-level Deactivate Program action: separate from agenda-level actions, uses a
+ * dedicated endpoint, confirms by program name, and never touches inner agendas.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

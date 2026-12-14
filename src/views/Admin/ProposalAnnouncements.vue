@@ -8,7 +8,6 @@
       <button class="create-btn" @click="openCreateModal">+ Create Announcement</button>
     </div>
 
-    <!-- Current submission window banner -->
     <div v-if="activeAnnouncement" class="banner banner-open">
       <strong>Submissions are OPEN:</strong>&nbsp;{{ activeAnnouncement.name }}
       ({{ formatDate(activeAnnouncement.startDate) }} – {{ formatDate(activeAnnouncement.endDate) }})
@@ -17,18 +16,15 @@
       <strong>Submissions are CLOSED.</strong>&nbsp;There is no active proposal announcement at this time.
     </div>
 
-    <!-- Loading -->
     <div v-if="loading" class="loading-state">
       <p>Loading proposal announcements...</p>
     </div>
 
-    <!-- Error -->
     <div v-else-if="error" class="loading-state">
       <p class="error-text">{{ error }}</p>
       <button class="retry-btn btn-secondary" @click="loadAnnouncements">Retry</button>
     </div>
 
-    <!-- Table -->
     <table v-else>
       <thead>
         <tr>
@@ -78,10 +74,8 @@
       @update:page-size="setPageSize"
     />
 
-    <!-- Create / Edit Modal -->
     <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
       <div class="modal-box create-announcement-modal">
-        <!-- Header: dark purple announcement banner -->
         <header class="modal-header">
           <span class="header-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -122,7 +116,6 @@
             </div>
           </section>
 
-          <!-- 2. Submission window -->
           <section class="form-section">
             <div class="section-head">
               <h4 class="section-title"><span class="section-badge">2</span>Submission window</h4>
@@ -282,7 +275,6 @@
           <p v-if="formError" class="error-text form-error">{{ formError }}</p>
         </div>
 
-        <!-- Footer: selection/status summary left, actions right -->
         <footer class="modal-footer">
           <p class="footer-summary">
             {{ selectedProgramCount }} of {{ agendaPrograms.length }} programs selected · Status: {{ formStatusLabel }}
@@ -407,12 +399,10 @@ function emptyForm() {
   }
 }
 
-// The Check All button label always follows the actual checkbox selection.
 const allProgramsSelected = computed(() =>
   isAllSelected(form.value.priorityAgendas, agendaKeys.value)
 )
 
-// Selection counter shown under the section heading, derived from the same state.
 const selectedProgramCount = computed(() => (form.value.priorityAgendas || []).length)
 
 // Saved selections of the call being edited, resolved to their display text so the
@@ -442,8 +432,6 @@ const formStatusLabel = computed(() =>
 function toggleAllPrograms() {
   form.value.priorityAgendas = toggleAllSelection(form.value.priorityAgendas, agendaKeys.value)
 }
-
-// ===== HELPERS =====
 
 /** Local today as YYYY-MM-DD (matches backend LocalDate serialization). */
 function localTodayISO() {
@@ -499,8 +487,6 @@ function extractErrorMessage(err, fallback) {
   return fallback
 }
 
-// ===== LOAD =====
-
 async function loadAnnouncements() {
   loading.value = true
   error.value = null
@@ -517,11 +503,8 @@ async function loadAnnouncements() {
 }
 
 onMounted(async () => {
-  // The announcement list and the priority-agenda master data are independent reads.
   await Promise.all([loadAnnouncements(), loadAgendaConfig()])
 })
-
-// ===== CREATE / EDIT =====
 
 function openCreateModal() {
   isEditing.value = false
@@ -606,8 +589,6 @@ async function saveAnnouncement() {
   }
 }
 
-// ===== ACTIVATE =====
-
 async function activateAnnouncementAction(announcement) {
   const confirmed = await showConfirm(
     `Activate "${announcement.name}" (${formatDate(announcement.startDate)} – ${formatDate(announcement.endDate)})? All proponents will be notified that submissions are open.`,
@@ -630,8 +611,6 @@ async function activateAnnouncementAction(announcement) {
     })
   }
 }
-
-// ===== DELETE =====
 
 async function deleteAnnouncementAction(announcement) {
   const confirmed = await showConfirm(
@@ -819,7 +798,6 @@ td {
   font-weight: var(--ui-weight-semibold);
 }
 
-/* ===== Create / Edit Announcement modal ===== */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -845,7 +823,6 @@ td {
   box-shadow: 0 18px 40px rgba(41, 35, 79, 0.28);
 }
 
-/* Header: dark purple announcement banner */
 .modal-header {
   flex: 0 0 auto;
   display: flex;
@@ -927,7 +904,6 @@ td {
   cursor: not-allowed;
 }
 
-/* Body (scrolls; header and footer stay put) */
 .modal-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -935,7 +911,6 @@ td {
   overflow-y: auto;
 }
 
-/* Numbered section headings */
 .form-section {
   margin-top: 14px;
   text-align: left;
@@ -1027,7 +1002,6 @@ td {
   text-align: left;
 }
 
-/* Form controls */
 .form-group {
   display: flex;
   flex-direction: column;
@@ -1056,8 +1030,7 @@ td {
   box-sizing: border-box;
 }
 
-/* ===== Submission window: one identical box for all three controls =====
-   The global rules in assets/main.css style form controls with
+/* The global rules in assets/main.css style form controls with
    "input[type=...], select, textarea" (specificity 0,1,1), which can beat a plain
    class rule and let the two date inputs and the native <select> resolve
    different padding/font metrics. These modal-scoped selectors outrank them, so
@@ -1120,7 +1093,6 @@ select.form-input option {
   padding: 6px 10px;
 }
 
-/* Start date, End date and Status share one row inside the Submission window. */
 .form-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1128,7 +1100,6 @@ select.form-input option {
   gap: 10px;
 }
 
-/* Submission-window helper banner */
 .helper-banner {
   display: flex;
   /* Icon and message share the same vertical centre — no per-icon offset needed. */
@@ -1173,7 +1144,6 @@ select.form-input option {
   min-width: 0;
 }
 
-/* ===== Footer: selection/status summary left, actions right ===== */
 .modal-footer {
   flex: 0 0 auto;
   display: flex;
@@ -1204,8 +1174,7 @@ select.form-input option {
   margin-left: auto;
 }
 
-/* ===== Footer actions: both buttons are exactly the same box =====
-   Modal-scoped so the global button rules in assets/main.css cannot interfere,
+/* Modal-scoped so the global button rules in assets/main.css cannot interfere,
    and specific enough that the shared size is never overridden. */
 .create-announcement-modal .modal-footer .cancel-btn,
 .create-announcement-modal .modal-footer .confirm-btn {
@@ -1252,7 +1221,6 @@ select.form-input option {
   cursor: not-allowed;
 }
 
-/* ===== Priority agenda toolbar: counter left, Check All right ===== */
 .selection-row {
   display: flex;
   align-items: center;
@@ -1296,7 +1264,6 @@ select.form-input option {
   outline-offset: 2px;
 }
 
-/* ===== Program and reminder cards ===== */
 .option-list {
   display: flex;
   flex-direction: column;
@@ -1402,7 +1369,6 @@ select.form-input option {
   font-size: var(--ui-font-caption);
 }
 
-/* ===== Responsive: tablet keeps two columns, phones stack everything ===== */
 @media (max-width: 900px) {
   .form-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -39,19 +39,11 @@ import java.util.Random;
 import java.util.TreeMap;
 
 /**
- * Populates {@code rpis_usability} with the synthetic Filipino accounts, calls for
- * proposals and interconnected proposals the local usability test needs.
- *
- * <p>Everything is written through JPA inside one transaction and registered in
- * {@link UsabilitySeedStore}'s bookkeeping tables, so a failure leaves no rows behind and
- * the cleanup can delete exactly this batch. The class only exists under the
- * {@code usability} profile, refuses any database other than {@code rpis_usability}, and
- * still requires {@code RPIS_SEED_USABILITY=true} before it does anything.</p>
- *
- * <p>The data mirrors the implemented workflow documentation: only statuses the
- * application actually stores are used, reporting rows exist only where the UI exposes
- * them, and a project is only {@code COMPLETED} when its quarterly and terminal reports
- * exist as well.</p>
+ * Populates {@code rpis_usability} with synthetic accounts, calls and proposals in one JPA
+ * transaction, registered with {@link UsabilitySeedStore} so cleanup can delete exactly this batch.
+ * Requires the {@code usability} profile, the {@code rpis_usability} database, and
+ * {@code RPIS_SEED_USABILITY=true}. Only application-stored statuses are used, and a project is
+ * {@code COMPLETED} only when its quarterly and terminal reports exist.
  */
 @Component
 @Profile("usability")
@@ -60,7 +52,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(UsabilityDataSeeder.class);
 
-    /** One password for every synthetic account; written to the local credential sheet. */
     static final String SHARED_PASSWORD = "Usability#2026";
 
     private static final long RANDOM_SEED = 20261201L;
@@ -200,8 +191,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         }
     }
 
-    // --- Guards ---------------------------------------------------------------
-
     private void verifyReferenceDataAndEmptyTarget() {
         List<String> expected = List.of(DRAFT, FOR_REVIEW, ENDORSED, UNDER_REVIEW, REC_APPROVED,
                 FOR_OC_APPROVAL, FOR_OVCAF_APPROVAL, READY_FOR_RELEASE, APPROVED, COMPLETED,
@@ -243,8 +232,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         jdbcTemplate.execute("CREATE SEQUENCE IF NOT EXISTS endorsement_code_seq START 1");
     }
 
-    // --- Transaction ----------------------------------------------------------
-
     private SeedReport seedInTransaction() {
         SeedActors actors = seedAccounts();
         List<ProposalAnnouncement> calls = seedAnnouncements();
@@ -266,8 +253,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         return new SeedReport(state.credentials, buildReport(proposals),
                 state.credentials.size(), proposals.size());
     }
-
-    // --- Accounts -------------------------------------------------------------
 
     private SeedActors seedAccounts() {
         state.passwordHash = passwordService.hash(SHARED_PASSWORD);
@@ -365,11 +350,7 @@ public class UsabilityDataSeeder implements ApplicationRunner {
                 oc, deans, deanByCollege, proponents, approved);
     }
 
-    /**
-     * 84 approved, 10 awaiting approval and 6 rejected. The application defines no
-     * inactive state for proponents and refuses to log in any account that is not
-     * approved, so no other status is used.
-     */
+    /** 84 approved, 10 pending, 6 rejected; only approved proponents can log in. */
     private String proponentStatus(int index) {
         if (index < 10) {
             return "PENDING";
@@ -408,8 +389,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
     private void registerUser(User user) {
         register("users", user.getId());
     }
-
-    // --- Calls for proposals --------------------------------------------------
 
     private List<ProposalAnnouncement> seedAnnouncements() {
         LocalDate today = LocalDate.now();
@@ -465,19 +444,13 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         return result;
     }
 
-    /**
-     * A call is created roughly ten days before it opens. The draft call opens in the
-     * future, so its creation is clamped to yesterday: a call cannot be created after the
-     * moment it is being read, and its CALL_CREATED activity entry must not be in the future.
-     */
+    /** Clamped to yesterday so a future-opening call is never created in the future. */
     private static LocalDateTime callCreatedAt(ProposalAnnouncement call) {
         LocalDateTime createdAt = call.getStartDate().minusDays(10).atTime(10, 0);
         LocalDateTime latestPast = LocalDateTime.now().minusDays(1)
                 .withHour(10).withMinute(0).withSecond(0).withNano(0);
         return createdAt.isAfter(latestPast) ? latestPast : createdAt;
     }
-
-    // --- Proposals ------------------------------------------------------------
 
     private List<SeedProposal> seedProposals(SeedActors actors, List<ProposalAnnouncement> calls) {
         List<String> statuses = new ArrayList<>();
@@ -528,8 +501,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
                 lastActivity = createdAt.plusDays(1);
             }
 
-            // Both routing paths are represented: OVCRIGE sends some proposals through
-            // OVCAF for budget validation and others straight to the Chancellor's Office.
             boolean viaOvcaf = routesViaOvcaf(status, i);
             List<String> chain = chainFor(status, viaOvcaf);
             LocalDateTime[] times = timeline(createdAt, lastActivity, chain.size());
@@ -610,9 +581,7 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             proposal.setReferencesText("Municipal profile and research agenda, partner barangay"
                     + " records, and related studies.");
             proposal.setOtherProjectsNumber("1");
-            // needsBudget records OVCRIGE's routing decision: TRUE when it forwarded the
-            // proposal to OVCAF for budget validation, FALSE when it forwarded it straight
-            // to the Chancellor's Office, and null while routing has not happened yet.
+            // TRUE = routed through OVCAF, FALSE = routed straight to OC, null = not routed yet.
             proposal.setNeedsBudget(needsBudgetFor(chain));
 
             if (submittedAt != null) {
@@ -649,8 +618,7 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             addChildren(proposal, site);
             entityManager.persist(proposal);
             register("proposals", proposal.getId());
-            // Hibernate's @CreationTimestamp/@UpdateTimestamp overwrite in-memory values, so
-            // the back-dated timeline is applied with a direct SQL patch after the flush.
+            // Hibernate's @CreationTimestamp/@UpdateTimestamp overwrite in-memory values.
             patch("proposals", "created_at", proposal.getId(), createdAt);
             patch("proposals", "updated_at", proposal.getId(), times[times.length - 1]);
 
@@ -711,11 +679,7 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         return null;
     }
 
-    /**
-     * The status chain a seeded proposal travelled. After REC approval the second
-     * OVCRIGE review decides the route: through OVCAF for budget validation and then to
-     * the Chancellor's Office, or straight to the Chancellor's Office.
-     */
+    /** After REC approval, the second OVCRIGE review routes via OVCAF or straight to OC. */
     private static List<String> chainFor(String status, boolean viaOvcaf) {
         return switch (status) {
             case DRAFT -> List.of(DRAFT);
@@ -738,7 +702,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         };
     }
 
-    /** The chain through REC approval, OVCAF when routed there, and the given tail. */
     private static List<String> routedChain(boolean viaOvcaf, String... tail) {
         List<String> chain = new ArrayList<>(List.of(DRAFT, FOR_REVIEW, ENDORSED,
                 UNDER_REVIEW, REC_APPROVED));
@@ -747,11 +710,7 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         return chain;
     }
 
-    /**
-     * Whether the seeded record shows OVCRIGE routing through OVCAF. Every proposal that
-     * reached OVCAF must have been routed there, and the later stages alternate so both
-     * paths are represented in the dashboard queues.
-     */
+    /** Later stages alternate so both routing paths appear in the dashboard queues. */
     private static boolean routesViaOvcaf(String status, int index) {
         return switch (status) {
             case FOR_OVCAF_APPROVAL, PENDING_REVISION -> true;
@@ -760,7 +719,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         };
     }
 
-    /** OVCRIGE's recorded routing decision, or null while routing has not happened. */
     private static Boolean needsBudgetFor(List<String> chain) {
         if (chain.contains(FOR_OVCAF_APPROVAL)) return Boolean.TRUE;
         if (chain.contains(FOR_OC_APPROVAL)) return Boolean.FALSE;
@@ -843,7 +801,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
                         + " the submitted data could not support the stated objectives.");
             }
             default -> {
-                // No return fields for proposals that were never returned.
             }
         }
     }
@@ -951,11 +908,7 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         proposal.setCooperatingAgencies(String.join(", ", names));
     }
 
-    /**
-     * The office that performed each transition. After the REC approval, the second
-     * OVCRIGE review routes the proposal: to OVCAF when budget validation is needed, or
-     * straight to the Chancellor's Office.
-     */
+    /** The office that performed each transition. */
     private User actorFor(String chainStatus, SeedActors actors, User owner, User dean,
             boolean viaOvcaf) {
         return switch (chainStatus) {
@@ -1004,8 +957,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         };
     }
 
-    // --- Endorsements ---------------------------------------------------------
-
     private void seedEndorsements(SeedActors actors, List<SeedProposal> proposals) {
         for (SeedProposal sp : proposals) {
             Proposal proposal = sp.proposal();
@@ -1032,11 +983,7 @@ public class UsabilityDataSeeder implements ApplicationRunner {
                 request.setLetterGeneratedAt(sp.endorsedAt());
                 request.setProposalId(proposal.getId());
                 entityManager.persist(request);
-                // Kept in memory for seedNotifications: the ENDORSEMENT notification stores
-                // the endorsement request id in proposal_id, exactly like
-                // EndorsementRequestService.notifyUser. Reading it straight back from the
-                // database can miss rows that are persisted but not yet visible to a JPQL
-                // query, which would leave the notification pointing at the proposal id.
+                // Kept in memory because a JPQL read can miss persisted-but-unflushed rows.
                 state.endorsementRequestIds.put(proposal.getId(), request.getId());
                 register("endorsement_requests", request.getId());
                 patch("endorsement_requests", "created_at", request.getId(), sp.createdAt());
@@ -1091,8 +1038,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             }
         }
 
-        // A few endorsement requests are still waiting with a dean, or were declined before
-        // a proposal was created. They keep the dean's endorsement queue realistic.
         List<SeedProposal> donors = proposals.stream()
                 .filter(sp -> FOR_REVIEW.equals(sp.status())).limit(6).toList();
         for (int i = 0; i < donors.size(); i++) {
@@ -1159,8 +1104,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         register("endorsement_request_events", event.getId());
         patch("endorsement_request_events", "created_at", event.getId(), at);
     }
-
-    // --- Versions and reviews -------------------------------------------------
 
     private void seedVersionsAndReviews(SeedActors actors, List<SeedProposal> proposals) {
         for (SeedProposal sp : proposals) {
@@ -1262,8 +1205,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         return 3 + state.random.nextInt(3);
     }
 
-    // --- OVCAF ----------------------------------------------------------------
-
     private void seedOvcafValidations(SeedActors actors, List<SeedProposal> proposals) {
         for (SeedProposal sp : proposals) {
             if (!chainIncludes(sp.chain(), FOR_OVCAF_APPROVAL)) {
@@ -1299,8 +1240,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         }
         entityManager.flush();
     }
-
-    // --- Quarterly and terminal reports ---------------------------------------
 
     private void seedReports(List<SeedProposal> proposals) {
         int approvedWithSecondQuarter = 0;
@@ -1563,8 +1502,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         return section;
     }
 
-    // --- Notifications and activity logs --------------------------------------
-
     private void seedNotifications(SeedActors actors, List<SeedProposal> proposals,
             List<ProposalAnnouncement> calls) {
         for (SeedProposal sp : proposals) {
@@ -1587,10 +1524,8 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             state.notifications++;
         }
 
-        // An ENDORSEMENT notification stores the endorsement request id in proposal_id, the
-        // same way EndorsementRequestService.notifyUser does, so clicking it opens that
-        // request's review page for the Dean. seedEndorsements recorded the ids as it
-        // persisted the requests.
+        // ENDORSEMENT notifications store the request id in proposal_id, like
+        // EndorsementRequestService.notifyUser, so clicking opens the dean's review page.
         for (SeedProposal sp : proposals) {
             if (!chainIncludes(sp.chain(), ENDORSED)) {
                 continue;
@@ -1640,8 +1575,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             if (forwardedAt == null) {
                 continue;
             }
-            // OVCRIGE routed the proposal either through OVCAF for budget validation or
-            // straight to the Chancellor's Office; the message names the office that sent it.
             boolean viaOvcaf = chainIncludes(sp.chain(), FOR_OVCAF_APPROVAL);
             Notification notification = new Notification();
             notification.setUser(actors.oc());
@@ -1656,8 +1589,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             notification.setProposalId(sp.proposal().getId());
             notification.setProposalDocumentId(sp.proposal().getDocumentId());
             notification.setLinkedProposalId(sp.proposal().getId());
-            // Only proposals still waiting at the OC are actionable; the rest were already
-            // acted on when the seeded workflow moved them to a later stage.
             notification.setIsRead(!FOR_OC_APPROVAL.equals(sp.status()));
             entityManager.persist(notification);
             register("notifications", notification.getId());
@@ -1669,7 +1600,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         for (int i = 0; i < calls.size(); i++) {
             ProposalAnnouncement call = calls.get(i);
             if (ProposalAnnouncement.STATUS_DRAFT.equals(call.getStatus())) {
-                // A draft call is not yet published, so proponents are not notified of it.
                 continue;
             }
             Notification notification = new Notification();
@@ -1828,8 +1758,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
         entityManager.flush();
     }
 
-    // --- Timestamps, sequences, registry --------------------------------------
-
     private void patch(String table, String column, Long id, LocalDateTime value) {
         if (id != null && value != null) {
             state.patches.add(new Patch(table, column, id, value));
@@ -1934,8 +1862,6 @@ public class UsabilityDataSeeder implements ApplicationRunner {
             }
         }
     }
-
-    // --- Small types ----------------------------------------------------------
 
     record SeedProponent(User user, String college, String department, int index) {
     }

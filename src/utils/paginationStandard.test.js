@@ -1,14 +1,4 @@
-/**
- * paginationStandard.test.js
- * ---------------------------------------------------------------------------
- * Guards the system-wide pagination standard and the two targeted RPS/Admin
- * changes:
- *  - every list starts at 10 rows and uses the shared PaginationBar;
- *  - the RPS Rejected Proposals table shows the workflow Date Processed;
- *  - the Activity Log no longer renders its Status column.
- *
- * Run with: npm test
- */
+/** Guards the system-wide pagination standard and the targeted RPS/Admin changes. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

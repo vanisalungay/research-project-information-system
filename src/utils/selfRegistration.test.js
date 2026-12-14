@@ -1,18 +1,7 @@
 /**
- * selfRegistration.test.js
- * ---------------------------------------------------------------------------
- * Guards the two Sign Up changes:
- *
- *   1. Department / Office is a dropdown built from the one college list RPIS already
- *      uses for endorsement requests and proposals (utils/endorsementColleges.js).
- *   2. The university address is generated from the full name, previewed by the server
- *      and re-derived authoritatively on registration - the browser's value is never
- *      trusted.
- *
- * The SFC and the backend sources are read as text, the technique the password and
- * registration tests already use.
- *
- * Run with: npm test
+ * Source-level guard for Sign Up: Department/Office uses the shared RPIS college list,
+ * and the university address is server-previewed and authoritatively re-derived on
+ * registration (browser value never trusted).
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

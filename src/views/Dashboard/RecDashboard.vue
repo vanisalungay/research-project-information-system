@@ -1,24 +1,17 @@
 <template>
   <!--
-    The REC (Research Evaluation Committee) overview dashboard.
-
-    Only the presentation changed here: the statistics, the latest assigned proposals and the
-    notifications are the same records, read from the same endpoints and bound to the same
-    computed values. The page reuses the shared design layer (assets/dashboard.css and
-    assets/endorsement.css) - the same cards, pills, tables and spacing the Proponent and RPS
-    dashboards already use - so all three screens belong to one design system.
+    REC overview dashboard. Reuses the shared design layer (dashboard.css and
+    endorsement.css) so it matches the Proponent and RPS dashboards.
   -->
   <div class="end-page end-page--fluid dash-page">
-    <!-- ===================== HEADER ===================== -->
     <section class="dash-banner">
       <span class="dash-avatar" aria-hidden="true" v-html="icons.committee"></span>
       <div class="dash-banner-text">
         <h2 class="dash-banner-title">REC Dashboard</h2>
-        <p class="dash-banner-sub">Research Evaluation Committee</p>
+        <p class="dash-banner-sub">Research Ethics Committee</p>
       </div>
     </section>
 
-    <!-- ===================== STATISTICS ===================== -->
     <section class="dash-stats">
       <div class="dash-stat dash-stat--indigo">
         <div class="dash-stat-head">
@@ -45,9 +38,7 @@
       </div>
     </section>
 
-    <!-- ===================== PROPOSALS + NOTIFICATIONS ===================== -->
     <div class="dash-row dash-row--main">
-      <!-- Latest Assigned Proposals -->
       <section class="dash-section">
         <header class="dash-section-head">
           <span class="dash-section-icon" v-html="icons.proposals"></span>
@@ -73,10 +64,7 @@
             </thead>
 
             <tbody v-if="latestProposals.length">
-              <tr
-                v-for="proposal in latestProposals"
-                :key="proposal.id"
-              >
+              <tr v-for="proposal in latestProposals" :key="proposal.id">
                 <td class="cell-title">{{ proposal.projectTitle }}</td>
 
                 <td>{{ proposal.proponent?.name }}</td>
@@ -90,19 +78,12 @@
                 </td>
 
                 <td class="text-right">
-                  <button
-                    v-if="proposal.status === 'UNDER_REVIEW'"
-                    class="end-btn is-view row-btn"
-                    @click="goToReview(proposal.id)"
-                  >
+                  <button v-if="proposal.status === 'UNDER_REVIEW'" class="end-btn is-view row-btn"
+                    @click="goToReview(proposal.id)">
                     REVIEW
                   </button>
 
-                  <button
-                    v-else
-                    class="end-btn is-view row-btn"
-                    @click="goToMeeting(proposal.id)"
-                  >
+                  <button v-else class="end-btn is-view row-btn" @click="goToMeeting(proposal.id)">
                     VIEW
                   </button>
                 </td>
@@ -120,14 +101,8 @@
         </div>
       </section>
 
-      <!-- Notifications -->
-      <NotificationPreview
-        class="dash-section"
-        title="Notifications"
-        :limit="5"
-        view-all-to="/rec-notif"
-        empty-text="No notifications."
-      />
+      <NotificationPreview class="dash-section" title="Notifications" :limit="5" view-all-to="/rec-notif"
+        empty-text="No notifications." />
     </div>
   </div>
 </template>
@@ -141,18 +116,12 @@ import { useRouter } from 'vue-router'
 import { statusTone } from '@/utils/statusTone.js'
 import { proposalStatusLabel } from '@/utils/proposalStatus.js'
 
-// The shared design layer of the role dashboards: the welcome banner, the statistic cards,
-// the section cards, the grid and the pastel accents (dashboard.css) plus the buttons, the
-// status pills and the table (endorsement.css). Importing them changes how this page looks
-// and nothing else - every request, binding and action below is unchanged.
+// Shared design layer for the role dashboards (dashboard.css + endorsement.css); importing
+// it changes only how this page looks.
 import '@/assets/dashboard.css'
 import '@/assets/endorsement.css'
 
-/**
- * The icons of the page. They are inline SVGs on purpose: the application ships no icon
- * dependency, and one helper keeps every icon the same size, stroke and alignment. The map
- * is presentation only - no statistic, proposal or notification depends on it.
- */
+/** Inline SVGs because the app ships no icon dependency; presentation only. */
 const svg = (paths) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ` +
   `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
@@ -160,25 +129,21 @@ const svg = (paths) =>
 const icons = {
   committee: svg(
     '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>' +
-      '<path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    '<path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   ),
   proposals: svg(
     '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>' +
-      '<path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
+    '<path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
   ),
   check: svg('<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>'),
   clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>'),
   bell: svg(
     '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>' +
-      '<path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+    '<path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
   ),
 }
 
-/**
- * The status pill tone comes from the one shared mapping (utils/statusTone.js); the status
- * text shown stays exactly what the record carries. UNDER_REVIEW is light blue, a rejection
- * is red and the remaining statuses are green, as before.
- */
+/** Status pill tones come from the shared mapping (utils/statusTone.js); text is unchanged. */
 
 const router = useRouter()
 
@@ -212,14 +177,11 @@ const loadDashboard = async () => {
     const proposalRes = await api.get('/api/proposals')
     const allProposals = proposalRes.data || []
 
-    // Filter proposals assigned to this REC user
-    // Assuming proposals have an 'assignedTo' field or similar
-    // For now, show all UNDER_REVIEW proposals
     proposals.value = allProposals.filter(p =>
-        p.status === 'UNDER_REVIEW' ||
-        p.status === 'REC_APPROVED' ||
-        p.status === 'REC_REJECTED'
-      )
+      p.status === 'UNDER_REVIEW' ||
+      p.status === 'REC_APPROVED' ||
+      p.status === 'REC_REJECTED'
+    )
   } catch (err) {
     console.error(err)
   }
@@ -241,15 +203,6 @@ const goToMeeting = (id) => {
 </script>
 
 <style scoped>
-/* ============================================================================
-   REC dashboard presentation.
-
-   The page reuses the shared design layer: assets/dashboard.css provides the welcome
-   banner, the statistic cards, the section cards, the grid and the pastel accents, and
-   assets/endorsement.css provides the buttons, the status pills and the table. Only what
-   is specific to this screen is declared here, so nothing can leak into another page.
-   ============================================================================ */
-
 /* The banner avatar carries an icon injected with v-html, so it is reached through :deep(). */
 .dash-avatar :deep(svg) {
   width: 26px;
@@ -257,7 +210,6 @@ const goToMeeting = (id) => {
   stroke-width: 1.8;
 }
 
-/* ===== Section links (the "View All" controls) ===== */
 .section-link {
   display: inline-flex;
   align-items: center;
@@ -293,9 +245,8 @@ const goToMeeting = (id) => {
   align-self: flex-start;
 }
 
-/* ===== Proposals table =====
-   The shared .end-table is used as it is; only the header band, the row alignment and the
-   compact row action are set here so the table lines up with the button beside it. */
+/* The shared .end-table is used as-is; only the header band, row alignment and compact row
+   action are set here so the table lines up with the button beside it. */
 /* The REC card is narrower than the other dashboard cards; the shared 720px fluid
    minimum forced a scrollbar and clipped the Actions label. Five columns fit at 620. */
 .end-page--fluid .rec-table {
@@ -345,7 +296,6 @@ const goToMeeting = (id) => {
   font-size: var(--ui-control-font-md);
 }
 
-/* ===== Small screens ===== */
 @media (max-width: 560px) {
   .section-link {
     margin-left: 0;

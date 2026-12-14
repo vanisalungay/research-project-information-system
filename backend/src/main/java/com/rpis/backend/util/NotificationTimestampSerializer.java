@@ -10,11 +10,9 @@ import java.time.LocalDateTime;
 /**
  * Serializes a notification's stored wall-clock timestamp with the institution's offset.
  *
- * <p>The column is zone-less, so Jackson's default {@code LocalDateTime} serializer emits
- * {@code 2026-11-18T14:07:12.345} with no zone. Browsers interpret such a string in their
- * own local zone, which shifts every notification for a user outside the server zone. This
- * serializer appends the configured offset (for example {@code +08:00}) without changing
- * any other entity's JSON.
+ * <p>The zone-less column would otherwise be emitted without a zone and interpreted by
+ * browsers in their own local zone; this appends the configured offset (for example
+ * {@code +08:00}) without changing other entities' JSON.
  */
 public class NotificationTimestampSerializer extends JsonSerializer<LocalDateTime> {
 

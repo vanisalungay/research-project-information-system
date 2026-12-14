@@ -9,14 +9,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Server-side validation of the Create Proposal form's "Address *" and
- * "Contact *" sections ({@link ProposalService#validateAddressAndContact}).
- * <p>
- * The form checks the same rules before it submits, but the backend must not
- * trust that: an incomplete address, a contact value without its type, an
- * unsupported type or a value that does not match the selected type must all be
- * rejected - while a client that predates the split (which sends neither
- * section) keeps working unchanged.
+ * Server-side validation of the split Address/Contact sections
+ * ({@link ProposalService#validateAddressAndContact}): the backend enforces the rules
+ * independently of the form, while a client predating the split keeps working.
  */
 class ProposalAddressContactValidationTest {
 
@@ -48,8 +43,7 @@ class ProposalAddressContactValidationTest {
 
     @Test
     void everyRequiredAddressPartIsEnforced() {
-        // The country is not in the list: the Address section is Philippine-only and
-        // its form no longer sends one, so the parts are what must be complete.
+        // The country is omitted: the form no longer sends one, so the parts must be complete.
         for (String part : new String[] { "region", "municipality", "barangay" }) {
             ProposalRequest request = request();
             switch (part) {
@@ -68,11 +62,8 @@ class ProposalAddressContactValidationTest {
         ProposalRequest withoutCountry = request();
         withoutCountry.setAddressCountry(null);
 
-        // No country at all is the normal case now: the parts are still checked
-        // against the Philippine hierarchy.
         assertDoesNotThrow(() -> ProposalService.validateAddressAndContact(withoutCountry));
 
-        // ...and an impossible Philippine combination is still rejected.
         ProposalRequest wrongProvince = request();
         wrongProvince.setAddressCountry(null);
         wrongProvince.setAddressProvince("Leyte");
@@ -88,8 +79,7 @@ class ProposalAddressContactValidationTest {
         assertThrows(IllegalArgumentException.class,
                 () -> ProposalService.validateAddressAndContact(missingBoth));
 
-        // A province-less region (NCR) is identified by its city. Section 01 no
-        // longer asks for a District, so a request without one must be accepted.
+        // A province-less region (NCR) is identified by its city; a district is optional.
         ProposalRequest ncr = request();
         ncr.setAddressRegion("NCR");
         ncr.setAddressProvince("");
@@ -97,7 +87,6 @@ class ProposalAddressContactValidationTest {
         ncr.setAddressMunicipality("City of Manila");
         assertDoesNotThrow(() -> ProposalService.validateAddressAndContact(ncr));
 
-        // A client that still sends the district keeps working as before.
         ProposalRequest ncrWithDistrict = request();
         ncrWithDistrict.setAddressRegion("NCR");
         ncrWithDistrict.setAddressProvince("");
@@ -114,7 +103,6 @@ class ProposalAddressContactValidationTest {
         philippines.setSites(java.util.List.of(ph));
         assertDoesNotThrow(() -> ProposalService.validateAddressAndContact(philippines));
 
-        // A missing country means the Philippines, like the Address section.
         ProposalRequest blank = request();
         ProposalRequest.SiteDTO noCountry = new ProposalRequest.SiteDTO();
         noCountry.setCountry("");
@@ -234,7 +222,6 @@ class ProposalAddressContactValidationTest {
         foreign.setAddressBarangay("Kabukicho");
         assertDoesNotThrow(() -> ProposalService.validateAddressAndContact(foreign));
 
-        // It still has to identify its area.
         ProposalRequest withoutArea = request();
         withoutArea.setAddressCountry("Japan");
         withoutArea.setAddressRegion("Kanto");
@@ -246,7 +233,6 @@ class ProposalAddressContactValidationTest {
 
     @Test
     void anIndependentCityIsCompleteWithoutAProvince() {
-        // City of Isabela (Region IX) belongs to no province and no district.
         ProposalRequest isabela = request();
         isabela.setAddressRegion("Zamboanga Peninsula");
         isabela.setAddressProvince("");
@@ -255,7 +241,6 @@ class ProposalAddressContactValidationTest {
         isabela.setAddressBarangay("Balintad");
         assertDoesNotThrow(() -> ProposalService.validateAddressAndContact(isabela));
 
-        // A municipality of one of the region's provinces is not.
         ProposalRequest dipolog = request();
         dipolog.setAddressRegion("Zamboanga Peninsula");
         dipolog.setAddressProvince("");

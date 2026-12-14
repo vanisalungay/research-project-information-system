@@ -71,9 +71,6 @@ class CooperatingAgencyServiceTest {
 
     @Test
     void anExistingAgencyIsReportedAsAConflictAndNotStoredAgain() {
-        // The directory lookup is case-insensitive (findFirstByNameIgnoreCase); the
-        // service asks with the normalized name and reports a conflict instead of
-        // storing a second row.
         when(agencyRepository.findFirstByNameIgnoreCase("dost")).thenReturn(
                 Optional.of(new CooperatingAgency(1L, "Department of Science and Technology (DOST)", null)));
 

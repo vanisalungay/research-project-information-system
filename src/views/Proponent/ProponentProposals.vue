@@ -13,8 +13,6 @@
       </div>
     </header>
 
-    <!-- MODALS -->
-    <!-- Step 1: the Call for Proposal the proponent responds to -->
     <ProponentCallForProposal v-if="showCallModal" @select="handleCallSelected"
       @close="showCallModal = false" />
 
@@ -45,7 +43,6 @@
       @reviewMissing="reviewMissingSections"
       @savedraft="handleSaveDraft" @goToStep="handleGoToStep" @update:modelValue="refreshOnClose" />
 
-    <!-- FILTERS -->
     <div class="filters-card">
       <div class="filters">
         <input type="text" v-model="search" aria-label="Search proposals"
@@ -62,16 +59,12 @@
       </div>
     </div>
 
-    <!-- LOADING -->
     <p v-if="loading" class="state-message state-loading" role="status">Loading proposals...</p>
 
-    <!-- ERROR -->
     <p v-if="error" class="state-message state-error error-text">{{ error }}</p>
 
-    <!-- EMPTY STATE -->
     <p v-if="!loading && proposals.length === 0" class="state-message state-empty">No proposals found.</p>
 
-    <!-- TABLE -->
     <div v-if="proposals.length > 0" class="table-card">
       <div class="table-scroll">
         <table class="proposals-table">
@@ -147,8 +140,6 @@
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import api from '@/utils/api'
-// The Dean endorsement the proposal is being continued from, when the Proponent
-// arrived through "Continue to Proposal Submission".
 import { endorsementProposalPrefill, fetchEndorsementRequest, isApproved } from '@/utils/endorsement.js'
 import { draftEndorsementFields } from '@/utils/endorsementDocument'
 import { statusTone } from '@/utils/statusTone.js'
@@ -179,15 +170,9 @@ const showModal = ref(false)
 const showModal2 = ref(false)
 const showCriteria = ref(false)
 const proposalData = ref({})
-/**
- * The approved endorsement the proposal is being continued from, or null. It is
- * passed to the Review & Submit step, which links the saved proposal to it.
- */
+// The approved endorsement record and id, passed to the workflow steps: Review & Submit
+// links the saved proposal to it, and Certification fills "Endorsed By" and locks it.
 const endorsementRequestId = ref(null)
-/**
- * The approved endorsement record itself, so the Certification & Endorsement step can
- * fill its "Endorsed By" section from it and lock it.
- */
 const endorsementRecord = ref(null)
 
 // Step 1 of the workflow: the Call for Proposal the proponent is responding to. The
@@ -200,10 +185,6 @@ const step1Ref = ref(null)
 const step2Ref = ref(null)
 const step3Ref = ref(null)
 
-/**
- * The selected call in the shape the workflow already passes between steps, so it
- * travels with the proposal data and reaches the submission payload.
- */
 const callSelectionFields = (call) =>
   call ? { proposal_announcement_id: call.id, proposal_announcement_name: call.name } : {}
 
@@ -219,18 +200,13 @@ const openRevisions = () => {
   router.push('/revisions')
 }
 
-/**
- * The Create Proposal workflow always starts with the Call for Proposal step: the
- * proponent picks the open call they are responding to before the proposal details.
- * The step itself loads the open calls and shows the empty state when there is
- * nothing to respond to.
- */
+// Create Proposal always starts with the Call for Proposal step so the proposal is
+// attached to the open call the proponent is responding to.
 const openNewProposal = () => {
   resetAllForms()
   showCallModal.value = true
 }
 
-/** The proponent selected a call: keep it and continue with the proposal details. */
 const handleCallSelected = (call) => {
   selectedCall.value = call
   proposalData.value = { ...proposalData.value, ...callSelectionFields(call) }
@@ -238,7 +214,6 @@ const handleCallSelected = (call) => {
   showModal.value = true
 }
 
-/** Back to the Call for Proposal step, so a different call can be selected. */
 const openCallSelection = () => {
   showModal.value = false
   showModal2.value = false
@@ -267,7 +242,6 @@ const fetchProposals = async () => {
 
 onMounted(async () => {
   await fetchProposals()
-  // Check if we're editing a draft (from the Edit Draft button on detail page)
   const editId = route.query.edit
   if (editId) {
     await openDraftForEdit(editId)
@@ -282,12 +256,8 @@ onMounted(async () => {
   }
 })
 
-/**
- * Opens the Create Proposal workflow for an approved endorsement. The endorsement is
- * read from the backend (never from the query string), so the Proponent can only
- * continue from their own approved endorsement, and the full proposal form still has
- * to be completed and validated before it can be submitted.
- */
+// Reads the endorsement from the backend (never the query string) so the Proponent can
+// only continue from their own approved endorsement; the full form still validates.
 const openEndorsedProposal = async (id) => {
   try {
     const endorsement = await fetchEndorsementRequest(id)
@@ -333,11 +303,9 @@ const openDraftForEdit = async (id) => {
     const loaded = res.data
     if (loaded.status !== 'DRAFT') {
       await showAlert('Only draft proposals can be edited.', { type: 'warning', title: 'Cannot Edit' })
-      // Clean up the URL
       router.replace({ path: '/proposals' })
       return
     }
-    // Open the modal and load the proposal data
     resetAllForms()
     await nextTick()
     // The draft already belongs to a Call for Proposal: keep that call as the
@@ -414,8 +382,7 @@ const viewProposal = (id) => {
   router.push({ name: 'ProponentDetiailedProp', query: { id } })
 }
 
-// ===== Make a Copy =====
-// The action lives on the proposal details page (opened with View), not in this
+// Make a Copy lives on the proposal details page (opened with View), not in this
 // table: a copy is made from the proposal the proponent is looking at, whatever
 // its status, and the backend creates a brand-new DRAFT that this page then shows.
 
@@ -436,16 +403,11 @@ const deleteProposal = async (id) => {
   }
 }
 
-// ===== MODAL FLOW WITH DATA PASSING =====
 // Step numbering of the 4-step Create Proposal workflow:
 //   1 Call for Proposal   2 Proposal Details   3 Certification   4 Review & Submit
 
-/**
- * The certification to restore in the Certification step. It prefers what the
- * proponent typed in this session over what the draft stored, so navigating back and
- * forth keeps the current values; a freshly loaded draft has no in-session values yet,
- * so its stored certification fills them.
- */
+// Prefers in-session certification over the stored draft so navigating back and forth
+// keeps current values; a freshly loaded draft has no in-session values yet.
 const savedCertificationForStep2 = computed(() => {
   const data = proposalData.value || {}
   const inSession = data.certification || {}
@@ -459,7 +421,6 @@ const savedCertificationForStep2 = computed(() => {
   }
 })
 
-/** Copies the details step's current state into the workflow's shared snapshot. */
 const mergeStep1Form = (snapshot) => {
   proposalData.value = {
     ...proposalData.value,
@@ -468,7 +429,6 @@ const mergeStep1Form = (snapshot) => {
   }
 }
 
-/** Stores the certification data emitted by the Certification step (submit or draft). */
 const mergeCertification = (certificationData) => {
   if (!certificationData) return
   proposalData.value = {
@@ -480,15 +440,9 @@ const mergeCertification = (certificationData) => {
   }
 }
 
-/**
- * Jumps to another step. Steps 2-4 are only reachable once a call has been selected,
- * so a request for a later step without a selection opens the Call for Proposal step
- * instead - the proponent can never reach the proposal form without a valid call.
- *
- * Entering a later step hydrates the shared snapshot from the steps that are already
- * open, so a jump straight to Review & Submit can never save an empty logical
- * framework / personnel / sites / certification in place of what was typed.
- */
+// Steps 2-4 require a selected call; without one, open Call for Proposal instead.
+// Entering a later step hydrates the shared snapshot from already-open steps so a jump
+// straight to Review & Submit cannot save empty sections over what was typed.
 const handleGoToStep = (step) => {
   if (step <= 1 || !selectedCall.value) {
     openCallSelection()
@@ -514,8 +468,6 @@ const handleGoToStep = (step) => {
 }
 
 const goToStep2 = (formData) => {
-  // Save data from Step 2 (Proposal Details) and open Step 3 (Certification). The
-  // selected call travels with the proposal data.
   mergeStep1Form(formData)
   showModal.value = false
   showModal2.value = true
@@ -527,9 +479,8 @@ const goBackToStep1 = () => {
 }
 
 const handleStep2Submit = (certificationData) => {
-  // Store certification data alongside proposal data. The signature chosen in the
-  // step travels with it, so going back to that step keeps the same selection
-  // instead of starting over from the account's saved signature.
+  // The signature travels with certification so going back keeps the selection instead
+  // of restarting from the account's saved signature.
   mergeCertification(certificationData)
   mergeStep1Form(step1Ref.value?.getFormData?.())
   showModal2.value = false
@@ -541,11 +492,8 @@ const goBackToStep2 = () => {
   showModal2.value = true
 }
 
-/**
- * Review & Submit sends the proponent back to the details form when required
- * fields are missing. The form lists every incomplete section (each clickable)
- * and highlights the first field; the entered values are not reset.
- */
+// Sends the proponent back to the details form when required fields are missing; the
+// form lists incomplete sections and highlights the first field without resetting values.
 const reviewMissingSections = async () => {
   mergeStep1Form(step1Ref.value?.getFormData?.())
   showCriteria.value = false
@@ -561,32 +509,22 @@ const openCriteriaModal = () => {
   showCriteria.value = true
 }
 
-/**
- * Saves a draft from the Certification step. The workflow owns the one save path
- * (Review & Submit), so the details typed here and on the previous steps - and the
- * files chosen on both - are stored with the proposal.
- */
+// Review & Submit owns the one save path; drafts from any step store all typed details
+// and chosen files through it.
 const handleStep2SaveDraft = async (certificationData) => {
   mergeCertification(certificationData)
   await saveDraftFromAnyStep()
 }
 
-/** Saves a draft from the Proposal Details step, with everything typed so far. */
 const handleStep1SaveDraft = async (formData) => {
   mergeStep1Form(formData)
   await saveDraftFromAnyStep()
 }
 
-/**
- * Runs the silent save of the Review & Submit step and reports its outcome. The
- * attachments chosen in every step are uploaded by that one save path, so a draft
- * saved from any step keeps its files.
- */
 const saveDraftFromAnyStep = async () => {
-  // Whatever step triggered the save, the draft stores everything the proponent has
-  // entered so far. Both steps stay mounted, so read their current state directly rather
-  // than relying on the last emitted snapshot (which is missing when the user goes back
-  // to Proposal Details and saves from there).
+  // Both steps stay mounted, so read their current state directly rather than relying on
+  // the last emitted snapshot (which is missing when the user goes back to Proposal
+  // Details and saves from there).
   mergeStep1Form(step1Ref.value?.getFormData?.())
   mergeCertification(step2Ref.value?.getCertificationData?.())
   // The Review & Submit step reads the shared snapshot, which was just replaced - let
@@ -614,30 +552,25 @@ const saveDraftFromAnyStep = async () => {
     { type: result.uploadError ? 'warning' : 'success', title: 'Draft Saved' }
   )
   resetAllForms()
-  fetchProposals() // Refresh the list
+  fetchProposals()
 }
 
 const handleSaveDraft = () => {
-  // Save as Draft from Review & Submit: that step already wrote the draft, so the
-  // workflow only closes and refreshes.
+  // That step already wrote the draft; the workflow only closes and refreshes.
   showCriteria.value = false
   resetAllForms()
-  fetchProposals() // Refresh the list
+  fetchProposals()
 }
 
-// Watch for any modal to close and refresh the table
 const refreshOnClose = () => {
   fetchProposals()
 }
 </script>
 
 <style scoped>
-/* ============================================================
-   Proponent — My Projects
-   Layout and typography only. Status tones stay with assets/status.css and
+/* Layout and typography only. Status tones stay with assets/status.css and
    action colours with assets/actions.css, except the row Open/View pair below,
-   which gets a page-local green/blue so the two actions are distinguishable.
-   ============================================================ */
+   which gets a page-local green/blue so the two actions are distinguishable. */
 
 .proposals-content {
   display: flex;
@@ -648,7 +581,6 @@ const refreshOnClose = () => {
   color: #262342;
 }
 
-/* ===== Page header ===== */
 .page-header {
   display: flex;
   flex-wrap: wrap;
@@ -691,7 +623,6 @@ const refreshOnClose = () => {
   gap: 10px;
 }
 
-/* ===== Header buttons ===== */
 /* View Revisions: light orange surface + soft orange border so it reads as a control.
    Hover and press change colours only; the box never changes size or position. */
 .btn-revisions {
@@ -746,7 +677,6 @@ const refreshOnClose = () => {
   cursor: not-allowed;
 }
 
-/* ===== Search + status filter ===== */
 .filters-card {
   padding: 14px 16px;
   background: #ffffff;
@@ -797,7 +727,6 @@ const refreshOnClose = () => {
   box-shadow: 0 0 0 3px rgba(107, 92, 165, 0.16);
 }
 
-/* ===== Loading / error / empty states ===== */
 .state-message {
   margin: 0;
   padding: 26px 20px;
@@ -815,7 +744,6 @@ const refreshOnClose = () => {
   background: #fff7f7;
 }
 
-/* ===== Table card ===== */
 .table-card {
   background: #ffffff;
   border: 1px solid #e6e8f4;
@@ -862,7 +790,6 @@ const refreshOnClose = () => {
   text-align: right;
 }
 
-/* ===== Rows ===== */
 .proposals-table tbody tr {
   background: #ffffff;
 }
@@ -884,7 +811,6 @@ const refreshOnClose = () => {
   background: #f6f2ff;
 }
 
-/* Proposal ID */
 .cell-id {
   font-family: var(--ui-font-mono);
   font-size: var(--ui-font-small);
@@ -935,8 +861,7 @@ const refreshOnClose = () => {
   white-space: nowrap;
 }
 
-/* ===== Actions =====
-   A fixed two-column grid on every row: View always occupies the first column and
+/* A fixed two-column grid on every row: View always occupies the first column and
    Delete the second, whether or not Delete is rendered. Rows without Delete fill the
    second column with an invisible placeholder, so nothing shifts and nothing jumps. */
 .cell-actions {
@@ -971,7 +896,6 @@ const refreshOnClose = () => {
   transform: none;
 }
 
-/* Hovering or pressing only changes the action colour. */
 .row-actions .btn-view:hover,
 .row-actions .btn-delete:hover,
 .row-actions .btn-view:active,
@@ -1047,7 +971,6 @@ const refreshOnClose = () => {
   height: 34px;
 }
 
-/* ===== No results ===== */
 .proposals-table tbody td.empty-row {
   height: auto;
   padding: 34px 16px;
@@ -1059,7 +982,6 @@ const refreshOnClose = () => {
   color: #dc2626;
 }
 
-/* ===== Responsive ===== */
 @media (max-width: 900px) {
   .page-header {
     align-items: flex-start;
@@ -1103,8 +1025,7 @@ const refreshOnClose = () => {
   }
 }
 
-/* ===== Dark theme =====
-   base.css forces table/card/span colours with !important, so these overrides use
+/* base.css forces table/card/span colours with !important, so these overrides use
    !important too; the scoped [data-v] attribute gives them the higher specificity. */
 @media (prefers-color-scheme: dark) {
   .proposals-content {
@@ -1215,8 +1136,7 @@ const refreshOnClose = () => {
   }
 }
 
-/* ===== Print =====
-   The global print guard hides the header and buttons; only the card clipping and
+/* The global print guard hides the header and buttons; only the card clipping and
    the filter chrome have to go. */
 @media print {
   .filters-card {

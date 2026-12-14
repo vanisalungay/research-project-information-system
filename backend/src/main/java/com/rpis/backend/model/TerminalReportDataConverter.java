@@ -4,11 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
-/**
- * Serializes the structured Terminal Report of a reporting stage 4 record to/from the
- * {@code terminal_report_json} TEXT column. Mirrors the existing
- * {@code workplan_json}/{@code objectives_json} converter convention.
- */
 @Converter
 public class TerminalReportDataConverter implements AttributeConverter<TerminalReportData, String> {
 

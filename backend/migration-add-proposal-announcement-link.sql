@@ -1,12 +1,7 @@
--- Migration: link proposals to the proposal announcement (submission window)
--- they were created/submitted under.
---
--- This lets RPS enforce the rule that a Proposal Announcement with submitted
--- proposals cannot be deleted. The column is nullable so historical proposals
--- (created before this feature existed) are unaffected.
---
--- Note: with spring.jpa.hibernate.ddl-auto=update Hibernate will also add this
--- column automatically; this script documents/keeps the DDL explicit.
+-- Migration: link proposals to the announcement (submission window) they were
+-- created/submitted under. Lets RPS block deletion of announcements with
+-- submitted proposals. Nullable so historical proposals are unaffected.
+-- Hibernate also adds the column in dev; this script keeps the DDL explicit.
 
 ALTER TABLE proposals
     ADD COLUMN IF NOT EXISTS proposal_announcement_id BIGINT;

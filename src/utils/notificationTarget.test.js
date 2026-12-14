@@ -1,12 +1,8 @@
 /**
- * notificationTarget.test.js
- * Verifies that a notification resolves to the exact record saved with it: the Call for
- * Proposals announcement for an announcement notification, and the endorsement request for
- * an endorsement notification - which must never be routed to the announcement page, since
- * a Dean is not authorized to open a Proponent's announcement. A notification without a
- * usable reference has no destination (it only changes its read state).
- *
- * Run with: npm test
+ * A notification resolves to the exact saved record: the Call for Proposals
+ * announcement for an announcement notification, the request for an endorsement
+ * notification - never the announcement page, which a Dean cannot open. A missing
+ * or unusable reference has no destination.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -70,8 +66,6 @@ test('the announcement details route name is the Proponent view', () => {
   assert.equal(ANNOUNCEMENT_DETAILS_ROUTE, 'ProponentAnnouncementDetails')
 })
 
-// ===================== ENDORSEMENT NOTIFICATIONS =====================
-
 test('an endorsement notification resolves to the endorsement request it is about', () => {
   const notification = {
     id: 7,
@@ -82,7 +76,6 @@ test('an endorsement notification resolves to the endorsement request it is abou
 
   assert.equal(isEndorsementNotification(notification), true)
   assert.equal(endorsementRequestIdFromNotification(notification), 42)
-  // A numeric string id is accepted here too.
   assert.equal(
     endorsementRequestIdFromNotification({ type: ENDORSEMENT_NOTIFICATION_TYPE, proposalId: '42' }),
     42,

@@ -1,15 +1,7 @@
 /**
- * relativeTime.js
- * ---------------------------------------------------------------------------
- * Human-readable times for notifications: "Just now", "5 minutes ago", "Yesterday".
- *
- * The API sends an ISO timestamp with an explicit offset (for example
- * `2026-11-18T14:07:12.345+08:00`). Older rows may still be zone-less; those were
- * written in the institution's zone and are read as Asia/Manila rather than being
- * shifted by the browser's own time zone.
- *
- * Calendar-day comparisons are done in the display time zone, so a notification at
- * 11:30 pm yesterday reads as "Yesterday" regardless of where the browser is.
+ * Human-readable times for notifications. Zone-less older timestamps were written in
+ * the institution's zone and are read as Asia/Manila, not shifted by the browser's zone.
+ * Calendar-day comparisons use the display time zone.
  */
 
 export const DEFAULT_TIME_ZONE = 'Asia/Manila'

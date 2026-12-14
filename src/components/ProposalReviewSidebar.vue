@@ -1,7 +1,4 @@
 <template>
-  <!-- The summary column of the review / detailed-proposal pages. Each card is rendered only
-       when it has something to show, so a role that has no review information does not get an
-       empty card, and nothing is invented to fill one. -->
   <div class="rv-cards">
     <section v-if="status || createdLabel || updatedLabel" class="rv-card">
       <h2 class="rv-card-head">
@@ -53,7 +50,6 @@
       </div>
     </section>
 
-    <!-- Any extra card a page owns (endorsement letter, SO number, ...) keeps its place. -->
     <slot />
   </div>
 </template>
@@ -61,16 +57,12 @@
 <script setup>
 import { computed } from 'vue'
 
-// The stylesheet the .rv-* markup needs - imported here, by the component that renders it.
 import '@/assets/review.css'
 import { reviewDateLabel, reviewStatusLabel, reviewStatusTone } from '@/utils/reviewStatus'
 
 /**
- * The summary cards of the review and detailed-proposal pages.
- *
- * Everything shown comes from the caller: the page passes the values it already loaded, so
- * this component never fetches, never guesses and never hides information the role is
- * entitled to see. A row with no value is dropped instead of being rendered as blank.
+ * Summary cards of the review and detailed-proposal pages. Everything shown comes from the
+ * caller (never fetched or guessed); a row with no value is dropped rather than rendered blank.
  */
 const props = defineProps({
   status: { type: String, default: '' },

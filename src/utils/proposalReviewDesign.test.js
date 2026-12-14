@@ -1,13 +1,6 @@
 /**
- * proposalReviewDesign.test.js
- * ---------------------------------------------------------------------------
- * Guards the shared review design layer and the field section it repaints.
- *
- * The redesign is visual: every page keeps its own fields, actions, states and handlers. The
- * risk this covers is that a restyle silently drops one of them on the way. The files are read
- * as text - the technique the other guard tests use - so this needs no browser and no build.
- *
- * Run with: npm test
+ * Guards the shared review design layer: the redesign is visual, so a restyle must not
+ * drop any page's fields, actions, states or handlers.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -64,8 +57,7 @@ test('the shared field section paints the review card design', () => {
 })
 
 test('the field section still renders every field through the registry', () => {
-  // No field may be removed or merged by the redesign: the sections still come from the
-  // registry and every field still carries its own remark control.
+  // The redesign must not remove or merge fields; each keeps its remark control.
   assert.ok(FIELD_SECTION.includes('FieldRemarkControl'), 'remark controls are untouched')
   assert.ok(FIELD_SECTION.includes('displayValue(field)'), 'values still come from the registry')
   assert.ok(FIELD_SECTION.includes('section.fields'), 'fields are still iterated from the section')
@@ -93,10 +85,8 @@ test('the page shell owns the four states, so no page can render blank', () => {
 })
 
 test('every component that renders .rv-* markup carries the stylesheet', () => {
-  // The defect this guards: the design layer was imported only by a page wrapper that no page
-  // used, so Rollup dropped the whole layer from the bundle and every .rv-* class was
-  // undefined at runtime - the header lost its row, the cards lost their boxes and the labels
-  // ran into their values. A component that renders .rv-* markup must import the stylesheet.
+  // Rollup dropped the layer when no page imported it directly, leaving .rv-* classes
+  // undefined at runtime; components rendering .rv-* markup must import it.
   for (const [name, source] of [
     ['ProposalReviewHeader.vue', HEADER],
     ['ProposalReviewSidebar.vue', SIDEBAR],
@@ -112,16 +102,14 @@ test('every component that renders .rv-* markup carries the stylesheet', () => {
 })
 
 test('a label and its value can never run together', () => {
-  // The reported symptom was "CreatedJul 29, 2026". The row is a flex column, so the two are
-  // always on their own lines whatever else is loaded around them.
+  // Reported symptom: "CreatedJul 29, 2026" - the row must stack label above value.
   assert.match(CSS, /\.rv-row \{[^}]*display: flex/, 'the summary row is a flex box')
   assert.match(CSS, /\.rv-row \{[^}]*flex-direction: column/, 'stacked, never inline')
   assert.match(CSS, /\.rv-row-value \{[^}]*text-align: left/, 'the value sits under its label')
 })
 
 test('the header keeps navigation, identification and actions in separate areas', () => {
-  // Three explicit areas, so the Back control, the title block and the actions cannot
-  // compete for the same row on a wide screen.
+  // Three explicit grid areas keep Back, title and actions from competing for one row.
   assert.match(
     CSS,
     /\.rv-header \{[^}]*grid-template-columns: auto minmax\(0, 1fr\) auto/,
@@ -156,7 +144,6 @@ test('the OVCRIGE review page downloads the proposal through the shared helper',
   )
   assert.ok(ovc.includes('downloadLoading'), 'the button reports that it is working')
   assert.ok(ovc.includes('Could not prepare the proposal document'), 'a failure is reported')
-  // The attachments stay reachable one by one.
   assert.ok(ovc.includes('downloadFile(proposal.reviewFileName)'), 'the attachment buttons stay')
 })
 
@@ -176,9 +163,7 @@ test('every role keeps using the shared proposal-download helper', () => {
 })
 
 test('every adopted page uses the shared layer and keeps its own actions', () => {
-  // A page is restyled by swapping its chrome for the shared components - never by dropping
-  // what it does. This is the list of pages that have adopted the design, each with the
-  // handlers that must still be reachable on it.
+  // Restyling swaps a page's chrome for shared components without dropping its handlers.
   const ADOPTED = [
     [
       '../views/Ovc/OvcReviewProposal.vue',
@@ -208,7 +193,6 @@ test('the submission history shown on the detail pages is on the shared design',
   assert.ok(history.includes('linear-gradient(100deg, #262342'), 'with the navy header band')
   assert.match(history, /\.sh-meta \{[^}]*flex-direction: column/, 'label above value')
   assert.ok(history.includes('@media (max-width: 640px)'), 'and a phone breakpoint')
-  // The version loading and the details toggle are untouched.
   assert.ok(history.includes('/versions'), 'the version endpoint is unchanged')
   assert.ok(history.includes('toggleDetails'), 'the details toggle still works')
 })

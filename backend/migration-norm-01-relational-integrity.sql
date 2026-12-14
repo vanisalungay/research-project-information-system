@@ -1,46 +1,37 @@
--- =============================================================================
--- RPIS Migration NORM-01: relational integrity (foreign keys) - rpis_db
--- =============================================================================
--- AUTHORISED SCOPE. Implements ONLY the foreign keys whose preconditions were
--- verified against the live catalog of rpis_db (0 orphan rows each).
+-- RPIS Migration NORM-01: relational integrity (foreign keys) - rpis_db.
+-- Authorised scope: ONLY FKs whose preconditions were verified on rpis_db
+-- catalog (0 orphans each).
 --
--- APPLIED (15 FKs):  activity_logs.user_id->users RESTRICT |
---   quarterly_progress_reports.proposal_id->proposals RESTRICT |
---   quarterly_progress_reports.created_by->users SET NULL |
---   quarterly_progress_reports.submitted_by->users SET NULL |
---   project_reports.proposal_id->proposals RESTRICT |
---   project_reports.submitted_by->users SET NULL |
---   project_reports.reviewed_by->users SET NULL |
---   proposal_section_remarks.reviewer_id->users SET NULL |
---   proposals.proposal_announcement_id->proposal_announcements RESTRICT |
---   proposal_announcement_updates.actor_id->users SET NULL |
---   proposals.returned_by_user_id->users SET NULL |
---   proposals.revision_forwarded_by_user_id->users SET NULL |
---   ovcaf_validations.released_by->users SET NULL |
---   dean_assignments.created_by->users SET NULL |
---   dean_assignments.revoked_by->users SET NULL
--- All use ON UPDATE NO ACTION.
+-- APPLIED (15 FKs, all ON UPDATE NO ACTION): activity_logs.user_id->users,
+-- quarterly_progress_reports.proposal_id->proposals (RESTRICT);
+-- quarterly_progress_reports.created_by/submitted_by->users (SET NULL);
+-- project_reports.proposal_id->proposals (RESTRICT);
+-- project_reports.submitted_by/reviewed_by->users (SET NULL);
+-- proposal_section_remarks.reviewer_id->users (SET NULL);
+-- proposals.proposal_announcement_id->proposal_announcements (RESTRICT);
+-- proposal_announcement_updates.actor_id->users (SET NULL);
+-- proposals.returned_by_user_id/revision_forwarded_by_user_id->users (SET NULL);
+-- ovcaf_validations.released_by->users (SET NULL);
+-- dean_assignments.created_by/revoked_by->users (SET NULL).
 --
--- DELIBERATELY NOT APPLIED (with reasons):
---   quarterly_progress_reports.copied_from_report_id -> self : EXCLUDED.
---        migration-add-quarterly-report-copied-from.sql documents this as a
---        deliberate plain id with NO foreign key; migration-01 contradicts it.
---        The conflict is unresolved, so nothing is applied. A plain self-FK
---        could not enforce "same proposal" anyway.
---   notifications.proposal_id (255 orphans), notifications.proposal_
---        announcement_id (232 orphans) : data invalid.
+-- DELIBERATELY NOT APPLIED:
+--   quarterly_progress_reports.copied_from_report_id -> self: migration-add-
+--        quarterly-report-copied-from.sql intentionally has NO FK; migration-01
+--        contradicts it, conflict unresolved; a plain self-FK cannot enforce
+--        "same proposal" anyway.
+--   notifications.proposal_id (255 orphans), proposal_announcement_id (232):
+--        invalid data.
 --   endorsement_request_events.actor_id (2 orphans; value 79 is a historical
---        artefact migration-01 requires be preserved).
---   proposals.reviewer_id : all 26 values NULL; no demonstrated semantics.
---   proposal_personnel.* : no user/person identity column; no fabricated FK.
---   application_cycles : isolated, empty; no relationship is justified.
---   proposal_priority_agendas.agenda_key -> priority_agendas.agenda_key :
---        36 unmatched values (incl. undefined); target is not a NOT NULL key.
+--        artefact migration-01 requires preserved).
+--   proposals.reviewer_id: all 26 NULL; no demonstrated semantics.
+--   proposal_personnel.*: no identity column; no fabricated FK.
+--   application_cycles: isolated, empty; no justified relationship.
+--   proposal_priority_agendas.agenda_key -> priority_agendas.agenda_key:
+--        36 unmatched values; target not a NOT NULL key.
 --
--- SAFETY: additive only. No table/column/row created, dropped or rewritten.
--- Constraint names match migration-01, so that file becomes a no-op for these
--- 15 constraints if executed afterwards.
--- =============================================================================
+-- SAFETY: additive only (no table/column/row created, dropped or rewritten).
+-- Names match migration-01, so that file becomes a no-op for these 15 if run
+-- afterwards.
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -79,11 +70,9 @@ BEGIN
 END $norm01_guard$;
 
 -- SECTION 2 - FOREIGN KEYS (15, idempotent by RELATIONSHIP)
--- An existing FK counts when it constrains the same (child table, child column)
--- pair against the same parent table's id, whatever its name. Feature
--- migrations create anonymous <table>_<column>_fkey constraints, and a
--- name-only guard added a second FK for the same relationship.
--- migration-norm-03-fk-consolidation.sql then converges name and delete action.
+-- Existing FK matched by (child table, child column -> parent id), not name,
+-- because feature migrations create anonymous <table>_<column>_fkey constraints.
+-- migration-norm-03-fk-consolidation.sql converges name and delete action.
 DO $norm01_fks$
 DECLARE e record;
 BEGIN

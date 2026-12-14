@@ -61,23 +61,12 @@ public class ProposalRequest {
     private String beneficiaries;
     private String beneficiariesFileName;
     /**
-     * The endorsement document the proponent uploads in the Certification &amp;
-     * Endorsement step ("Endorsed By"). The bytes never travel in this DTO: they are
-     * uploaded to the proposal's own endpoint
-     * (POST /api/proposals/{id}/endorsement-document), which validates the PDF, stores it
-     * and sets both the display name and the stored path. This field is accepted so an
-     * API client that manages the document itself can keep the display name in step;
-     * a null value (what the form sends) leaves the stored name untouched.
+     * Display name of the endorsement document. The bytes are uploaded separately to
+     * POST /api/proposals/{id}/endorsement-document; null leaves the stored name untouched.
      */
     private String endorsementFileName;
-    /*
-     * "Submitted By" / "Endorsed By" of the Certification & Endorsement step. Only the
-     * values the proponent types travel here: the uploaded signature and the endorsement
-     * PDF have their own endpoints, which set the display name and stored path themselves,
-     * so a client can never point a proposal at an arbitrary stored file. A null value
-     * means "this client does not edit the section" and leaves the stored value untouched
-     * (the create flow sends null when nothing was removed).
-     */
+    // "Submitted By" / "Endorsed By": only typed values travel here (files use their own
+    // endpoints). Null leaves the stored value untouched.
     private String submittedByName;
     private String submittedByDesignation;
     private String submittedByDate;
@@ -95,20 +84,12 @@ public class ProposalRequest {
     private List<LimitationDTO> limitationsTable;
     private String limitationsText;
     private String risks;
-    // Section 21 (Risk Management Plan): the structured table the Create Proposal and
-    // Revision forms now use - one entry per identified risk with its likelihood, impact
-    // and mitigation measure. A null value means "this client does not edit the section"
-    // (a legacy client, or the RPS forward flows) and leaves the stored rows untouched;
-    // only the entries actually sent are replaced. The legacy `risks` text above is kept
-    // (and derived from these entries when they exist) so every screen and export that
-    // predates the table keeps working.
+    // Section 21 (Risk Management Plan): structured risk entries. Null leaves stored rows
+    // untouched; the legacy `risks` text is derived from these entries when present.
     private List<RiskManagementDTO> riskManagement;
     private List<LogFrameDTO> logFrame;
-    // Section 23 (Literature Cited): the plain-text rendering of every reference and,
-    // when the form used the reference builder, the structured entries (type + values)
-    // as JSON so the list can be reopened for editing and the italics survive. A null
-    // value means "this client does not edit the section" and leaves the stored value
-    // untouched, so a partial update can never wipe the literature cited.
+    // Section 23 (Literature Cited): plain-text rendering plus structured JSON for
+    // reopening the reference builder. Null leaves the stored value untouched.
     private String referencesText;
     private String referencesJson;
     private List<ReferenceDTO> references;
@@ -116,11 +97,8 @@ public class ProposalRequest {
     private List<BudgetDTO> budget;
     private String otherProjectsNumber;
     private List<OtherProjectDTO> otherProjects;
-    // The Call for Proposal (proposal announcement) the proponent selected in step 1
-    // of the Create Proposal workflow. When it is sent, the proposal is attached to
-    // that call - and only to it - instead of the implicit "currently active"
-    // announcement. Null keeps the previous behaviour for clients that do not use the
-    // selection step.
+    // Call for Proposal selected in step 1. When sent, the proposal attaches only to
+    // that call; null falls back to the currently active announcement.
     private Long proposalAnnouncementId;
     private String status;
 

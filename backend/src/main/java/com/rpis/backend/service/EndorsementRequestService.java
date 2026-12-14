@@ -44,64 +44,40 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * The Dean / Department Chair endorsement workflow.
+ * Dean / Department Chair endorsement workflow: a Proponent requests endorsement, the
+ * request is routed to the Dean for its college, and that Dean approves (issuing the
+ * official letter, certification entry and notification) or rejects with a reason.
  *
- * <p>A Faculty Proponent raises a request with only the preliminary information, the
- * request is routed to the Dean authorized for its college, and that Dean approves
- * (which issues the official endorsement letter, files it in the Proponent's
- * Certifications section and notifies them) or rejects it with a reason.
+ * <p>Identity and authorization: every identity resolves from the token via
+ * {@link CurrentUser}, never the request body, so a Proponent cannot act for another
+ * account or approve their own request, and a Dean is limited to their authorized scope.
  *
- * <h2>Identity and authorization</h2>
- * Every identity is resolved from the authenticated token through {@link CurrentUser}:
- * the Proponent of a request, the Dean who decides it and the actor of every audit
- * entry. No user id is ever accepted from the request body, so a Proponent can
- * neither submit on someone else's behalf nor approve their own request, and a Dean
- * can only reach the requests inside their authorized scope.
- *
- * <h2>Transaction safety</h2>
- * Approval takes a row-level write lock on the request
- * ({@link EndorsementRequestRepository#findByIdForUpdate}), re-checks that it is still
- * pending, and only then issues the letter. A repeated or concurrent approval is
- * refused, and the certification entry is keyed by the request, so no duplicate
- * letter or certification can be produced. The PDF and the signature snapshot are
- * written before the database work and removed again if the transaction fails, so a
- * failed generation can never leave a request marked approved without its letter.
+ * <p>Transaction safety: approval locks the request
+ * ({@link EndorsementRequestRepository#findByIdForUpdate}), re-checks PENDING, then issues
+ * the letter; the certification is keyed by the request. PDF and signature snapshot are
+ * written before the DB work and removed on failure, so a failed generation cannot leave
+ * an approved request without its letter.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class EndorsementRequestService {
 
-    /** The role that raises endorsement requests. */
     public static final String ROLE_PROPONENT = UserRoles.PROPONENT;
-    /** The Dean / Department Chair role (independent of RPS; see {@link UserRoles#DEAN}). */
     public static final String ROLE_DEAN = UserRoles.DEAN;
-    /** The system administrator role. */
     public static final String ROLE_ADMIN = UserRoles.RPS_ADMIN;
-    /** The ORPS staff role. */
     public static final String ROLE_STAFF = UserRoles.RPS_STAFF;
 
-    /** The notification type of every endorsement notification. */
     static final String NOTIFICATION_TYPE_ENDORSEMENT = "ENDORSEMENT";
 
-    /** Reference and document code format: MSUN-ORPS-END-<code>-<year>. */
     static final String REFERENCE_FORMAT = "MSUN-ORPS-END-%03d-%d";
 
-    /**
-     * Maximum length of the Project Title. It matches the width of the
-     * {@code endorsement_requests.proposal_title} column, so the readable message is
-     * returned instead of a database error.
-     */
+    /** Matches the {@code endorsement_requests.proposal_title} column width so validation wins over a DB error. */
     static final int MAX_PROJECT_TITLE_LENGTH = 500;
 
-    /**
-     * Maximum length of the Program Title. It matches {@code proposals.program_title},
-     * so a title created on the endorsement form can always be carried over to the
-     * proposal unchanged.
-     */
+    /** Matches {@code proposals.program_title} so a title can carry over to the proposal unchanged. */
     static final int MAX_PROGRAM_TITLE_LENGTH = 255;
 
-    /** Where issued letters and their signature snapshots are stored. */
     static final String ENDORSEMENTS_FOLDER = "endorsements";
 
     private final EndorsementRequestRepository requestRepository;
@@ -119,22 +95,11 @@ public class EndorsementRequestService {
     private final CurrentUser currentUser;
     private final JdbcTemplate jdbcTemplate;
     private final UploadStorage uploadStorage;
-    /**
-     * Supplies the deciding Dean's active blank endorsement template. The letter is
-     * still generated here - the template only provides the letterhead and the page.
-     */
+    /** Supplies the deciding Dean's active template (letterhead/page only; the letter is generated here). */
     private final DocumentTemplateService documentTemplateService;
 
-    /** Guards the one-off "create the sequence if it is missing" step. */
     private volatile boolean sequenceChecked;
 
-    // ==================== PROPONENT: CREATE ====================
-
-    /**
-     * Creates an endorsement request for the authenticated Proponent and routes it to
-     * the Dean authorized for the request's college. The request starts as
-     * {@code PENDING}.
-     */
     @Transactional
     public EndorsementRequestResponse create(EndorsementRequestCreateRequest request) {
         requireRole(ROLE_PROPONENT, "Only a Faculty Proponent may request an endorsement.");
@@ -143,11 +108,8 @@ public class EndorsementRequestService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Account not found."));
 
-        // The two titles are independent, exactly as on the Create Proposal form: the
-        // Program Title is optional (the programme the project belongs to) and the
-        // Project Title is required (the title of the project itself). The previous
-        // single-title field is only a fallback for a client that still sends it, and it
-        // is read as the project title - never as the program title.
+        // Independent titles as on Create Proposal: Project Title required, Program Title
+        // optional; the legacy single-title field falls back to the project title only.
         String projectTitle = firstNonBlank(trimmed(request.getProjectTitle()),
                 trimmed(request.getProposalTitle()));
         if (projectTitle == null) {
@@ -213,7 +175,6 @@ public class EndorsementRequestService {
         return " (" + scope + ")";
     }
 
-    /** The Dean authorized for a college, or the institution-wide fallback. */
     private User findDeanFor(String college) {
         List<User> scoped = userRepository
                 .findByAssignedRoleAndCollegeAndStatusOrderByNameAsc(ROLE_DEAN, college,
@@ -227,9 +188,8 @@ public class EndorsementRequestService {
     }
 
     /**
-     * The selected Call for Proposal must exist and be one the Proponent may actually
-     * answer right now - the same rule the Create Proposal workflow uses - so an
-     * arbitrary announcement id is never accepted.
+     * Must exist and be currently available to the Proponent (same rule as Create
+     * Proposal); an arbitrary announcement id is rejected.
      */
     private ProposalAnnouncement requireEligibleAnnouncement(Long announcementId) {
         return announcementService.getAvailableAnnouncements().stream()
@@ -239,9 +199,6 @@ public class EndorsementRequestService {
                         "The selected Call for Proposal is not open for submissions."));
     }
 
-    // ==================== READS ====================
-
-    /** The authenticated Proponent's own requests, newest first. */
     public List<EndorsementRequestResponse> listMine() {
         requireRole(ROLE_PROPONENT, "Only a Faculty Proponent has their own endorsement requests.");
         Long proponentId = currentUser.requireUserId();
@@ -249,9 +206,8 @@ public class EndorsementRequestService {
     }
 
     /**
-     * The review list of the authenticated Dean - the requests routed to them plus the
-     * unassigned ones inside their authorized scope - or the master list for the RPS
-     * administrator / staff roles. An optional status filter is applied on top.
+     * Dean sees requests routed to them plus unassigned requests in scope; RPS admin/staff
+     * see all. Optional status filter.
      */
     public List<EndorsementRequestResponse> listForReviewer(String status) {
         String role = currentUser.getRole();
@@ -284,12 +240,10 @@ public class EndorsementRequestService {
         return toResponses(requests);
     }
 
-    /** One request, when the caller is allowed to see it. */
     public EndorsementRequestResponse getForCurrentUser(Long id) {
         return toResponse(requireVisible(id));
     }
 
-    /** The audit trail of one request, for the caller allowed to see it. */
     public List<EndorsementEventResponse> eventsForCurrentUser(Long id) {
         requireVisible(id);
         List<EndorsementEventResponse> events = new ArrayList<>();
@@ -307,11 +261,7 @@ public class EndorsementRequestService {
         return events;
     }
 
-    /**
-     * The stored official letter of a request, for an authorized caller. A Proponent
-     * can only reach their own request, so one Proponent can never download another's
-     * letter.
-     */
+    /** Stored official letter; {@link #requireVisible} keeps a Proponent to their own request. */
     public EndorsementRequestService.StoredLetter loadLetter(Long id) {
         EndorsementRequest entity = requireVisible(id);
         if (!entity.hasIssuedLetter()) {
@@ -330,17 +280,12 @@ public class EndorsementRequestService {
         return new StoredLetter(stored, fileName);
     }
 
-    /** A stored endorsement letter: the readable bytes and the name to offer. */
     public record StoredLetter(UploadStorage.StoredUpload stored, String fileName) {
     }
 
-    // ==================== LETTER VERSION HISTORY ====================
-
     /**
-     * Every preserved version of an issued letter, newest first. The current version is
-     * flagged so the Dean can distinguish it from the revisions before it. A legacy
-     * request with a letter but no version row is given one for its current file, so the
-     * list is never empty for an issued letter.
+     * Preserved letter versions, newest first, current flagged. A legacy letter with no
+     * version row gets one for its current file so the list is never empty.
      */
     @Transactional
     public List<EndorsementLetterVersionResponse> letterVersions(Long id) {
@@ -349,8 +294,7 @@ public class EndorsementRequestService {
             return List.of();
         }
         ensureCurrentLetterVersion(entity);
-        // An approved letter saved before versioning existed has no version number; it is
-        // version 1 (the original), which is what the backfill and the history row use.
+        // Legacy letters without a version number are version 1 (original).
         Integer current = entity.getLetterVersion() == null ? 1 : entity.getLetterVersion();
         return letterVersionRepository
                 .findByEndorsementRequestIdOrderByVersionNumberDesc(id).stream()
@@ -360,9 +304,8 @@ public class EndorsementRequestService {
     }
 
     /**
-     * One preserved version of an issued letter. The same authorization as the current
-     * letter applies: the owning Proponent, a Dean in scope (or the issuing Dean) and the
-     * RPS administrator / staff. The version must belong to the request in the route.
+     * One preserved version; same authorization as the current letter, and the version
+     * must belong to the request in the route.
      */
     @Transactional(readOnly = true)
     public StoredLetter loadLetterVersion(Long id, Long versionId) {
@@ -383,11 +326,7 @@ public class EndorsementRequestService {
         return new StoredLetter(stored, fileName);
     }
 
-    /**
-     * Records (or refreshes) the row for one generated version. The file path, name,
-     * document code and generation time are copied from the request; the original
-     * generator is kept when the row already exists.
-     */
+    /** Records or refreshes a version row from the request; keeps the original generator info. */
     private void recordLetterVersion(EndorsementRequest request, Integer versionNumber,
             Long userId, String userName) {
         if (versionNumber == null || request == null || !request.hasIssuedLetter()) {
@@ -411,10 +350,9 @@ public class EndorsementRequestService {
     }
 
     /**
-     * Makes sure the request's current letter has a history row (legacy/backfill gap).
-     * A letter issued before versioning existed has a null version number; it is the
-     * original, version 1. That row is recorded here before a reissue overwrites the
-     * request's file pointer, so the first PDF is never orphaned.
+     * Ensures the current letter has a history row. Legacy letters have null version
+     * (original, version 1); recording it before a reissue overwrites the file pointer
+     * keeps the first PDF from being orphaned.
      */
     private void ensureCurrentLetterVersion(EndorsementRequest request) {
         Integer version = request.getLetterVersion() == null ? 1 : request.getLetterVersion();
@@ -422,17 +360,11 @@ public class EndorsementRequestService {
                 request.getDecidedByUserId(), request.getDecidedByName());
     }
 
-    // ==================== DEAN: APPROVE ====================
-
     /**
-     * Approves a pending request and issues the official endorsement letter: the PDF
-     * is rendered from the official letterhead, stored, recorded on the request, filed
-     * in the Proponent's Certifications section and audited, all inside one
-     * transaction.
-     *
-     * <p>The approving identity is the authenticated Dean - never a value taken from
-     * the request - and the request is locked for the duration, so a second approval
-     * (or a concurrent one) cannot issue a second letter.
+     * Approves a pending request and issues the endorsement letter in one transaction:
+     * PDF stored, recorded, filed in Certifications, audited. The approving identity is
+     * the authenticated Dean, never a request value, and the row lock prevents a second
+     * or concurrent approval from issuing another letter.
      */
     @Transactional
     public EndorsementRequestResponse approve(Long id, EndorsementDecisionRequest request) {
@@ -450,12 +382,9 @@ public class EndorsementRequestService {
                 .findById(entity.getProposalAnnouncementId())
                 .orElseThrow(() -> new IllegalStateException(
                         "The Call for Proposal of this request no longer exists."));
-        // The IFP wording may only be used for a Call for Proposal that has an official
-        // endorsement letter template.
+        // IFP wording requires an official endorsement letter template for the Call.
         EndorsementLetterTemplates.requireImplemented(announcement.getFundingProgram());
-        // The office and the university printed on the letter come from the settings row,
-        // which carries the official wording as its default. This is NOT a requirement:
-        // the ORPS Director is no longer configured anywhere, so a missing or empty
+        // Optional wording only; the ORPS Director is no longer configured, so a missing
         // settings row must never block an endorsement.
         EndorsementLetterSettings settings = settingsService.getSettings();
 
@@ -474,13 +403,9 @@ public class EndorsementRequestService {
                             + "before approving a request: the official letter is signed with it.");
         }
 
-        // The document code is issued once per endorsement and is never replaced: an
-        // existing code is reused as-is, and a request that has none (a legacy row)
-        // receives a fresh, unique code from the DB-backed sequence here, at approval
-        // time. The code IS the request's reference number, which the sequence makes
-        // unique across every endorsement and which the request header and the downloaded
-        // file name already use - so the letter, the header and the file name can never
-        // disagree.
+        // The document code is issued once and reused (a legacy row gets a unique
+        // sequence-backed code here); it is also the reference number used by the header
+        // and file name, so letter, header and file name cannot disagree.
         String documentCode = trimmed(entity.getLetterDocumentCode());
         if (documentCode == null) {
             documentCode = trimmed(entity.getReferenceNumber());
@@ -488,10 +413,8 @@ public class EndorsementRequestService {
         if (documentCode == null) {
             documentCode = nextReference();
         }
-        // The letter names the PROJECT TITLE: it is the title of the project being
-        // endorsed, never the program title. The deciding Dean's active template (if
-        // they replaced the system default) supplies the letterhead; the body and the
-        // signature are still drawn by the generator.
+        // The letter names the Project Title, never the Program Title. The deciding
+        // Dean's active template supplies the letterhead; body and signature are drawn here.
         byte[] deanTemplate = documentTemplateService.activeDeanTemplate(deanId);
         EndorsementLetterService.GeneratedLetter letter = letterService.generate(
                 new EndorsementLetterService.LetterContext(settings, documentCode, entity.getCollege(),
@@ -504,9 +427,7 @@ public class EndorsementRequestService {
             return applyApproval(entity, dean, announcement, endorserName, designation,
                     endorsementDate, documentCode, letterFile, signatureFile);
         } catch (RuntimeException e) {
-            // The database work rolls back with the transaction; the files written for
-            // it must not survive, or an approved request could exist without its
-            // letter (or the other way round).
+            // DB work rolls back; remove the written files so they cannot orphan.
             deleteQuietly(letterFile.storedPath());
             deleteQuietly(signatureFile.storedPath());
             throw e;
@@ -557,12 +478,9 @@ public class EndorsementRequestService {
         return toResponse(saved, announcement);
     }
 
-    // ==================== DEAN: REJECT ====================
-
     /**
-     * Rejects a pending request. A reason is required and is stored and shown to the
-     * Proponent. No endorsement letter and no Certifications entry are produced, so a
-     * rejected request can never be treated as endorsed.
+     * Rejects a pending request; a reason is required and shown to the Proponent. No
+     * letter or Certifications entry is produced, so it can never be treated as endorsed.
      */
     @Transactional
     public EndorsementRequestResponse reject(Long id, EndorsementDecisionRequest request) {
@@ -598,13 +516,10 @@ public class EndorsementRequestService {
         return toResponse(saved);
     }
 
-    // ==================== DEAN / ADMIN: REISSUE ====================
-
     /**
-     * Explicitly reissues an issued letter as a new version. The official record is
-     * never silently overwritten: the new PDF is written to a new file, the version is
-     * incremented, and the superseded file is left in place and named in the audit
-     * trail. Only the Dean who issued the letter or an RPS administrator may do this.
+     * Reissues an issued letter as a new version: new file and incremented version, with
+     * the superseded file kept and named in the audit trail. Only the issuing Dean or an
+     * RPS administrator may do this.
      */
     @Transactional
     public EndorsementRequestResponse reissue(Long id, EndorsementDecisionRequest request) {
@@ -653,11 +568,9 @@ public class EndorsementRequestService {
                 : entity.getEndorsementDate();
         int nextVersion = (entity.getLetterVersion() == null ? 1 : entity.getLetterVersion()) + 1;
 
-        // A reissue refreshes the letter but NEVER renumbers it: the code the letter was
-        // issued with is reused, so a reissued letter keeps its original document code.
-        // It also keeps using the template of the Dean who issued it - a reissue by an
-        // administrator does not switch the letterhead to someone else's template - and
-        // falls back to the built-in layout when that Dean has no custom template.
+        // A reissue never renumbers the letter and keeps the issuing Dean's template
+        // (an administrator reissue does not switch letterheads), falling back to the
+        // built-in layout when none exists.
         String documentCode = firstNonBlank(trimmed(entity.getLetterDocumentCode()),
                 trimmed(entity.getReferenceNumber()));
         byte[] deanTemplate = documentTemplateService
@@ -671,8 +584,7 @@ public class EndorsementRequestService {
         StoredFile newFile = storeFile(letter.content(), "endorsement-letter.pdf");
         String supersededPath = entity.getLetterFilePath();
         Integer supersededVersion = entity.getLetterVersion();
-        // Record the file being superseded before the request starts pointing at the new
-        // one. This also covers a legacy letter that predates version history.
+        // Record the superseded file before repointing; covers legacy letters too.
         ensureCurrentLetterVersion(entity);
         try {
             entity.setLetterFileName(newFile.originalName());
@@ -701,12 +613,10 @@ public class EndorsementRequestService {
         }
     }
 
-    // ==================== PROPONENT: CONTINUE TO SUBMISSION ====================
-
     /**
-     * Links an approved endorsement to the proposal the Proponent continued to. The
-     * association is the {@code proposals.endorsement_request_id} foreign key, never a
-     * title match, and one endorsement can back at most one proposal.
+     * Links an approved endorsement to the proposal via the
+     * {@code proposals.endorsement_request_id} FK, never a title match; one endorsement
+     * can back at most one proposal.
      */
     @Transactional
     public EndorsementRequestResponse linkProposal(Long id, Long proposalId) {
@@ -726,7 +636,6 @@ public class EndorsementRequestService {
                     "You are not authorized to link this endorsement.");
         }
         if (proposalId.equals(entity.getProposalId())) {
-            // Already linked to exactly this proposal: idempotent, nothing to do.
             return toResponse(entity);
         }
         if (entity.getProposalId() != null) {
@@ -764,8 +673,6 @@ public class EndorsementRequestService {
         return toResponse(saved);
     }
 
-    // ==================== AUTHORIZATION ====================
-
     private void requireRole(String role, String message) {
         if (!role.equalsIgnoreCase(currentUser.getRole())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, message);
@@ -778,10 +685,7 @@ public class EndorsementRequestService {
                         "Account not found."));
     }
 
-    /**
-     * The request, when the caller is allowed to see it: the owning Proponent, a Dean
-     * inside whose scope it falls, or RPS staff / administrator.
-     */
+    /** The request when visible to the caller: owning Proponent, in-scope Dean, or RPS. */
     private EndorsementRequest requireVisible(Long id) {
         EndorsementRequest entity = requestRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
@@ -810,7 +714,6 @@ public class EndorsementRequestService {
                 "You are not authorized to access this endorsement request.");
     }
 
-    /** A Dean may only decide requests inside their authorized scope. */
     private void requireDeanScope(EndorsementRequest entity, User dean) {
         boolean assignedToMe = entity.getAssignedDean() != null
                 && dean.getId().equals(entity.getAssignedDean().getId());
@@ -821,9 +724,8 @@ public class EndorsementRequestService {
     }
 
     /**
-     * True when the request falls inside the Dean's authorized college. A Dean with no
-     * college configured is the institution-wide fallback and may decide any request;
-     * that fallback is recorded in the audit trail when the request is routed.
+     * In the Dean's college scope, or institution-wide when no college is configured
+     * (that fallback is recorded in the audit trail at routing).
      */
     private boolean inScope(User dean, EndorsementRequest entity) {
         String scope = dean.getAssignedCollege();
@@ -854,7 +756,6 @@ public class EndorsementRequestService {
         return ROLE_ADMIN.equalsIgnoreCase(role) || ROLE_STAFF.equalsIgnoreCase(role);
     }
 
-    /** A trimmed value, or null when it is missing or blank. */
     private static String trimmed(String value) {
         if (value == null) {
             return null;
@@ -867,12 +768,7 @@ public class EndorsementRequestService {
         return preferred == null ? fallback : preferred;
     }
 
-    // ==================== REFERENCE NUMBER ====================
-
-    /**
-     * Allocates the next endorsement reference from the PostgreSQL sequence, so two
-     * simultaneous requests can never receive the same reference.
-     */
+    /** Allocates the next reference from a PostgreSQL sequence (concurrency-safe). */
     private String nextReference() {
         ensureSequence();
         Long value = jdbcTemplate.queryForObject("SELECT nextval('endorsement_code_seq')", Long.class);
@@ -880,11 +776,7 @@ public class EndorsementRequestService {
         return String.format(REFERENCE_FORMAT, code, LocalDate.now().getYear());
     }
 
-    /**
-     * Creates the sequence when it is missing. It is normally created by the
-     * migration and by {@code EndorsementCodeSequenceInitializer}; this is the
-     * belt-and-braces path for a database provisioned without either.
-     */
+    /** Belt-and-braces sequence creation when neither the migration nor initializer ran. */
     private void ensureSequence() {
         if (sequenceChecked) {
             return;
@@ -898,25 +790,13 @@ public class EndorsementRequestService {
         sequenceChecked = true;
     }
 
-    // ==================== FILES ====================
-
-    /**
-     * Stores generated bytes under {@code uploads/endorsements/} with a generated
-     * name, following the existing upload convention: the stored path is relative to
-     * the uploads directory and the original name is kept for display.
-     */
+    /** Stores under {@code uploads/endorsements/}; path is relative to uploads. */
     private StoredFile storeFile(byte[] content, String originalName) {
-        // The storage layer generates the stored name and returns the path relative to
-        // its root; the display name is kept separately.
         String relative = uploadStorage.store(content, ENDORSEMENTS_FOLDER, originalName);
         return new StoredFile(originalName, relative);
     }
 
-    /**
-     * Copies the Dean's authorized signature into the endorsement upload directory, so
-     * the issued letter keeps the exact image it was signed with even if the account
-     * later replaces its signature.
-     */
+    /** Keeps the exact signed image even if the account later replaces its signature. */
     private StoredFile storeSignatureSnapshot(Long deanId, byte[] signature) {
         String originalName = signatureNameOf(deanId);
         return storeFile(signature, originalName);
@@ -930,7 +810,6 @@ public class EndorsementRequestService {
         return stored.fileName();
     }
 
-    /** The Dean's stored signature bytes, or null when none is saved. */
     private byte[] readSignature(Long userId) {
         UserSignatureService.SignatureFile stored = signatureService.loadSignature(userId);
         if (stored == null) {
@@ -948,17 +827,14 @@ public class EndorsementRequestService {
         if (storedPath == null || storedPath.isBlank()) {
             return;
         }
-        // The storage layer only ever removes a path inside its own root, and reports a
-        // failure instead of throwing: the transaction has already failed and a leftover
-        // file is not worth masking that.
+        // Storage restricts deletes to its root and does not throw; a leftover file must
+        // not mask the transaction failure.
         uploadStorage.delete(storedPath);
     }
 
-    /** A stored file: the name to display and the path relative to uploads. */
     private record StoredFile(String originalName, String storedPath) {
     }
 
-    /** Display name of an account, for audit records. */
     public String accountName(Long userId) {
         if (userId == null) {
             return null;
@@ -966,9 +842,7 @@ public class EndorsementRequestService {
         return userRepository.findById(userId).map(User::getName).orElse(null);
     }
 
-    // ==================== AUDIT & NOTIFICATIONS ====================
-
-    /** Appends one entry to the request's audit trail. Rows are never modified. */
+    /** Appends to the immutable request audit trail. */
     private void audit(EndorsementRequest entity, String eventType, User actor, String detail) {
         EndorsementRequestEvent event = new EndorsementRequestEvent();
         event.setEndorsementRequestId(entity.getId());
@@ -990,16 +864,10 @@ public class EndorsementRequestService {
     }
 
     /**
-     * Raises an in-app notification. A notification is a courtesy: it must never fail
-     * an action that has already issued the official letter.
-     *
-     * <p>The notification carries the endorsement request it is about
-     * ({@code proposal_id}), so clicking it opens that exact request: the Dean's review
-     * screen for the Dean who decides it, the Proponent's own request for the Proponent.
-     * The Call for Proposals the request answers is carried separately
-     * ({@code proposal_announcement_id}) and is displayed on the notification card only -
-     * a Dean is not authorized to open a Proponent's announcement page, so it must never
-     * be the destination of the click.
+     * Courtesy notification that must never fail an already-issued letter.
+     * {@code proposal_id} holds the endorsement request id and is the click destination;
+     * {@code proposal_announcement_id} is display-only because a Dean cannot open a
+     * Proponent's announcement page.
      */
     private void notifyUser(User recipient, EndorsementRequest entity, String title,
             String message, String recipientRole) {
@@ -1016,8 +884,6 @@ public class EndorsementRequestService {
         }
     }
 
-    // ==================== READ MODELS ====================
-
     private EndorsementRequestResponse toResponse(EndorsementRequest entity) {
         return toResponse(entity, null);
     }
@@ -1032,7 +898,6 @@ public class EndorsementRequestService {
         return buildResponse(entity, announcement);
     }
 
-    /** Read models of a page of requests, with the calls loaded in one batch. */
     private List<EndorsementRequestResponse> toResponses(List<EndorsementRequest> requests) {
         Map<Long, ProposalAnnouncement> announcements = new HashMap<>();
         List<Long> ids = requests.stream()
@@ -1053,7 +918,6 @@ public class EndorsementRequestService {
         return responses;
     }
 
-    /** Builds the read model of one request. */
     private EndorsementRequestResponse buildResponse(EndorsementRequest entity,
             ProposalAnnouncement announcement) {
         EndorsementRequestResponse response = new EndorsementRequestResponse();
@@ -1062,8 +926,7 @@ public class EndorsementRequestService {
         response.setStatus(entity.getStatus());
         response.setProgramTitle(entity.getProgramTitle());
         response.setProjectTitle(entity.getProjectTitle());
-        // Deprecated alias for a client built against the previous API version: the single
-        // title it expects is the PROJECT title. It is never the program title.
+        // Deprecated alias: single title expected by old clients, always the Project Title.
         response.setProposalTitle(entity.getProjectTitle());
         response.setCollege(entity.getCollege());
         response.setDepartment(entity.getDepartment());

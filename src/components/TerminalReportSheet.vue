@@ -1,7 +1,5 @@
 <template>
   <section class="tr-sheet">
-    <!-- Institutional letterhead of the official report: the university seal already
-         shipped with RPIS and the official text printed on the sample report. -->
     <header v-if="cover" class="tr-letterhead">
       <img class="tr-seal" :src="seal" alt="" aria-hidden="true" />
       <div class="tr-letterhead-text">
@@ -25,20 +23,14 @@
 </template>
 
 <script setup>
-// Terminal Report document styling (page, letterhead, headings, tables, page numbers).
 import '@/assets/terminalReportDocument.css'
 import { TERMINAL_LETTERHEAD } from '@/utils/terminalReport'
 import seal from '@/assets/images/msu-naawan-seal.jpg'
 
 /**
- * One printed page of the Terminal Report document.
- *
- * The cover page carries the institutional letterhead (the university seal and the official
- * text printed on the official report) exactly as the sample does; every other page is a
- * plain page with the page number centred at the bottom, front matter in lowercase Roman
- * and the body in Arabic - the same page numbering the official format uses.
- *
- * Presentation only - no report data or logic lives here.
+ * One printed page of the Terminal Report: the cover page carries the institutional
+ * letterhead, other pages a centered page number (lowercase Roman front matter, Arabic
+ * body). Presentation only - no report data or logic lives here.
  */
 defineProps({
   /** True only for the cover page, which carries the letterhead and no page number. */

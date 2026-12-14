@@ -31,13 +31,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * One account, several roles.
- *
- * <p>Pins the two rules the multi-role change exists for: the sign-in page may select any
- * role the account holds (and only those), and the role in a token is checked against the
- * account on every request - so revoking a role also revokes tokens that still name it.
- *
- * <p>Runs against the isolated {@code rpis_test} database only.
+ * One account with several roles: sign-in may select only roles the account holds, and
+ * the token role is rechecked against the account per request, so revoking a role
+ * invalidates tokens that still name it. Runs against {@code rpis_test}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -96,8 +92,6 @@ class MultiRoleAccountTest {
     void theLoginPageCanSelectEitherRoleTheAccountHolds() throws Exception {
         User user = multiRoleAccount();
 
-        // Typed with different capitalization and surrounding/invisible whitespace, exactly
-        // like the Dean sign-in issue: the account is still found.
         String typed = "   " + user.getEmail().toUpperCase() + "  ​";
 
         mockMvc.perform(post("/api/users/login")
@@ -117,7 +111,6 @@ class MultiRoleAccountTest {
                 .andExpect(jsonPath("$.role").value(UserRoles.PROPONENT))
                 .andExpect(jsonPath("$.token").isNotEmpty());
 
-        // A role the account does not hold is refused as invalid credentials.
         mockMvc.perform(post("/api/users/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
@@ -135,8 +128,6 @@ class MultiRoleAccountTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + deanToken))
                 .andExpect(status().isOk());
 
-        // Removing the assigned role must take effect on the next request, without waiting
-        // for the token to expire.
         user.removeRole(UserRoles.DEAN);
         userRepository.saveAndFlush(user);
 

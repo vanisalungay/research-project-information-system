@@ -3,11 +3,9 @@ package com.rpis.backend.dto;
 import lombok.Data;
 
 /**
- * Create / update payload of one Priority Agenda item.
- * <p>
- * {@code agendaKey} is only honoured when the item is created: it is the stable
- * identifier persisted with every proposal, so it is never editable afterwards and
- * a rename of the display {@code name} can never break a historical record.
+ * Create / update payload of one Priority Agenda item. {@code agendaKey} is only
+ * honoured on create: it is the stable identifier persisted with proposals and is
+ * never editable afterwards.
  */
 @Data
 public class PriorityAgendaItemRequest {

@@ -9,12 +9,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import java.util.Map;
 
 /**
- * Bridges persisted notification events to the open SSE streams.
- *
- * <p>Both listeners run only after the surrounding transaction commits. A workflow that
- * fails and rolls back therefore never produces a browser notification, while a
- * notification saved without an active transaction (for example a direct service test)
- * is still delivered because {@code fallbackExecution} is enabled.
+ * Bridges persisted notification events to open SSE streams. Both listeners run after the
+ * surrounding transaction commits, so a rolled-back workflow never notifies; notifications
+ * saved without an active transaction still deliver via {@code fallbackExecution}.
  */
 @Service
 @RequiredArgsConstructor

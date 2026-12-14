@@ -1,15 +1,6 @@
 /**
- * contactDetails.test.js
- * ---------------------------------------------------------------------------
- * Covers the Contact section rules of the Create Proposal form: the single
- * contact-method dropdown under the "Contact *" heading (placeholder first,
- * then Contact Number / Email Address), the empty value a newly chosen method
- * starts with, the phone-number filter/format check (alphabetic characters and
- * malformed numbers must be rejected, an optional international prefix must be
- * accepted) and the email format check, plus the required-field rules that run
- * before the proposal can be submitted.
- *
- * Run with: npm test
+ * Contact section rules: contact-method dropdown, empty value on method switch, phone
+ * filter/format (optional international prefix), email format, and required-field rules.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

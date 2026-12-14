@@ -48,8 +48,6 @@ public class CooperatingAgencyController {
         return new ResponseEntity<>(created, HttpStatus.CREATED);
     }
 
-    // ==================== ERROR MAPPING ====================
-
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

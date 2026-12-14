@@ -29,22 +29,13 @@ public class UserService {
     private final ActivityLogService activityLogService;
 
     /**
-     * Why an authentication attempt ended the way it did.
-     *
-     * <p>Exists so the controller can answer exactly as it did before (403 with a
-     * specific message for a pending or rejected account, 401 for anything else)
-     * while the password is verified in one place only.
+     * Lets the controller answer 403 for pending/rejected and 401 otherwise while the
+     * password is verified in one place only.
      */
     public enum LoginStatus {
         OK, INVALID_CREDENTIALS, PENDING, REJECTED
     }
 
-    /**
-     * The result of an authentication attempt.
-     *
-     * @param user   the authenticated account, or null when it did not authenticate
-     * @param status why the attempt ended as it did
-     */
     public record LoginOutcome(User user, LoginStatus status) {
         static LoginOutcome refused(LoginStatus status) {
             return new LoginOutcome(null, status);
@@ -52,11 +43,8 @@ public class UserService {
     }
 
     /**
-     * Whether the fixed set of demonstration accounts may be created. Off by
-     * default: these accounts have published passwords, so they must never appear
-     * in a real database. {@code application-dev.properties} turns it on for local
-     * work, and the seeder additionally refuses to run against anything but the
-     * isolated test database when it is triggered through the API.
+     * Off by default: demo accounts have published passwords and must never appear in a
+     * real database. {@code application-dev.properties} enables them for local work.
      */
     @Value("${rpis.seed.default-users.enabled:false}")
     private boolean defaultUsersSeedingEnabled;
@@ -74,19 +62,10 @@ public class UserService {
     }
 
     /**
-     * Signs an account out of every session by invalidating the tokens it holds.
-     *
-     * <p>Tokens are self-contained, so the server cannot delete one; instead the
-     * account's token version is incremented, and the authentication filter accepts a
-     * token only while its embedded version equals the stored one. The counter lives
-     * in the database, so the next request is rejected by every instance - not only
-     * the one that served the sign-out.
-     *
-     * <p>Signing out is account-wide: every device signed in with this account signs
-     * out too. That is deliberate - the safe assumption is that a sign-out means
-     * "this account should no longer be usable with credentials already handed out".
-     * A per-session logout would require storing every issued token, which brings
-     * back the token table this design avoids.
+     * Invalidates every token of the account by incrementing its token version in the
+     * database; the authentication filter accepts a token only while its embedded version
+     * matches, so the sign-out reaches every instance. Account-wide by design: a
+     * per-session logout would require storing every issued token.
      */
     @Transactional
     public void revokeTokens(Long userId) {
@@ -106,20 +85,15 @@ public class UserService {
             user.setName(PersonNameFormatter.format(user.getName()));
         }
 
-        // The institutional address is derived from the name here, on the server, exactly the
-        // way an administrator-created account gets one (InstitutionalCredentialsService).
-        // The browser's preview is never trusted, and the existing duplicate rule - the plain
-        // local part, then 2, 3, ... before the domain - is applied here so a self-registration
-        // can never collide with an existing account.
+        // Address is derived server-side and deduplicated; the browser's preview is not trusted.
         user.setEmail(credentialsService.availableEmailFor(user.getName()));
 
         String role = EmailNormalizer.normalizeRole(user.getRole());
         if (role == null) {
             throw new IllegalArgumentException("Select the account role.");
         }
-        // Public registration is the Faculty Proponent path only. Every other role is
-        // provisioned by an administrator (the Dean through DeanAccountService), so a
-        // self-registered account can never choose its own authority.
+        // Public registration is the Faculty Proponent path only; other roles are provisioned
+        // by an administrator so a self-registered account cannot choose its authority.
         if (!UserRoles.PROPONENT.equals(role)) {
             throw new IllegalArgumentException(
                     "Only a Faculty Proponent account may be registered here.");
@@ -127,10 +101,8 @@ public class UserService {
         user.setRole(role);
         user.assignRole(role);
 
-        // The password arrives as plain text over the wire (as it must, to be usable).
-        // It must satisfy the shared policy before it is accepted, and it is hashed here,
-        // so nothing but a BCrypt hash is ever stored. A direct POST to this route cannot
-        // skip the check.
+        // Shared policy check and hashing happen here so a direct POST cannot skip them
+        // and only a BCrypt hash is stored.
         PasswordPolicy.requireValid(user.getPassword());
         user.setPassword(passwordService.hash(user.getPassword()));
 
@@ -142,18 +114,15 @@ public class UserService {
     }
 
     /**
-     * Creates an account from the administrator's input - the person's name and role, plus the
-     * Dean's own fields where they apply. The institutional address and a random temporary
-     * password are generated here, on the server, so the browser never chooses them, and the
-     * credentials are handed back exactly once for the administrator to pass on.
+     * Creates a staff account with server-generated institutional address and temporary
+     * password; the credentials are returned once for the administrator to hand over.
      */
     public com.rpis.backend.dto.CreatedAccountResponse createStaffAccountWithGeneratedCredentials(User user) {
         if (user == null || user.getName() == null || user.getName().isBlank()) {
             throw new IllegalArgumentException("A full name is required.");
         }
 
-        // Format before deriving anything: the address and the temporary password are
-        // derived from the stored name, so they must agree with what is saved.
+        // Address and password are derived from the formatted name.
         user.setName(PersonNameFormatter.format(user.getName()));
         String email = credentialsService.availableEmailFor(user.getName());
         boolean adjusted = !email.equalsIgnoreCase(
@@ -173,12 +142,8 @@ public class UserService {
     }
 
     /**
-     * Changes the password of the signed-in account.
-     *
-     * <p>The current password is verified first, so a stolen session cannot be used to lock the
-     * owner out of their own account, and the new one is validated and hashed with the same
-     * BCrypt encoder every other password goes through. Only once the new hash is stored is the
-     * must-change flag cleared, so an account is never left able to skip the change.
+     * Verifies the current password before changing it, hashes the new one with BCrypt, and
+     * clears the must-change flag so the account cannot skip the change.
      *
      * @return the account, with its stored hash removed by the caller
      */
@@ -206,11 +171,7 @@ public class UserService {
     }
 
     /**
-     * The checks a password change adds on top of the shared policy: the two entries must
-     * match and the new password must differ from the current one.
-     *
-     * <p>The policy itself lives in {@link PasswordPolicy} so registration, the
-     * administrator's reset and this change all enforce the same rules.
+     * Adds the confirmation and difference checks on top of the shared {@link PasswordPolicy}.
      */
     static void validateNewPassword(String newPassword, String confirmPassword, String currentPassword) {
         PasswordPolicy.requireValid(newPassword);
@@ -222,7 +183,6 @@ public class UserService {
         }
     }
 
-    /** Marks an account as holding a temporary password, so it must change it at first login. */
     public User requirePasswordChange(User user) {
         user.setMustChangePassword(true);
         return userRepository.save(user);
@@ -247,12 +207,8 @@ public class UserService {
             throw new IllegalArgumentException("Email already exists.");
         }
 
-        // The Dean role is deliberately NOT created by this general service: it carries an
-        // endorsement scope, so it is provisioned by DeanAccountService, which validates
-        // it, hashes the password, writes the audit entry and refuses any caller who is
-        // not an RPS administrator. UserController delegates the Dean role there, so this
-        // guard is the backstop that keeps any other caller of this method from minting a
-        // Dean. Everything else keeps working as before.
+        // The Dean role carries an endorsement scope and is provisioned only by
+        // DeanAccountService (validating caller, password/audit); this guard is the backstop.
         if (user.hasRole(UserRoles.DEAN)) {
             throw new IllegalArgumentException(
                     "The Dean role is provisioned by the Dean account service, which only an "
@@ -298,43 +254,27 @@ public class UserService {
     }
 
     /**
-     * Authenticates an account and reports why an attempt failed.
-     *
-     * <p>This is the only place in the application that verifies a password. It
-     * previously compared plain text, and the controller performed a second plain-text
-     * comparison of its own; both are gone.
-     *
-     * <p>A row whose stored password predates hashing is verified directly and then
-     * <strong>upgraded in place</strong>, so an existing account keeps working and
-     * stops being plain text from its very next successful sign-in. That is the second
-     * of the two migration paths (the first is {@link PasswordMigrationService}), and
-     * either one alone is enough to avoid locking anybody out.
-     *
-     * <p>No branch of this method logs the submitted password, the stored value or the
-     * account's existence.
+     * Authenticates an account and reports why an attempt failed. The only place that
+     * verifies a password. A legacy plain-text password is upgraded in place on success
+     * (second migration path beside {@link PasswordMigrationService}). No branch logs the
+     * password, stored value, or account existence.
      */
     public LoginOutcome login(String email, String password, String role) {
-        // Normalize once, before the lookup: the typed and the pasted address are the same
-        // input after this, whatever capitalization or surrounding space the browser sent.
         String normalizedEmail = EmailNormalizer.normalize(email);
         String selectedRole = EmailNormalizer.normalizeRole(role);
         User user = normalizedEmail == null || normalizedEmail.isBlank()
                 ? null
                 : userRepository.findByNormalizedEmail(normalizedEmail).orElse(null);
         if (user == null) {
-            // Deliberately indistinguishable from a wrong password: the caller answers
-            // 401 for both, so the endpoint cannot be used to discover which e-mail
-            // addresses have accounts. The previous version logged "no account for the
-            // supplied e-mail address", which leaked exactly that.
+            // Indistinguishable from a wrong password so the endpoint cannot reveal which
+            // addresses have accounts.
             return LoginOutcome.refused(LoginStatus.INVALID_CREDENTIALS);
         }
         if (!InstitutionalCredentialsService.isInstitutionalAddress(user.getEmail())) {
             return LoginOutcome.refused(LoginStatus.INVALID_CREDENTIALS);
         }
 
-        // The role the user selected on the sign-in page must be one the account holds.
-        // A Proponent who is also a Dean may sign in as either; a role the account does not
-        // hold is refused exactly like a wrong password.
+        // A role the account does not hold is refused exactly like a wrong password.
         boolean roleMatches = selectedRole != null && user.hasRole(selectedRole);
         PasswordService.Verification verification = passwordService.verify(user.getPassword(), password);
 
@@ -342,7 +282,6 @@ public class UserService {
             return LoginOutcome.refused(LoginStatus.INVALID_CREDENTIALS);
         }
 
-        // Credentials are correct, so the account state can be reported honestly.
         if ("PENDING".equalsIgnoreCase(user.getStatus())) {
             return LoginOutcome.refused(LoginStatus.PENDING);
         }
@@ -354,8 +293,7 @@ public class UserService {
         }
 
         if (verification.legacy()) {
-            // The password was still plain text. Replace it now, before the token is
-            // issued, so a successful sign-in always leaves the account hashed.
+            // Replace before the token is issued so a successful sign-in leaves the account hashed.
             upgradeLegacyPassword(user, password);
         }
 
@@ -363,11 +301,8 @@ public class UserService {
     }
 
     /**
-     * Replaces a legacy plain-text password with a BCrypt hash.
-     *
-     * <p>A failure here must not block the sign-in: the credentials were correct, and
-     * refusing them would lock the user out of an account they just proved they own.
-     * The next sign-in simply tries again.
+     * Failure must not block sign-in: the credentials were correct, and the next sign-in
+     * retries the upgrade.
      */
     private void upgradeLegacyPassword(User user, String rawPassword) {
         try {
@@ -381,14 +316,8 @@ public class UserService {
     }
 
     /**
-     * Creates the fixed set of demonstration accounts.
-     *
-     * <p>This is <strong>synthetic seed data</strong> with published passwords, so
-     * it is opt-in: it runs only when {@code rpis.seed.default-users.enabled} is
-     * true (see {@code application-dev.properties}). It previously ran on every
-     * start-up of every instance and wrote every existing account back to the
-     * database, which is both a startup write storm on a shared database and a way
-     * to introduce known-password accounts into production.
+     * Synthetic seed data with published passwords, so it is opt-in via
+     * {@code rpis.seed.default-users.enabled}.
      *
      * @throws IllegalStateException when called while disabled
      */
@@ -441,10 +370,7 @@ public class UserService {
                 "ocpassword1234",
                 "OC");
 
-        // Backfill the bookkeeping fields on accounts that predate them. Only rows
-        // that are actually missing a value are written, so a start-up against a
-        // populated database performs no writes at all instead of rewriting every
-        // account (the previous behaviour).
+        // Only rows actually missing a value are written; a populated database sees no writes.
         List<User> allUsers = userRepository.findAll();
         List<User> needingBackfill = allUsers.stream()
                 .filter(u -> u.getStatus() == null
@@ -497,9 +423,8 @@ public class UserService {
             user.setEmail(normalized);
         }
         if (updatedUser.getPassword() != null && !updatedUser.getPassword().trim().isEmpty()) {
-            // Administrators reset passwords through this path. The new value must satisfy
-            // the same policy as a user-chosen one, so a direct API call cannot store a
-            // weak password. The raw value is never written to the column or logged.
+            // Administrator reset path: same policy as user-chosen passwords; raw value is
+            // never stored or logged.
             PasswordPolicy.requireValid(updatedUser.getPassword());
             user.setPassword(passwordService.hash(updatedUser.getPassword()));
         }
@@ -512,12 +437,9 @@ public class UserService {
         if (updatedUser.getSpecialization() != null) {
             user.setSpecialization(updatedUser.getSpecialization());
         }
-        // Notification Routing preferences (Manage Profile -> Notifications). Null
-        // means "this client does not manage them" and leaves the stored selection
-        // untouched; an empty list is a real value (the user cleared every box).
-        // Legacy display labels are normalized to stable keys. Saving either list marks
-        // the account as explicitly configured, which is what makes an empty list mean
-        // "all optional alerts off" instead of "never opened".
+        // Notification preferences: null leaves the stored selection untouched, an empty list
+        // means the user cleared every box. Saving marks the account explicitly configured,
+        // which distinguishes "all optional alerts off" from "never opened".
         boolean preferencesSubmitted = updatedUser.getNotifyProposals() != null
                 || updatedUser.getNotifyDeadlines() != null;
         if (updatedUser.getNotifyProposals() != null) {
@@ -540,8 +462,7 @@ public class UserService {
         boolean passwordReset = updatedUser.getPassword() != null
                 && !updatedUser.getPassword().trim().isEmpty();
         if (passwordReset && !ownProfile) {
-            // The administrator reset somebody else's password. Only the fact is recorded -
-            // the new value is never part of the description or the details.
+            // Record only the fact; the new password value is never logged.
             activityLogService.success(ActivityLog.ACTION_PASSWORD_RESET,
                     ActivityLog.MODULE_USER_ACCOUNTS, "Reset a user's password",
                     "The password of " + saved.getName() + " (" + saved.getEmail()
@@ -564,8 +485,6 @@ public class UserService {
             User user = new User();
             user.setName(name);
             user.setEmail(normalized);
-            // The demo accounts' published passwords are hashed like any other, so even
-            // the development seed data never puts a readable password in the column.
             user.setPassword(passwordService.hash(password));
             user.setRole(EmailNormalizer.normalizeRole(role));
             user.assignRole(role);

@@ -36,7 +36,6 @@ public class OvcafValidation {
     @Column(name = "remarks", columnDefinition = "TEXT")
     private String remarks;
 
-    // Validation Checklist
     @Column(name = "budget_complete")
     private Boolean budgetComplete = false;
 
@@ -55,7 +54,6 @@ public class OvcafValidation {
     @Column(name = "compliance_verified")
     private Boolean complianceVerified = false;
 
-    // Budget authorization fields
     @Column(name = "budget_endorsed")
     private Boolean budgetEndorsed = false;
 

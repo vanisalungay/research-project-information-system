@@ -1,31 +1,16 @@
-/**
- * dashboard.css
- * ---------------------------------------------------------------------------
- * The design layer of the role dashboards (today the Proponent dashboard).
- *
- * Every class is prefixed with "dash-" so nothing here can leak into another page, and
- * the palette comes from the shell tokens in assets/css/base.css (navy #262342, royal
- * blue #315bff, gold #ffd000, lavender content #f5f5fc) plus the type/spacing/radius
- * scales declared there. The shared primitives the rest of the application already uses
- * (.end-page, .end-btn, .end-badge, .end-table, .end-muted) are reused rather than
- * redefined, so the dashboard cannot drift away from the other screens.
- *
- * Imported by the dashboard component only.
- */
+/* Design layer for the role dashboards, imported by the dashboard component only.
+   Every class is "dash-" prefixed; colours come from base.css and shared .end-*
+   primitives are reused rather than redefined so screens cannot drift. */
 
-/* ===== Page =====
-   The dashboard fills the content area the shell provides (.app-content is a flex child
-   with min-width: 0), so it never needs a width of its own - only a consistent gap
-   between its sections. */
+/* The shell already bounds the content (.app-content has min-width: 0), so the
+   page only needs a consistent gap between sections. */
 .dash-page {
   display: grid;
   gap: 20px;
   width: 100%;
 }
 
-/* ===== Welcome banner =====
-   The one gradient on the page: a compact navy-to-indigo band that carries the greeting,
-   the summary line and the signed-in user's initials. */
+/* Compact navy-to-indigo band carrying the greeting, summary and initials. */
 .dash-banner {
   position: relative;
   display: flex;
@@ -87,9 +72,7 @@
   color: #ffffff;
 }
 
-/* ===== Section shell =====
-   One card style for every section: same radius, padding and border, with a soft shadow
-   instead of a heavy outline. */
+/* One card style for every section: same radius, padding, border and soft shadow. */
 .dash-section {
   display: flex;
   flex-direction: column;
@@ -146,9 +129,7 @@
   margin-left: auto;
 }
 
-/* ===== Featured Call for Proposals =====
-   The call is the one thing a proponent must act on, so it carries an indigo accent edge
-   and the strongest type on the page. */
+/* The featured call carries an indigo accent edge and the strongest type. */
 .dash-call {
   position: relative;
   overflow: hidden;
@@ -259,8 +240,7 @@
   gap: 10px;
 }
 
-/* ===== Statistic cards =====
-   Equal height, equal padding, one restrained accent per meaning. */
+/* Equal height and padding with one restrained accent per meaning. */
 .dash-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
@@ -355,9 +335,8 @@
 .dash-stat--red    { --dash-accent: #b91c1c; --dash-accent-soft: #fdeaea; }
 
 
-/* ===== Notification rows =====
-   Every row has the same padding so the titles and the dates line up; an unread row is
-   marked by a blue edge and a very light tint instead of a heavy background. */
+/* Uniform row padding aligns titles and dates; unread rows get a blue edge and a
+   light tint. */
 .dash-notes {
   display: flex;
   flex-direction: column;
@@ -458,8 +437,7 @@
   align-self: center;
 }
 
-/* ===== Quick actions =====
-   Compact tiles: the first action is the primary one, the rest are secondary. */
+/* Compact tiles: the first action is primary, the rest secondary. */
 .dash-actions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -542,7 +520,6 @@
   color: rgba(255, 255, 255, 0.84);
 }
 
-/* ===== Empty and loading states ===== */
 .dash-empty {
   margin: 0;
   font-size: var(--ui-font-caption);
@@ -569,9 +546,7 @@
   100% { background-position: 0 0; }
 }
 
-/* ===== Section layout =====
-   Sections stack by default and only pair up when two real columns fit, so nothing is
-   ever squeezed or stretched. */
+/* Sections stack by default and pair up only when two real columns fit. */
 .dash-row {
   display: grid;
   gap: 20px;
@@ -594,8 +569,7 @@
 }
 
 
-/* ===== Small screens =====
-   Nothing may overflow or be clipped: the banner, the metadata and the buttons reflow. */
+/* Small screens reflow banner, metadata and buttons so nothing overflows. */
 @media (max-width: 720px) {
   .dash-banner {
     padding: 18px;
@@ -674,11 +648,8 @@
   }
 }
 
-/* ===== Dark theme =====
-   The shell keeps its palette in both themes (see base.css), and the dashboard follows
-   the same rule: the surfaces go dark, the accents lighten and the text stays readable.
-   The !important flags are needed because the global dark block in base.css forces the
-   text colour of every span/p/label and the background of every card with !important. */
+/* Surfaces go dark, accents lighten and text stays readable; !important is needed
+   because base.css's dark block forces span/p/label text and card backgrounds. */
 @media (prefers-color-scheme: dark) {
   .dash-section,
   .dash-stat,

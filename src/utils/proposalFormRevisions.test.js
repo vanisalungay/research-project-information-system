@@ -1,14 +1,7 @@
 /**
- * proposalFormRevisions.test.js
- * ---------------------------------------------------------------------------
- * Guards the Create Proposal revisions as static wiring:
- *   - section 01 no longer shows a District;
- *   - sites use the section-01 cascade through one reusable row component;
- *   - required labels carry the asterisk and the three optional ones do not;
- *   - the budget is optional;
- *   - the incomplete-section banner navigates to each section.
- *
- * Run with: npm test
+ * Guards Create Proposal revisions as static wiring: no District in section 01, shared
+ * cascading site rows, required asterisks except three optional fields, optional budget,
+ * and navigable incomplete-section banner.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -18,16 +18,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Guards the database allow-lists of {@code activity_logs.action} and
  * {@code activity_logs.module} against drift.
  *
- * <p>{@code migration-01-db-audit-integrity.sql} created both CHECK constraints with
- * the values that existed then. A {@code NOT VALID} CHECK is still enforced for every
- * new row, so an action or module added to {@link ActivityLog} but not to the CHECK
- * makes the activity insert fail - and, inside the same transaction, the administrative
- * action it describes rolled back with it. That is exactly how the first Priority
- * Agenda action failed after logging was added for every RPS Administration module.</p>
- *
- * <p>{@code migration-widen-activity-log-checks.sql} carries the full lists. Asserting
- * the two agree means the next action or module added to the Java vocabulary cannot
- * silently miss the database.</p>
+ * <p>A {@code NOT VALID} CHECK is still enforced for new rows, so an action or module
+ * added to {@link ActivityLog} but not to the CHECK fails its insert and rolls back the
+ * administrative action in the same transaction. This test ensures every vocabulary
+ * value is listed in {@code migration-widen-activity-log-checks.sql}.</p>
  */
 class ActivityLogConstraintCoverageTest {
 
@@ -79,7 +73,6 @@ class ActivityLogConstraintCoverageTest {
                 "the migration must not delete existing activity rows");
     }
 
-    /** Every {@code public static final String} starting with the given prefix. */
     private static List<String> values(String prefix) {
         List<String> values = new ArrayList<>();
         for (Field field : ActivityLog.class.getDeclaredFields()) {

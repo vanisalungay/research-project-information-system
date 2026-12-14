@@ -1,10 +1,6 @@
--- =============================================================================
 -- Rollback for NORM-02 (referential-defect observability views)
--- =============================================================================
--- Drops ONLY the five read-only views created by
--- migration-norm-02-relational-observability.sql.
--- No table, column, constraint or row is touched by this file.
--- =============================================================================
+-- Drops only the five read-only views created by migration-norm-02-relational-observability.sql.
+-- No table, column, constraint or row is touched.
 \set ON_ERROR_STOP on
 BEGIN;
 DROP VIEW IF EXISTS public.v_referential_integrity_summary;

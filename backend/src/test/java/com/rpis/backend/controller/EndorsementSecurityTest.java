@@ -24,15 +24,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Authorization of the Dean endorsement workflow, exercised through the real Spring
- * Security filter chain.
- *
- * <p>These are the rules the feature rests on: only a Faculty Proponent may raise a
- * request, only a Dean may approve or reject one, only an RPS administrator may grant
- * the Dean role, and no route is reachable anonymously. The service layer re-checks
- * ownership and scope on top of this.
- *
- * <p>Runs against the isolated {@code rpis_test} database only.
+ * Endorsement workflow authorization through the real Spring Security chain: Proponents
+ * raise requests, Deans decide, RPS admins manage Dean accounts, nothing is anonymous;
+ * services re-check ownership and scope. Runs against {@code rpis_test}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -58,8 +52,7 @@ class EndorsementSecurityTest {
     void setUp() {
         jdbcTemplate.execute("TRUNCATE TABLE endorsement_request_events RESTART IDENTITY CASCADE");
         jdbcTemplate.execute("TRUNCATE TABLE certifications RESTART IDENTITY CASCADE");
-        // Plain request-id column, so the Hibernate-built test schema has no FK to cascade
-        // through; clear the version history explicitly.
+        // Plain request-id column has no FK cascade in the Hibernate test schema.
         jdbcTemplate.execute("TRUNCATE TABLE endorsement_letter_versions RESTART IDENTITY CASCADE");
         jdbcTemplate.execute("TRUNCATE TABLE endorsement_requests RESTART IDENTITY CASCADE");
         jdbcTemplate.execute("TRUNCATE TABLE users RESTART IDENTITY CASCADE");
@@ -86,18 +79,12 @@ class EndorsementSecurityTest {
         return builder.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
     }
 
-    /**
-     * An anonymous caller is denied. The filter chain answers 401 for a route that
-     * requires authentication and 403 for one that additionally requires a role, so
-     * both are accepted - what matters is that the call never reaches the endpoint.
-     */
+    /** Accepts 401 or 403: the call must never reach the endpoint. */
     private void expectDenied(MockHttpServletRequestBuilder builder) throws Exception {
         int status = mockMvc.perform(builder).andReturn().getResponse().getStatus();
         assertTrue(status == 401 || status == 403,
                 "the anonymous call must be denied, but the status was " + status);
     }
-
-    // ==================== ANONYMOUS ====================
 
     @Test
     void anonymousCallersCannotReachAnyEndorsementRoute() throws Exception {
@@ -108,8 +95,6 @@ class EndorsementSecurityTest {
         expectDenied(get("/api/certifications"));
         expectDenied(get("/api/users/deans"));
     }
-
-    // ==================== RAISING A REQUEST ====================
 
     @Test
     void onlyAProponentMayRaiseAnEndorsementRequest() throws Exception {
@@ -128,8 +113,6 @@ class EndorsementSecurityTest {
         mockMvc.perform(withToken(get("/api/certifications"), proponentToken))
                 .andExpect(status().isOk());
     }
-
-    // ==================== DECIDING A REQUEST ====================
 
     @Test
     void onlyADeanMayApproveOrReject() throws Exception {
@@ -151,16 +134,10 @@ class EndorsementSecurityTest {
         mockMvc.perform(withToken(get("/api/endorsements"), deanToken)).andExpect(status().isOk());
     }
 
-    // ==================== LETTER SETTINGS (REMOVED) ====================
-
     /**
-     * The obsolete endorsement letter settings are gone: the ORPS Director is no longer
-     * configured in this workflow, so the route that used to read and write that
-     * configuration no longer exists. Asserting it keeps a reintroduction visible.
-     *
-     * <p>The URL is now just an unknown value: a GET falls through to the "one request by
-     * id" route, which refuses a non-numeric id with 400, and a PUT has no mapping for that
-     * path at all (405). Either way nothing reads or writes the old configuration.
+     * The obsolete endorsement letter settings route is gone (ORPS Director no longer
+     * configured). GET falls through to the id route (400 on non-numeric), PUT is unmapped
+     * (405); asserting this keeps a reintroduction visible.
      */
     @Test
     void theObsoleteLetterSettingsRouteIsGone() throws Exception {
@@ -169,8 +146,6 @@ class EndorsementSecurityTest {
         mockMvc.perform(withToken(put("/api/endorsements/letter-settings"), adminToken))
                 .andExpect(status().isMethodNotAllowed());
     }
-
-    // ==================== DEAN ACCOUNTS ====================
 
     @Test
     void onlyAnAdministratorMayManageDeanAccounts() throws Exception {
@@ -188,16 +163,10 @@ class EndorsementSecurityTest {
         mockMvc.perform(withToken(get("/api/users/deans"), adminToken)).andExpect(status().isOk());
     }
 
-    // ==================== THE DEAN'S OWN PRIVILEGES ====================
-
     /**
-     * The regression this rename fixes.
-     *
-     * <p>The decision routes required the authority {@code ROLE_DEAN} while every Dean
-     * account carried {@code ROLE_RPS_DEAN}, so a Dean who had authenticated correctly
-     * was refused by the filter chain and could never endorse anything. The request id
-     * below does not exist, so the answer has to be 404 - and that 404 is the proof that
-     * the authorization layer let the Dean through instead of answering 403.
+     * Regression guard: decision routes once required {@code ROLE_DEAN} while Dean accounts
+     * carried {@code ROLE_RPS_DEAN}, refusing authenticated Deans. A 404 on a missing request
+     * proves the filter chain let the Dean through instead of returning 403.
      */
     @Test
     void aDeanIsNotRefusedByTheDecisionRoutes() throws Exception {
@@ -207,11 +176,7 @@ class EndorsementSecurityTest {
                 .andExpect(status().isNotFound());
     }
 
-    /**
-     * The Dean is an independent role scoped to its college: it holds no RPS and no
-     * administrator privilege, so every administrative and reviewer surface stays closed
-     * to it.
-     */
+    /** The Dean holds no RPS or administrator privilege; every admin/reviewer surface is closed. */
     @Test
     void aDeanCannotReachTheAdministrativeSurfaces() throws Exception {
         mockMvc.perform(withToken(get("/api/users"), deanToken))

@@ -22,15 +22,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for what OVCAF is shown on a proposal card and details page.
- * <p>
- * Two rules are covered here:
- * <ul>
- *   <li>the "Proponent" shown is the name typed into the proposal form
- *       ({@code projectLeader}), not the generic login account that owns the record;</li>
- *   <li>the attached Line-Item Budget document (name + stored path) is carried by the
- *       response, and a draft is never reachable through the OVCAF detail route.</li>
- * </ul>
+ * What OVCAF sees and can do: the form's Proponent Name wins over the login account
+ * name, the Line-Item Budget file is carried by the response, drafts are unreachable,
+ * and the budget-validation workflow enforces its checklist, remarks and state guards.
  */
 class OvcafServiceTest {
 
@@ -152,7 +146,6 @@ class OvcafServiceTest {
         return request;
     }
 
-    /** An approval carries the complete six-item checklist. */
     private OvcafValidationRequest approvalDecision() {
         OvcafValidationRequest request = decision("APPROVED_ENDORSED");
         request.setBudgetComplete(true);
@@ -164,7 +157,6 @@ class OvcafServiceTest {
         return request;
     }
 
-    /** A negative decision must state why. */
     private OvcafValidationRequest decisionWithRemarks(String value, String remarks) {
         OvcafValidationRequest request = decision(value);
         request.setRemarks(remarks);

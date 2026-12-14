@@ -5,13 +5,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Canonical catalog of the numbered proposal sections.
- * <p>
- * The numbering and titles are shared with the proposal form and the Proponent's
- * Revision Page, so a remark always refers to the same part of the proposal on both
- * sides of the workflow. The server catalog is the source of truth: remarks whose
- * section key is not listed here are rejected instead of being persisted against a
- * non-existent section.
+ * Canonical catalog of numbered proposal sections shared with the proposal form and the
+ * Revision Page. The server catalog is the source of truth: remarks with an unknown
+ * section key are rejected rather than persisted.
  */
 public final class ProposalSectionCatalog {
 
@@ -51,7 +47,6 @@ public final class ProposalSectionCatalog {
     private ProposalSectionCatalog() {
     }
 
-    /** All valid section keys, e.g. {@code "01"} ... {@code "28"}. */
     public static Set<String> keys() {
         return SECTIONS.keySet();
     }
@@ -67,9 +62,8 @@ public final class ProposalSectionCatalog {
     }
 
     /**
-     * Normalizes a client-supplied section key to the catalog form. Accepts
-     * {@code "12"}, {@code "012"} or {@code "section_12"} so a slightly different
-     * frontend representation still maps onto the canonical key.
+     * Accepts {@code "12"}, {@code "012"} or {@code "section_12"} so slightly different
+     * frontend representations map onto the canonical key.
      */
     public static String normalize(String sectionKey) {
         if (sectionKey == null) {

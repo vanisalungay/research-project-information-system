@@ -86,8 +86,7 @@ test('an explicit offset is respected', () => {
 })
 
 test('historical wall-clock values keep their intended +08 date', () => {
-  // These are the shape and values of existing rpis_db rows (2026-07-05 and
-  // 2026-11-18), serialized with the configured offset.
+  // Shape and values of existing rpis_db rows, serialized with the configured offset.
   assert.equal(
     formatRelativeTime('2026-07-05T08:15:00+08:00', NOW),
     'July 5, 2026 at 8:15 AM',

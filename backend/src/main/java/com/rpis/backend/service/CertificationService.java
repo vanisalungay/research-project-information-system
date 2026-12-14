@@ -16,37 +16,27 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 /**
- * The Proponent's Certifications section.
- *
- * <p>An entry is created automatically when a Dean issues an official endorsement
- * letter - the Proponent never uploads it - and it is owned by the Proponent it was
- * issued to. Issuance is idempotent: the entry is keyed by the endorsement request,
- * so a retried or concurrent approval reuses the entry it already created instead of
- * adding a second one.
+ * An entry is created automatically when a Dean issues an endorsement letter, owned by the
+ * recipient Proponent. Keyed by endorsement request, so a retried or concurrent approval
+ * reuses the existing entry instead of adding a second one.
  */
 @Service
 @RequiredArgsConstructor
 public class CertificationService {
 
-    /** Label of the endorsement letter document type. */
     public static final String LABEL_ENDORSEMENT_LETTER = "Endorsement Letter";
 
     private final CertificationRepository certificationRepository;
     private final EndorsementRequestRepository endorsementRequestRepository;
     private final UploadStorage uploadStorage;
 
-    /** The authenticated Proponent's own certification documents, newest first. */
     public List<CertificationResponse> listForProponent(Long proponentId) {
         return certificationRepository.findByProponentIdOrderByCreatedAtDesc(proponentId).stream()
                 .map(this::toResponse)
                 .toList();
     }
 
-    /**
-     * Creates the certification entry of an issued endorsement letter, or returns the
-     * one that already exists. Called inside the approval transaction, after the PDF
-     * has been written, so an approved request always has its certification.
-     */
+    /** Called inside the approval transaction after the PDF is written. */
     @Transactional
     public Certification issueEndorsementLetter(EndorsementRequest request) {
         return certificationRepository.findByEndorsementRequestId(request.getId())
@@ -68,11 +58,7 @@ public class CertificationService {
         return certification;
     }
 
-    /**
-     * Loads one certification for the caller, enforcing that it is the caller's own
-     * document. Only the owning Proponent, the Dean who issued it and the RPS staff /
-     * administrator roles may read it.
-     */
+    /** Only the owning Proponent, the issuing Dean, and RPS staff/admin roles may read it. */
     public Certification requireReadable(Long certificationId, Long requesterId,
             String requesterRole) {
         Certification certification = certificationRepository.findById(certificationId)
@@ -87,7 +73,6 @@ public class CertificationService {
                 || UserRoles.RPS_STAFF.equalsIgnoreCase(requesterRole);
         boolean issuingDean = false;
         if (certification.getEndorsementRequestId() != null) {
-            // The Dean who issued the letter may re-read it; anyone else is refused.
             issuingDean = isIssuingDean(certification.getEndorsementRequestId(), requesterId,
                     requesterRole);
         }
@@ -98,7 +83,6 @@ public class CertificationService {
         return certification;
     }
 
-    /** True when the caller is the Dean who decided the endorsement request. */
     private boolean isIssuingDean(Long endorsementRequestId, Long requesterId, String requesterRole) {
         if (!UserRoles.DEAN.equalsIgnoreCase(requesterRole)) {
             return false;
@@ -109,7 +93,6 @@ public class CertificationService {
                 .isPresent();
     }
 
-    /** Read model of one certification document. */
     public CertificationResponse toResponse(Certification certification) {
         CertificationResponse response = new CertificationResponse();
         response.setId(certification.getId());
@@ -134,10 +117,6 @@ public class CertificationService {
         return documentType == null ? "Document" : documentType;
     }
 
-    /**
-     * Resolves the stored file of a certification. Only paths inside the uploads
-     * directory are served, so a corrupted value can never reach anything else.
-     */
     public StoredDocument loadDocument(Certification certification) {
         UploadStorage.StoredUpload stored = resolveStoredFile(certification);
         if (stored == null) {
@@ -151,10 +130,7 @@ public class CertificationService {
         return new StoredDocument(stored, fileName);
     }
 
-    /**
-     * Opens the stored file of a certification. The storage layer resolves the value
-     * inside its own root, so a corrupted column value can never reach anything else.
-     */
+    /** The storage layer resolves the value inside its own root, so a corrupted path is contained. */
     private UploadStorage.StoredUpload resolveStoredFile(Certification certification) {
         String stored = certification.getFilePath();
         if (stored == null || stored.isBlank()) {
@@ -163,15 +139,10 @@ public class CertificationService {
         return uploadStorage.open(stored).orElse(null);
     }
 
-    /** A stored certification document: the readable bytes and the name to offer. */
     public record StoredDocument(UploadStorage.StoredUpload stored, String fileName) {
     }
 
-    /**
-     * Points the existing certification entry at the letter's current version after an
-     * authorized reissue. The same row is kept, so the Proponent never ends up with
-     * two certifications for one endorsement.
-     */
+    /** Reuses the same row so a reissue never leaves two certifications for one endorsement. */
     @Transactional
     public void refreshDocument(EndorsementRequest request) {
         certificationRepository.findByEndorsementRequestId(request.getId())
@@ -184,7 +155,6 @@ public class CertificationService {
                 });
     }
 
-    /** Records on the certification which proposal the endorsement was used for. */
     @Transactional
     public void linkProposal(EndorsementRequest request) {
         certificationRepository.findByEndorsementRequestId(request.getId())

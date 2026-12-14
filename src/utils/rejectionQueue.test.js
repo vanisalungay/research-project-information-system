@@ -1,11 +1,7 @@
 /**
- * rejectionQueue.test.js
- * ---------------------------------------------------------------------------
  * The ORPS rejected-queue read model: a rejection hand-off, a finalized rejection and
  * an ordinary revision return must never be confused, and the office shown to ORPS is
  * real data, never a guess.
- *
- * Run with: npm test
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

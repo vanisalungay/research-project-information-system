@@ -21,34 +21,21 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Electronic signature of a user account (Manage Profile -> Electronic Signature).
- *
- * <p>The signature is always addressed through the authenticated user's own
- * account id, which the controller resolves from the token - never from the
- * request - so one account can never read, replace or delete another account's
- * signature.
- *
- * <p>The image is validated by its actual content (not the submitted file name or
- * MIME type): only real PNG/JPEG raster images within the size and dimension
- * limits are accepted, which also rejects SVG, HTML, executables and any other
- * document. Stored files use a generated name inside uploads/signatures/ - the
- * existing upload convention - and the account row keeps only the original name
- * and the stored path.
+ * Addressed through the authenticated user's account id from the token, never the
+ * request, so one account cannot access another's signature. Images are validated by
+ * actual content (only real PNG/JPEG within size/dimension limits; rejects SVG, HTML,
+ * executables); stored files use a generated name under uploads/signatures/.
  */
 @Service
 @RequiredArgsConstructor
 public class UserSignatureService {
 
-    /** Existing upload convention: signatures live beside the other uploads. */
     private static final String SIGNATURES_SUBDIRECTORY = "signatures";
 
-    /** Maximum accepted signature image size (2 MB). */
     public static final long MAX_FILE_BYTES = 2L * 1024 * 1024;
 
-    /** Maximum accepted width/height in pixels. */
     public static final int MAX_DIMENSION = 4000;
 
-    /** Raster formats the browser can display as a signature. */
     private static final Set<String> ALLOWED_FORMATS = Set.of("png", "jpeg", "jpg");
 
     private static final String UNSUPPORTED_MESSAGE =
@@ -59,14 +46,9 @@ public class UserSignatureService {
     private final UserRepository userRepository;
     private final UploadStorage uploadStorage;
 
-    /** The folder signatures live in, inside the configured storage root. */
     private static final String SIGNATURES_FOLDER = "signatures";
 
-    /**
-     * Stores {@code file} as the signature of {@code userId}, replacing any
-     * previously saved signature. The previous file is removed only after the new
-     * one has been stored and the account row updated.
-     */
+    /** The previous file is removed only after the new one is stored and the row updated. */
     @Transactional
     public User saveSignature(Long userId, MultipartFile file) {
         User user = getUser(userId);
@@ -87,8 +69,7 @@ public class UserSignatureService {
 
         ImageInfo image = readImageInfo(bytes);
         String extension = "jpeg".equals(image.format()) ? "jpg" : image.format();
-        // The storage layer generates the stored name; the extension is the only part of
-        // the client name that is carried over.
+        // The extension is the only part of the client name carried over.
         String stored = uploadStorage.store(bytes, SIGNATURES_SUBDIRECTORY, "signature." + extension);
 
         String previousPath = user.getSignatureFilePath();
@@ -100,11 +81,7 @@ public class UserSignatureService {
         return saved;
     }
 
-    /**
-     * Reads the real image format and dimensions of the uploaded bytes. A file
-     * that is not a PNG/JPEG raster image has no usable reader and is rejected, so
-     * the stored type can never be spoofed through the file name or MIME type.
-     */
+    /** Content-based validation, so the stored type cannot be spoofed by file name or MIME type. */
     private ImageInfo readImageInfo(byte[] bytes) {
         try (ImageInputStream stream = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
             if (stream == null) {
@@ -144,11 +121,7 @@ public class UserSignatureService {
         }
     }
 
-    /**
-     * Original file name kept for display only. Any directory part is stripped and
-     * the length is capped to the column size, so a crafted upload cannot store a
-     * path-like value.
-     */
+    /** Display only: strips directory parts and caps length so a crafted upload cannot store a path. */
     private String originalName(MultipartFile file, String extension) {
         String fallback = "signature." + extension;
         String original = file.getOriginalFilename();
@@ -163,11 +136,7 @@ public class UserSignatureService {
         return name.length() > 255 ? name.substring(0, 255) : name;
     }
 
-    /**
-     * Returns the caller's saved signature, or {@code null} when none is stored (or the
-     * stored file is no longer readable - the account then shows the empty state instead
-     * of failing).
-     */
+    /** Returns {@code null} when none is stored or the file is unreadable (empty state instead of failure). */
     public SignatureFile loadSignature(Long userId) {
         User user = getUser(userId);
         String storedPath = user.getSignatureFilePath();
@@ -189,7 +158,6 @@ public class UserSignatureService {
                 contentTypeFor(stored.fileName()));
     }
 
-    /** Removes the caller's signature reference and the stored file, if any. */
     @Transactional
     public void deleteSignature(Long userId) {
         User user = getUser(userId);
@@ -200,11 +168,7 @@ public class UserSignatureService {
         deleteStoredFile(storedPath);
     }
 
-    /**
-     * Deletes a previously stored signature file. The storage layer only ever touches a
-     * path inside its own root, so a corrupted column value cannot remove anything else,
-     * and a leftover file never fails the request: the account no longer references it.
-     */
+    /** Storage stays inside its root, and a leftover file never fails the request. */
     private void deleteStoredFile(String storedPath) {
         if (storedPath == null || storedPath.isBlank()) {
             return;
@@ -212,7 +176,6 @@ public class UserSignatureService {
         uploadStorage.delete(storedPath);
     }
 
-    /** Media type of a stored signature, derived from its own generated name. */
     private MediaType contentTypeFor(String storedName) {
         String name = storedName == null ? "" : storedName.toLowerCase(Locale.ROOT);
         return name.endsWith(".jpg") || name.endsWith(".jpeg")
@@ -225,11 +188,9 @@ public class UserSignatureService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
     }
 
-    /** A stored signature image: bytes, display file name and media type. */
     public record SignatureFile(Resource resource, String fileName, MediaType contentType) {
     }
 
-    /** Real format and pixel dimensions of an uploaded image. */
     private record ImageInfo(String format, int width, int height) {
     }
 }

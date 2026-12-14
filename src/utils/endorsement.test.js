@@ -1,10 +1,6 @@
 /**
- * endorsement.test.js
- * Verifies the presentation rules, the client-side validation and the payloads of
- * the Dean endorsement workflow. The rules mirror the backend, which re-validates
- * every payload and is the authority.
- *
- * Run with: npm test
+ * Presentation rules, client validation and payloads of the Dean endorsement
+ * workflow. The backend re-validates every payload and is the authority.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -135,7 +131,6 @@ test('the Dean search matches reference, proponent and titles regardless of case
     },
   ]
 
-  // Each displayed field a Dean would search by.
   assert.deepEqual(filterEndorsementRequests(requests, '701').map((r) => r.id), [1])
   assert.deepEqual(filterEndorsementRequests(requests, 'msun-orps-end-702').map((r) => r.id), [2])
   assert.deepEqual(filterEndorsementRequests(requests, 'arevalo').map((r) => r.id), [1])
@@ -143,7 +138,6 @@ test('the Dean search matches reference, proponent and titles regardless of case
   assert.deepEqual(filterEndorsementRequests(requests, 'mangrove').map((r) => r.id), [1])
   assert.deepEqual(filterEndorsementRequests(requests, 'riide').map((r) => r.id), [1])
 
-  // An unmatched query yields nothing, and no query yields the whole list.
   assert.deepEqual(filterEndorsementRequests(requests, 'no such request'), [])
   assert.deepEqual(filterEndorsementRequests(requests, '   '), requests)
   assert.deepEqual(filterEndorsementRequests(null, 'anything'), [])
@@ -160,7 +154,6 @@ test('the consolidated page has one section per part of the workflow', () => {
     ENDORSEMENT_TABS.map((tab) => tab.label),
     ['My Requests', 'Request Endorsement', 'Issued Certifications'],
   )
-  // Every section explains itself, so the page needs no second level of navigation.
   for (const tab of ENDORSEMENT_TABS) {
     assert.ok(tab.description.length > 20, `${tab.id} must describe what it shows`)
   }
@@ -301,7 +294,6 @@ test('the project title is also sent as the deprecated alias the older API reads
 
   assert.equal(payload.proposalTitle, payload.projectTitle)
   assert.equal(payload.proposalTitle, 'Mangrove Rehabilitation Study')
-  // The alias is the project title only: the program title can never fill it.
   assert.notEqual(payload.proposalTitle, payload.programTitle)
 
   // It follows the project title through trimming, and an empty project title stays

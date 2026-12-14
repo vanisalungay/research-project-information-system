@@ -1,16 +1,8 @@
 /**
- * proposalMonitoringTimeline.test.js
- * ---------------------------------------------------------------------------
- * The monitoring timeline must follow the real PRIS trail:
- *
- *   Proponent -> ORPS -> OVCRIGE -> REC -> OVCRIGE -> OVCAF -> OC
- *
- * OVCRIGE occurs twice and each occurrence is its own stage. A return or
- * rejection marks the exact office and occurrence that stopped the proposal and
- * never pretends the proposal is still in Draft. A resubmission restarts the
- * cycle at ORPS without erasing the earlier return.
- *
- * Run with: npm test
+ * Guards the monitoring timeline against the real PRIS trail
+ * (Proponent -> ORPS -> OVCRIGE -> REC -> OVCRIGE -> OVCAF -> OC): OVCRIGE occurs twice as
+ * separate stages; a return/rejection marks the exact office and occurrence, never Draft;
+ * a resubmission restarts at ORPS without erasing the earlier return.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -25,16 +25,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Verifies the generated official endorsement letter.
- *
- * <p>No database and no Spring context are needed: the letter service is a pure
- * renderer. The tests assert what can be asserted about a PDF - that it is a real A4
- * PDF, that it carries the two official letterhead bands and the signature as images,
- * that every dynamic field is present in the extracted text, and that the
- * header/footer geometry cannot overlap the letter body.
- *
- * <p>The one thing these tests cannot do is look at the page, so the visual
- * comparison with the reference is reported separately as a limitation.
+ * Pure renderer tests for the generated endorsement letter (no database or Spring
+ * context): real A4 PDF, letterhead bands and signature embedded as images, every
+ * dynamic field in extracted text, and header/footer geometry that cannot overlap the
+ * body. Visual comparison with the reference is out of scope.
  */
 class EndorsementLetterServiceTest {
 
@@ -51,10 +45,8 @@ class EndorsementLetterServiceTest {
     void setUp() {
         // No configured font file: the service uses its built-in Helvetica fallback.
         service = new EndorsementLetterService("");
-        // No ORPS Director is configured anywhere: the obsolete name and surname fields are
-        // left unset on purpose, and the office/university fall back to the official
-        // defaults the entity carries. Every test below therefore renders a letter for a
-        // deployment where that configuration was never supplied.
+        // No ORPS Director is configured: the office/university defaults are exercised
+        // and no person is invented.
         settings = new EndorsementLetterSettings();
     }
 
@@ -103,7 +95,6 @@ class EndorsementLetterServiceTest {
         return textOf(pdf).replaceAll("\\s+", " ").trim();
     }
 
-    /** How many image XObjects the given page carries. */
     private int embeddedImages(byte[] pdf, int page) throws Exception {
         PdfReader reader = new PdfReader(pdf);
         try {
@@ -152,7 +143,6 @@ class EndorsementLetterServiceTest {
     void carriesTheOfficialLetterheadBandsAndTheSignatureAsImages() throws Exception {
         byte[] pdf = service.generate(context(TITLE)).content();
 
-        // The heading band, the footer band and the Dean's signature image.
         assertEquals(3, embeddedImages(pdf, 1),
                 "the letter must embed the official heading band, the footer band and the signature");
     }
@@ -194,10 +184,8 @@ class EndorsementLetterServiceTest {
     }
 
     /**
-     * The addressee block follows the official document: the Director's name (when the
-     * endorsement letter settings hold one), the designation, the office and the university,
-     * and the official salutation. The test settings carry no Director, so the neutral
-     * fallback is printed - no person is invented.
+     * The addressee block follows the official template; with no Director configured,
+     * the neutral office fallback is printed rather than inventing a person.
      */
     @Test
     void theAddresseeBlockFollowsTheOfficialTemplate() throws Exception {
@@ -210,10 +198,6 @@ class EndorsementLetterServiceTest {
         assertFalse(text.contains("Salazar"), text);
     }
 
-    /**
-     * When the settings hold the ORPS Director's name and surname, the addressee block and
-     * the salutation of the official document are populated with them.
-     */
     @Test
     void theDirectorNameAndSalutationArePopulatedWhenConfigured() throws Exception {
         settings.setDirectorName("Eduardo");
@@ -249,10 +233,9 @@ class EndorsementLetterServiceTest {
     }
 
     /**
-     * The document code is plain, right-aligned text in the upper-right corner - the official
-     * template's white box and border must not be reproduced. The absence of a rectangle is
-     * checked at the source, because a filled white box with a grey border cannot be told
-     * apart from a blank page by text extraction.
+     * The document code is plain right-aligned text without the template's box; rectangle
+     * absence is checked at source because text extraction cannot tell a white box from a
+     * blank page.
      */
     @Test
     void theDocumentCodeIsNotDrawnInsideABox() throws Exception {
@@ -281,8 +264,6 @@ class EndorsementLetterServiceTest {
         byte[] pdf = service.generate(context(longTitle)).content();
         String text = normalizedTextOf(pdf);
 
-        // The whole title is printed, and the letter still fits on the official single
-        // page with its closing and signature.
         assertTrue(text.contains("Assessment of the Socio-Economic Impact"), text);
         assertTrue(text.contains("Northern Mindanao, Philippines"), text);
         assertTrue(text.contains("Respectfully yours,"), text);
@@ -317,7 +298,6 @@ class EndorsementLetterServiceTest {
         assertEquals(EndorsementLetterService.LETTERHEAD_PIXELS_WIDE, letterhead.getWidth());
         assertEquals(EndorsementLetterService.LETTERHEAD_PIXELS_TALL, letterhead.getHeight());
 
-        // The two crops must stay inside the asset.
         assertTrue(EndorsementLetterService.HEADER_CROP_TOP
                 + EndorsementLetterService.HEADER_CROP_HEIGHT <= letterhead.getHeight());
         assertTrue(EndorsementLetterService.FOOTER_CROP_TOP

@@ -1,15 +1,6 @@
 /**
- * terminalReportCoverTeam.test.js
- * ---------------------------------------------------------------------------
- * Guards how the project team (the authors) is printed on the cover page and the first body
- * page of the Terminal Report.
- *
- * The field is a multiline input - "one author per line" - so the members are split on line
- * breaks only. A name like "Bagares, Xarzha Maurine" stays a single member (it is never split
- * on the comma), and each member prints on its own line instead of running together into one
- * string. The files are read as text / pure functions, like the other guards.
- *
- * Run with: npm test
+ * Guards project team (authors) printing on the cover and first body page. Members are
+ * split on line breaks only, so a comma name stays one member and each prints on its own line.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

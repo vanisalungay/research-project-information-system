@@ -13,25 +13,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * PostgreSQL-backed tests for the three proposal-status relationships introduced by
- * {@code migration-norm-04-proposal-status-fks.sql}:
- *
- * <pre>
- *   proposals.status                     -> proposal_statuses.code
- *   proposal_status_history.from_status  -> proposal_statuses.code
- *   proposal_status_history.to_status    -> proposal_statuses.code
- * </pre>
- *
- * <p>The test profile builds its schema from the JPA entities, and
- * {@code proposal_statuses} has no entity, so the test creates that reference table and
- * the exact three constraints before exercising them. The migration itself is applied to
- * the live database separately; its post-apply verification query checks the real
- * catalog. Here the point is the behaviour the constraints guarantee: every non-NULL
- * status must resolve to a lookup code, while a NULL {@code from_status} remains valid
- * for baseline history rows.</p>
- *
- * <p>Runs against the isolated {@code rpis_test} database only. The DDL and every row the
- * test writes are rolled back by the test transaction.</p>
+ * PostgreSQL tests for the three proposal-status foreign keys from
+ * {@code migration-norm-04-proposal-status-fks.sql}: {@code proposals.status},
+ * {@code proposal_status_history.from_status} and {@code proposal_status_history.to_status}
+ * reference {@code proposal_statuses.code}. The JPA-built test schema has no
+ * {@code proposal_statuses} entity, so the test creates that table and the exact
+ * constraints itself; every non-NULL status must resolve to a lookup code while a NULL
+ * {@code from_status} stays valid for baseline history rows. Runs transactionally against
+ * the isolated {@code rpis_test} database only.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -48,8 +37,7 @@ class ProposalStatusForeignKeyPostgresTest {
         jdbcTemplate.execute("TRUNCATE TABLE proposal_status_history RESTART IDENTITY CASCADE");
         jdbcTemplate.execute("TRUNCATE TABLE proposals RESTART IDENTITY CASCADE");
 
-        // The reference table is created by migration-03, not by Hibernate. Recreate the
-        // same shape here so the constraints can be tested on the disposable test schema.
+        // Recreated here because migration-03 creates this table, not Hibernate.
         jdbcTemplate.execute("""
                 CREATE TABLE IF NOT EXISTS public.proposal_statuses (
                     code         VARCHAR(50) PRIMARY KEY,
@@ -61,17 +49,15 @@ class ProposalStatusForeignKeyPostgresTest {
                 )
                 """);
 
-        // The statuses these tests use. 'FOR REVIEW' is the current application spelling
-        // of the submission state; 'SUBMITTED' is the legacy spelling that existing rows
-        // still carry. Both must resolve to a lookup code.
+        // 'FOR REVIEW' is the current spelling of the submission state; 'SUBMITTED' is the
+        // legacy spelling existing rows still carry. Both must resolve to a lookup code.
         insertStatus("DRAFT", "Draft");
         insertStatus("SUBMITTED", "Submitted to RPS");
         insertStatus("FOR REVIEW", "For RPS Review");
         insertStatus("UNDER_REVIEW", "Under REC Evaluation");
         insertStatus("APPROVED", "Approved");
 
-        // The same definitions migration-norm-04 adds. Guarded so a repeated @BeforeEach
-        // within one context is harmless.
+        // Same definitions as migration-norm-04, guarded so a repeated @BeforeEach is harmless.
         jdbcTemplate.execute("""
                 DO $$
                 BEGIN
@@ -174,8 +160,7 @@ class ProposalStatusForeignKeyPostgresTest {
 
     @Test
     void aNullProposalStatusIsStillValid() {
-        // The column is nullable and carries a DRAFT default. The FK must not turn a
-        // previously valid NULL into an error.
+        // The column is nullable with a DRAFT default; the FK must not reject NULL.
         assertEquals(1, jdbcTemplate.update(
                 "UPDATE public.proposals SET status = NULL WHERE id = ?", proposalId));
     }

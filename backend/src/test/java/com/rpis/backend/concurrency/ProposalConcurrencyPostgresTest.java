@@ -43,13 +43,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Real-PostgreSQL concurrency tests for proposal/revision identifier generation.
- * <p>
- * Runs against the isolated {@code rpis_test} database (see
- * {@code application-test.properties}); it never touches the live {@code rpis_db}.
- * These are true database concurrency tests — the service is invoked through its
- * Spring transaction proxy against a real PostgreSQL engine, not Mockito/AtomicLong
- * stand-ins.
+ * Real-PostgreSQL concurrency tests for proposal/revision identifier generation against
+ * the isolated {@code rpis_test} database; the service runs through its Spring transaction
+ * proxy against a real PostgreSQL engine, not Mockito/AtomicLong stand-ins.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -78,14 +74,12 @@ class ProposalConcurrencyPostgresTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        // Safety guard: refuse to run against anything but the isolated test DB.
         try (Connection connection = dataSource.getConnection()) {
             String url = connection.getMetaData().getURL();
             assertTrue(url.contains("rpis_test"),
                     "Concurrency tests must run against the isolated rpis_test database, but connected to: " + url);
         }
 
-        // Fresh, isolated state for every test.
         jdbcTemplate.execute("TRUNCATE TABLE users RESTART IDENTITY CASCADE");
         jdbcTemplate.execute("TRUNCATE TABLE proposal_announcements RESTART IDENTITY CASCADE");
         jdbcTemplate.execute("DROP SEQUENCE IF EXISTS proposal_code_seq");
@@ -106,8 +100,6 @@ class ProposalConcurrencyPostgresTest {
     void tearDown() {
         SecurityContextHolder.clearContext();
     }
-
-    // ------------------------------------------------------------------ helpers
 
     private User createProponent(String name, String email) {
         User user = new User();
@@ -154,9 +146,8 @@ class ProposalConcurrencyPostgresTest {
     }
 
     /**
-     * Runs {@code n} tasks simultaneously (released by a single gate). Each result is
-     * either the task's return value or the {@link Throwable} it raised, so callers can
-     * assert on both successes and expected integrity-violation failures.
+     * Runs {@code n} tasks released by a single gate; each result is either the return
+     * value or the {@link Throwable} raised.
      */
     private List<Object> runConcurrently(int n, IntFunction<Object> task) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(n);
@@ -202,8 +193,6 @@ class ProposalConcurrencyPostgresTest {
         }
         return false;
     }
-
-    // ------------------------------------------------------------------ tests
 
     @Test
     void concurrentNewProposalsReceiveDistinctIds() throws Exception {

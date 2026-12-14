@@ -9,19 +9,16 @@
       @back="goBack"
       @download="downloadProposal"
     />
-    <!-- Loading -->
     <div v-if="loading" style="text-align:center;padding:60px;">
       <p>Loading proposal details...</p>
     </div>
 
-    <!-- Error -->
     <div v-else-if="error" style="text-align:center;padding:60px;">
       <p style="color:#dc2626;">{{ error }}</p>
       <BackButton :navigate="false" @click="goBack" style="margin-top:12px;" />
     </div>
 
     <div v-else class="proposal-layout">
-      <!-- LEFT: Proposal Content -->
       <section class="proposal-content">
         <!-- Every reviewable field of the proposal, rendered from the shared field
              registry (src/utils/proposalFields.js) so each field has its own remark control
@@ -40,7 +37,6 @@
         />
       </section>
 
-      <!-- RIGHT: Review Actions -->
       <aside class="proposal-sidebar">
         <div class="review-card">
           <h2>Reviewer Accountability</h2>
@@ -123,7 +119,6 @@
       </aside>
     </div>
 
-    <!-- Success Modal -->
     <div v-if="showSuccess" class="modal-overlay">
       <div class="modal-box">
         <p>{{ successMessage }}</p>
@@ -131,7 +126,6 @@
       </div>
     </div>
 
-    <!-- Error Modal -->
     <div v-if="showError" class="modal-overlay">
       <div class="modal-box">
         <p class="error-text">{{ errorMessage }}</p>
@@ -139,7 +133,6 @@
       </div>
     </div>
 
-    <!-- Confirm Dialog -->
     <ConfirmDialog v-if="dialog.show" :type="dialog.type" :variant="dialog.variant" :title="dialog.title"
       :message="dialog.message" :confirmText="dialog.confirmText" :cancelText="dialog.cancelText"
       @confirm="dialog.onConfirm" @cancel="dialog.onCancel" @close="dialog.show = false" />
@@ -213,7 +206,6 @@ export default {
     remarkIndex() {
       return buildFieldRemarkIndex(this.remarksResponse)
     },
-    /** Flat list of the field remarks recorded so far (sidebar summary). */
     fieldRemarkList() {
       return Object.values(this.remarkIndex).flat()
     },
@@ -270,7 +262,6 @@ export default {
     goBack() {
       this.$router.push('/rps-subproposal')
     },
-    /** Loads the section- and field-level remarks of this proposal. */
     async loadFieldRemarks() {
       try {
         const res = await api.get(`/api/proposals/${this.$route.params.id}/field-remarks`)
@@ -299,7 +290,6 @@ export default {
       rounds[activeIndex] = { ...rounds[activeIndex], remarks }
       this.remarksResponse = { ...current, rounds }
     },
-    /** Removes a deleted remark from the local index. */
     onRemarkRemoved(remarkId) {
       if (!this.remarksResponse) return
       const rounds = (this.remarksResponse.rounds || []).map((round) => ({
@@ -308,7 +298,6 @@ export default {
       }))
       this.remarksResponse = { ...this.remarksResponse, rounds }
     },
-    /** Scrolls to the section that owns a field remark. */
     scrollToField(item) {
       const sectionKey = item.sectionKey || sectionKeyForField(item.fieldKey)
       const target = document.getElementById(`pf-section-${sectionKey}`)
@@ -342,7 +331,6 @@ export default {
       if (!confirmed) return
       this.actionLoading = true
       try {
-        // Save reviewer identity first
         await this.saveReviewerInfo()
         await api.put(`/api/proposals/${this.$route.params.id}/endorse`)
         this.successMessage = 'Proposal has been endorsed to OVCRIGE.'
@@ -380,7 +368,6 @@ export default {
       if (!confirmed) return
       this.actionLoading = true
       try {
-        // Save reviewer identity first
         await this.saveReviewerInfo()
         let currentUserId = null
         let currentUserName = this.reviewerName.trim() || null
@@ -431,7 +418,6 @@ export default {
       if (!confirmed) return
       this.actionLoading = true
       try {
-        // Save reviewer identity first
         await this.saveReviewerInfo()
         await api.put(`/api/proposals/${this.$route.params.id}/reject`, {
           remarks: this.remarks.trim()

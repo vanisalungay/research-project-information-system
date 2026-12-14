@@ -1,11 +1,6 @@
 /**
- * announcementOptions.test.js
- * Verifies the RIIDE priority-agenda programs, the standard announcement
- * reminders and the selection helpers behind the Create/Edit Proposal
- * Announcement form: stable identifiers (never labels or positions), the
- * all-three reminder default, and the Check All / Uncheck All behaviour.
- *
- * Run with: npm test
+ * Tests announcement options and selection helpers: stable identifiers, the
+ * all-three reminder default, and Check All / Uncheck All behaviour.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -20,11 +15,7 @@ import {
   toggleAllSelection,
 } from './announcementOptions.js'
 
-/**
- * The agenda keys of the currently active framework. They are master data now (the
- * Priority Agenda admin page), so every helper takes them as an argument - the module
- * no longer hard-codes the five programs.
- */
+/** Agenda keys of the active framework (master data passed in by callers). */
 const AGENDA_KEYS = ['dagat', 'punla', 'kalikasan', 'negosyo', 'tanglaw']
 
 test('the agenda list is no longer hard-coded in this module', () => {
@@ -83,13 +74,11 @@ test('check all selects every active program and uncheck all clears them', () =>
 })
 
 test('the check-all label follows individual selections', () => {
-  // Label is derived from isAllSelected: false -> "Check All", true -> "Uncheck All".
   assert.equal(isAllSelected([], AGENDA_KEYS), false)
   assert.equal(isAllSelected(['dagat'], AGENDA_KEYS), false)
   assert.equal(isAllSelected(['dagat', 'punla', 'kalikasan', 'negosyo'], AGENDA_KEYS), false)
   assert.equal(isAllSelected(AGENDA_KEYS, AGENDA_KEYS), true)
 
-  // Partially selected + "Check All" -> everything selected -> label flips to Uncheck All.
   const afterCheckAll = toggleAllSelection(['dagat', 'punla'], AGENDA_KEYS)
   assert.equal(isAllSelected(afterCheckAll, AGENDA_KEYS), true)
 })
